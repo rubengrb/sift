@@ -672,7 +672,7 @@ async function updateNow(manual,full){
  finally{const b=$('#upd');delete b.dataset.busy;b.disabled=false;b.style.opacity='';showTs()}}
 $('#upd').onclick=()=>updateNow(true);
 
-initData().then(async has=>{if(!has){note(window.__authErr||'');openCfg(true);return}
+initData().then(async has=>{if(!has){if(SYNC.signedIn()&&SYNC.clientId()){$('#lead').textContent='Trayendo tus movimientos desde Outlook…';await updateNow(true,true);if(D.G.length||D.P.length){location.reload();return}}note(window.__authErr||'');openCfg(true);return}
  ['#fm','#fb','#fc','#fmd'].forEach(s=>$(s).dataset.f='1');
  dd($('#fm'),mitems(true),'',v=>{st.mes=v;st.sel='';refresh()});
  dd($('#fb'),[['','Todos los bancos']].concat([...new Set(D.G.map(r=>r[2]))].sort().map(b=>[b,b])),'',v=>{st.banco=v;refresh()});
