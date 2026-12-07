@@ -94,6 +94,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
  <div class="guide">Toca una barra, categoría o persona para ver sus movimientos.</div>
  <div class="rsm" id="rsm"></div>
  <div class="meta" id="meta"></div>
+ <button class="chip" id="more" type="button">Ver más detalles</button>
  <div class="k" id="kpi"></div>
  <div class="g"><div><h2 id="t-dia">Gasto por día</h2><div class="note" id="s-dia"></div><svg id="cd" viewBox="0 0 520 240"></svg></div><div><h2 id="t-cat">En qué se va el dinero</h2><div class="note">Toca una categoría para ver su detalle</div><svg id="cc" viewBox="0 0 520 260"></svg></div></div>
  <div class="sec"><div class="sb" id="vsw" style="margin-bottom:12px"><button class="chip on" data-v="md">Por medio de envío</button><button class="chip" data-v="sz">Por monto</button></div>
@@ -404,6 +405,10 @@ function resumen(){const R=F(),tot=sum(R),m=st.mes,nd=dim(m);const per=m?mlabel(
 function topt(box,R,n,sub){const td={};R.forEach(r=>{const k=dest(r),x=td[k]||(td[k]=[0,0,[]]);x[0]++;x[1]+=r[4];x[2].push(r)});box.replaceChildren();const all=Object.entries(td).sort((a,b)=>b[1][1]-a[1][1]),mx=all.length?all[0][1][1]:1;
  let open=false;const draw=()=>{box.replaceChildren();(open?all.slice(0,40):all.slice(0,n)).forEach(([k,v])=>{const d=h('div','rk'),t=h('div','tp');t.append(h('b',null,k),h('span',null,fm(v[1])));const bb=h('div','bb'),i=h('i');i.style.width=Math.max(2,100*v[1]/mx)+'%';bb.appendChild(i);d.append(t,bb,h('small',null,v[0]+(v[0]==1?' vez':' veces')));d.onclick=()=>openDr(k,sub||'',v[2]);box.appendChild(d)});
   if(all.length>n){const m=h('button','chip',open?'Ver menos':'Ver más ('+Math.min(40,all.length)+')');m.style.margin='8px 0 0 8px';m.onclick=()=>{open=!open;draw()};box.appendChild(m)}if(!all.length)box.appendChild(h('p','note','Sin movimientos con estos filtros.'))};draw()}
+function moreSheet(){const d=window.RSD;if(!d)return;let ov=$('#pov');if(!ov){ov=h('div');ov.id='pov';document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)closePop()}}
+ ov.replaceChildren();ov.classList.add('sheet');const bx=h('div');bx.id='pop';bx.className='cfgp';bx.setAttribute('role','dialog');const cf=h('div','cf');
+ const hd=h('div','ph'),tl=h('div');tl.append(h('div','pt','Resumen de '+d.mN));const x=h('button','px','✕');x.setAttribute('aria-label','Cerrar');x.onclick=closePop;hd.append(tl,x);
+ cf.append(h('p','note',d.t),d.g);bx.append(hd,cf);ov.appendChild(bx);ov.classList.add('on')}
 function metaCard(){const m=curM(),R=D.G.filter(r=>r[3]!=='Pago de deudas'&&r[0].startsWith(m)&&(!st.banco||r[2]===st.banco)&&(!st.cat||r[3]===st.cat)),tot=sum(R),nd=dim(m),total=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),cur=m===D.actualizado.slice(0,7),left=cur?total-nd:0,rest=st.meta-tot,pct=tot/st.meta*100,box=$('#meta'),live=cur&&left>0;box.replaceChildren();
  const top=h('div','mrow'),tl=h('div');tl.append(h('h2',null,live?'Puedes gastar hoy':'Meta de '+MF[+m.slice(5)-1]));
  const stp=h('div','step'),mi=h('button',null,'−'),pl=h('button',null,'+'),v=h('span',null,fm(st.meta));const ch=d=>{st.meta=Math.max(500,st.meta+d);try{localStorage.setItem('meta',st.meta)}catch(e){}metaCard();alertas()};mi.onclick=()=>ch(-500);pl.onclick=()=>ch(500);stp.append(mi,v,pl);top.append(tl,stp);
@@ -422,7 +427,7 @@ function resumenMes(){const m=curM(),all=F({month:false}),R=all.filter(r=>r[0].s
  if(tp)t+=` Tu mayor destino es ${tp[0]}, con ${Math.round(100*tp[1]/tot)}% del mes.`;
  const mk=(l,n)=>{const c=h('div','rs');c.append(h('span','l',l),h('b',null,n));return c},g=h('div','rsg');
  g.append(mk('Día más alto',dy?dmy(dy[0]).slice(0,5)+' · '+fm(dy[1]):'—'),mk('Movimientos',R.length.toLocaleString('es-PE')),mk(pm?'Mes anterior':'Mes',pm?fm(sum(all.filter(r=>r[0].startsWith(pm)))):mN));
- box.append(h('div','l','Resumen de '+mN),h('div','rh',head),h('div','note',t),g)}
+ window.RSD={mN,t,g};box.append(h('div','rh',head))}
 function fijos(){const box=$('#mt-fix');if(!box)return;box.replaceChildren();const ms=months(),by={};
  D.G.forEach(r=>{if(r[3]==='Pago de deudas')return;const k=(r[5]||'').trim();if(!k||/^sin nombre/i.test(k)||/^(compra|retiro|dp |transferencia)/i.test(k))return;const x=by[k]||(by[k]={rows:[],m:{}});x.rows.push(r);x.m[r[0].slice(0,7)]=1});
  const L=Object.entries(by).map(([k,x])=>({k,n:Object.keys(x.m).length,m:x.m,tot:sum(x.rows),rows:x.rows})).filter(x=>x.n>=Math.min(6,ms.length)).sort((a,b)=>b.tot/b.n-a.tot/a.n).slice(0,6);
@@ -546,7 +551,9 @@ const SENDERS=['no-reply@operaciones.agora.pe','servicioalcliente@netinterbank.c
 const MS='Microsoft 365';
 const key=(f,h,b,m)=>f+'|'+h+'|'+b+'|'+Number(m).toFixed(2);
 function limaDay(iso){const d=new Date(new Date(iso).getTime()-5*3600e3);return d.toISOString().slice(0,10)}
-function showTs(){const e=$('#updts');if(!e)return;e.textContent=D.ts?'Actualizado '+dmy(D.ts.slice(0,10))+' · '+D.ts.slice(11,16):'Datos hasta el '+dmy(D.actualizado)}
+function agoTxt(ts){const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(ts||'');if(!m)return '';const t=Date.UTC(+m[1],m[2]-1,+m[3],+m[4]+5,+m[5]);const mi=Math.max(0,Math.floor((Date.now()-t)/6e4));if(mi<1)return 'Actualizado hace un momento';const u=(n,a,b)=>'Actualizado hace '+n+' '+(n===1?a:b);if(mi<60)return u(mi,'minuto','minutos');const h=Math.floor(mi/60);if(h<24)return u(h,'hora','horas');const d=Math.floor(h/24);if(d<30)return u(d,'día','días');const mo=Math.floor(d/30);if(mo<12)return u(mo,mo===1?'mes':'mes','meses');const y=Math.floor(d/365);return u(y,'año','años')}
+function showTs(){const e=$('#updts');if(!e)return;if(D.ts){e.textContent=agoTxt(D.ts);e.title='Actualizado el '+dmy(D.ts.slice(0,10))+' a las '+D.ts.slice(11,16)}else{e.textContent='Datos hasta el '+dmy(D.actualizado);e.title=''}}
+setInterval(()=>{try{showTs()}catch(x){}},30000);
 function nowLima(){return new Date(Date.now()-5*3600e3).toISOString().slice(0,16)}
 function note(t,err){const e=$('#updinfo');e.textContent=t;e.style.color=err?'#b4432c':''}
 const ERRS=[];
@@ -619,7 +626,7 @@ function openCfg(onboard){
  if(D.unrec&&D.unrec.length){const un=card('!','Correos sin reconocer',D.unrec.length+' avisos con un formato nuevo');const ul=h('ul');D.unrec.slice(-12).reverse().forEach(u=>ul.append(h('li',null,u.banco+' · '+limaDay(u.recibido).split('-').reverse().join('/')+' · '+u.asunto)));un.append(ul)}
  if(!onboard){const ab=card('i','Sobre Sift','Tus gastos, sin anotar nada');ab.append(h('p','note','Salen de tus correos de Outlook (Scotiabank, Interbank, BCP, BBVA, Banco Falabella y Agora). Todo en soles; los cargos en dólares se convierten a 3.45. Donde no hay comisión visible se asume S/ 0. La meta usa el gasto sin pago de deudas. Tus traspasos entre cuentas propias no se suman.'))}
  bx.append(hd,cf);ov.appendChild(bx);ov.classList.add('on')}
-$('#cfg').onclick=()=>openCfg(false);const prf=$('#prf');if(prf){prf.onclick=()=>openCfg(false);profPaint()}
+$('#cfg').onclick=()=>openCfg(false);const mre=$('#more');if(mre)mre.onclick=moreSheet;const prf=$('#prf');if(prf){prf.onclick=()=>openCfg(false);profPaint()}
 let ST=null;
 async function updateNow(manual,full){
  const btn=$('#upd');if(btn.dataset.busy)return;btn.dataset.busy=1;btn.disabled=true;btn.style.opacity=.6;
@@ -762,6 +769,11 @@ body{font-family:var(--ff,Inter,system-ui,sans-serif)}button,input,select,textar
 @media(max-width:700px){#bn button.dx{display:none!important}}</style><style id="vt-css">.vrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 0}.vt{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}.sum .lead{margin:2px 0 8px}</style>
 <style id="vl-css">.sum{border-top:1px solid var(--line);margin-top:14px;padding-top:16px}.sum .vrow{margin-top:0}</style>
 <style id="ft-css">.vr2{display:flex;align-items:center;gap:10px}.vr2 .ib{width:36px;height:36px;font-size:16px}.vrow{align-items:center}</style>
+<style id="res-css">#rsm{background:none!important;box-shadow:none!important;padding:0!important;margin:0 0 10px!important;border-radius:0!important}#rsm .rh{font-size:17px!important;margin:0!important;font-weight:600}
+#meta{margin-bottom:12px}#meta .pst{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#meta .pst .kc{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important}#meta .pst .kc .l{font-size:11px}#meta .pst .kc .n{font-size:15px!important;line-height:1.25}
+#more{display:inline-flex;margin:0 0 16px}#p-res #kpi{display:none!important}
+.rsg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.rsg .rs{background:var(--card);box-shadow:var(--sh);border-radius:14px;padding:10px 12px}.rsg .rs:nth-child(3){grid-column:1/-1}</style>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
 <script>(()=>{const u=document.getElementById('up'),r=document.getElementById('upr');let t=0;
