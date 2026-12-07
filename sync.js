@@ -126,7 +126,10 @@ const SCOPE='https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/F
 const redirect=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const clientId=()=>(window.CFG&&window.CFG.clientId)||LS.getItem('cfg.clientId')||'';
 const b64=a=>btoa(String.fromCharCode.apply(null,new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-async function login(){const cid=clientId();if(!cid)throw new Error('Falta el Client ID de Microsoft (Ajustes).');
+const HOME=(window.CFG&&window.CFG.home)||'https://rubengrb.github.io/sift/';
+const okHost=()=>/^(rubengrb\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname);
+async function login(){if(!okHost()){try{window.open(HOME,'_blank','noopener')}catch(e){}throw new Error('El ingreso con Outlook funciona desde la dirección oficial de Sift. Te la abrí en otra pestaña: rubengrb.github.io/sift')}
+ const cid=clientId();if(!cid)throw new Error('Falta el Client ID de Microsoft (Ajustes).');
  const ver=b64(crypto.getRandomValues(new Uint8Array(32))),st=b64(crypto.getRandomValues(new Uint8Array(16)));
  const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
  LS.setItem('ms.ver',ver);LS.setItem('ms.state',st);
