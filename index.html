@@ -335,7 +335,7 @@ function hbars(svg,items){svg.replaceChildren();const W=Math.max(340,Math.min(90
 /* drawer */
 function openDr(title,sub,R){const b=$('#db');b.replaceChildren();$('#dt').textContent=title;$('#ds').textContent=sub;
  const big=h('div','kc dtot');big.append(h('div','l','Total'),h('div','n',f2(sum(R))),h('div','l',R.length+(R.length==1?' movimiento':' movimientos')));b.appendChild(big);b.appendChild(h('div',null)).style.height='14px';
- const lst=h('div','mvg');b.appendChild(sortBar(()=>openDr(title,sub,R)));b.appendChild(lst);sortRows(R,4).slice(0,120).forEach(r=>lst.appendChild(item(r,true)));if(R.length>120)b.appendChild(h('p','note','Se muestran los primeros 120 según el orden elegido.'));
+ const lst=h('div','mvl');b.appendChild(sortBar(()=>openDr(title,sub,R)));b.appendChild(lst);sortRows(R,4).slice(0,120).forEach(r=>lst.appendChild(item(r,true)));if(R.length>120)b.appendChild(h('p','note','Se muestran los primeros 120 según el orden elegido.'));
  $('#dr').classList.add('on');$('#ov').classList.add('on')}
 function closeDr(){$('#dr').classList.remove('on');$('#ov').classList.remove('on')}
 $('#ov').onclick=closeDr;$('#dx').onclick=closeDr;
