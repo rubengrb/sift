@@ -124,7 +124,7 @@ const LS=localStorage;
 const AUTH='https://login.microsoftonline.com/common/oauth2/v2.0/';
 const SCOPE='https://graph.microsoft.com/Mail.Read offline_access';
 const redirect=()=>location.origin+location.pathname.replace(/index\.html$/,'');
-const clientId=()=>LS.getItem('cfg.clientId')||(window.CFG&&window.CFG.clientId)||'';
+const clientId=()=>(window.CFG&&window.CFG.clientId)||LS.getItem('cfg.clientId')||'';
 const b64=a=>btoa(String.fromCharCode.apply(null,new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function login(){const cid=clientId();if(!cid)throw new Error('Falta el Client ID de Microsoft (Ajustes).');
  const ver=b64(crypto.getRandomValues(new Uint8Array(32))),st=b64(crypto.getRandomValues(new Uint8Array(16)));
