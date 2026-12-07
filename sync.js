@@ -122,7 +122,7 @@ function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=
 /* ---------- Microsoft: inicio de sesión (PKCE) y Graph ---------- */
 const LS=localStorage;
 const AUTH='https://login.microsoftonline.com/common/oauth2/v2.0/';
-const SCOPE='https://graph.microsoft.com/Mail.Read offline_access';
+const SCOPE='https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/Files.ReadWrite.AppFolder offline_access';
 const redirect=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const clientId=()=>(window.CFG&&window.CFG.clientId)||LS.getItem('cfg.clientId')||'';
 const b64=a=>btoa(String.fromCharCode.apply(null,new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -155,5 +155,9 @@ async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!t
   const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a))out.push({id:m.id,subject:m.subject,from:a,received:m.receivedDateTime,text:(m.body&&m.body.content)||''})});
   url=j['@odata.nextLink'];n++;if(onProg)onProg(out.length)}
  return out}
-window.SYNC={SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+
+const CLOUD='https://graph.microsoft.com/v1.0/me/drive/special/approot:/sift.json:/content';
+async function cloudGet(){try{const tk=await token();if(!tk)return{err:'auth'};const r=await fetch(CLOUD,{headers:{Authorization:'Bearer '+tk}});if(r.status===404)return{none:true};if(r.status===401||r.status===403)return{err:'scope'};if(!r.ok)return{err:'http'};return{data:await r.json()}}catch(e){return{err:'net'}}}
+async function cloudPut(obj){try{const tk=await token();if(!tk)return{err:'auth'};const r=await fetch(CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(obj)});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
+window.SYNC={cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();

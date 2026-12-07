@@ -575,7 +575,7 @@ function note(t,err){const e=$('#updinfo');e.textContent=t;e.style.color=err?'#b
 const ERRS=[];
 const tmo=(p,ms,what)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('tardó demasiado: '+what)),ms))]);
 const em=e=>String((e&&(e.message||e.code||e.error))||e).slice(0,140);
-function save(){try{localStorage.setItem('gastos.v1',JSON.stringify(D))}catch(e){console.warn('no se pudo guardar',e)}}
+function save(){try{localStorage.setItem('gastos.v1',JSON.stringify(D))}catch(e){console.warn('no se pudo guardar',e)}try{cloudPush()}catch(e){}}
 const fixMedio=()=>D.G.forEach(r=>{if(r[6]==='Otra entidad financiera')r[6]='Entidad financiera'});
 async function initData(){
  try{await SYNC.handleRedirect()}catch(e){window.__authErr=em(e)}
@@ -693,9 +693,22 @@ async function loadMonth(m){const mails=await SYNC.fetchMails(mStart(m),null,mSt
 async function firstRun(){const ms=monthList();let i=0;for(;i<ms.length;i++){$('#lgm')&&($('#lgm').textContent='Leyendo '+mlabel(ms[i]));await loadMonth(ms[i]);if(D.G.length||D.P.length){i++;break}}
  localStorage.setItem('bg.todo',JSON.stringify(ms.slice(i)))}
 const idle=()=>new Promise(r=>{const t=()=>{const b=$('#upd');if(!b||!b.dataset.busy)r();else setTimeout(t,400)};t()});
+
+const cloudBlob=()=>Object.assign({},D,{metas:MT,meta:st.meta});
+let _cp=null;
+function cloudNeed(){window.__cloudOff=true;bgPill('Toca aquí para sincronizar entre tus dispositivos','err',()=>{SYNC.logout();SYNC.login().catch(()=>{})})}
+function cloudPush(){if(window.__cloudOff||!window.SYNC||!SYNC.signedIn()||!SYNC.cloudPut||!(D.G&&D.G.length))return;clearTimeout(_cp);_cp=setTimeout(async()=>{const r=await SYNC.cloudPut(cloudBlob());if(r.err==='scope')cloudNeed()},5000)}
+function applyCloud(j,merge){const m=j.metas,mm=j.meta;const hasMT=(MT.goals&&MT.goals.length)||Object.keys(MT.cats||{}).length;
+ if(m&&m.cats&&m.goals&&!hasMT){MT=m;saveMT()}if(mm>0&&!localStorage.getItem('meta'))localStorage.setItem('meta',mm);
+ if(!merge){const c=Object.assign({},j);delete c.metas;delete c.meta;localStorage.setItem('gastos.v1',JSON.stringify(c));return 0}
+ const kg=new Set(D.G.map(r=>key(r[0],r[1],r[2],r[4]))),kp=new Set(D.P.map(r=>key(r[0],r[1],r[2],r[3])));let n=0;
+ (j.G||[]).forEach(r=>{const k=key(r[0],r[1],r[2],r[4]);if(!kg.has(k)){kg.add(k);D.G.push(r);n++}});(j.P||[]).forEach(r=>{const k=key(r[0],r[1],r[2],r[3]);if(!kp.has(k)){kp.add(k);D.P.push(r);n++}});
+ if(n){fixMedio();D.ts=D.ts||nowLima();save()}return n}
+async function cloudSync(){if(!SYNC.signedIn()||!SYNC.cloudGet)return;const c=await SYNC.cloudGet();if(c.err==='scope'||c.err==='auth'){cloudNeed();return}
+ if(c.data&&Array.isArray(c.data.G)){const n=applyCloud(c.data,true);if(n){try{refresh();rebuildDD()}catch(e){}}}cloudPush()}
 let BG=false;
-function bgPill(t,cls){let p=$('#bgp');if(!p){p=h('div');p.id='bgp';p.innerHTML='<i></i><span></span>';document.body.appendChild(p);p.onclick=()=>{if(p.classList.contains('err'))bgLoad()}}
- if(!t){p.classList.remove('on');return}p.className='on'+(cls?' '+cls:'');p.querySelector('span').textContent=t}
+function bgPill(t,cls,act){let p=$('#bgp');if(!p){p=h('div');p.id='bgp';p.innerHTML='<i></i><span></span>';document.body.appendChild(p);p.onclick=()=>{if(p.classList.contains('err'))(p._act||bgLoad)()}}
+ if(!t){p.classList.remove('on');return}p.className='on'+(cls?' '+cls:'');p._act=act||null;p.querySelector('span').textContent=t}
 function rebuildDD(){dd($('#fm'),mitems(true),st.mes||'',v=>{st.mes=v;st.sel='';refresh()});dd($('#fb'),[['','Todos los bancos']].concat([...new Set(D.G.map(r=>r[2]))].sort().map(b=>[b,b])),st.banco||'',v=>{st.banco=v;refresh()});dd($('#fc'),[['','Todas las categorías']].concat([...new Set(D.G.map(r=>r[3]))].sort().map(c=>[c,lab(c)])),st.cat||'',v=>{st.cat=v;refresh()})}
 async function bgLoad(){if(BG)return;let todo=[];try{todo=JSON.parse(localStorage.getItem('bg.todo')||'[]')}catch(e){}
  if(!todo.length||!SYNC.signedIn())return;BG=true;const total=todo.length;let done=0;
@@ -704,7 +717,7 @@ async function bgLoad(){if(BG)return;let todo=[];try{todo=JSON.parse(localStorag
   try{rebuildDD()}catch(e){}bgPill('Todo al día','ok');setTimeout(()=>bgPill(''),2200)}
  catch(e){console.warn(e);bgPill('No pude cargar algunos meses · tocar para reintentar','err')}
  finally{BG=false}}
-initData().then(async has=>{if(!has){if(SYNC.clientId()){if(SYNC.signedIn()){lgShow('prep');try{await firstRun();if(D.G.length||D.P.length){location.reload();return}lgShow('login','No encontré avisos de tus bancos este año en tu Outlook.');return}catch(e){lgShow('login',em(e));return}}lgShow('login',window.__authErr||'');return}note(window.__authErr||'');openCfg(true);return}
+initData().then(async has=>{if(!has){if(SYNC.clientId()){if(SYNC.signedIn()){lgShow('prep');try{const cg=await SYNC.cloudGet();if(cg.data&&Array.isArray(cg.data.G)&&cg.data.G.length){applyCloud(cg.data,false);localStorage.setItem('bg.todo','[]');location.reload();return}if(cg.err==='scope')window.__cloudOff=true;await firstRun();if(D.G.length||D.P.length){location.reload();return}lgShow('login','No encontré avisos de tus bancos este año en tu Outlook.');return}catch(e){lgShow('login',em(e));return}}lgShow('login',window.__authErr||'');return}note(window.__authErr||'');openCfg(true);return}
  ['#fm','#fb','#fc','#fmd'].forEach(s=>$(s).dataset.f='1');
  dd($('#fm'),mitems(true),'',v=>{st.mes=v;st.sel='';refresh()});
  dd($('#fb'),[['','Todos los bancos']].concat([...new Set(D.G.map(r=>r[2]))].sort().map(b=>[b,b])),'',v=>{st.banco=v;refresh()});
@@ -717,7 +730,7 @@ initData().then(async has=>{if(!has){if(SYNC.clientId()){if(SYNC.signedIn()){lgS
  const qi=()=>{const q=$('#q');q.closest('.search').classList.toggle('has',!!q.value);dayView();fsum()};$('#q').oninput=qi;$('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fopen(false);$('#q').blur()}};document.querySelectorAll('#qs button').forEach(b=>b.onclick=()=>{st.qs=b.dataset.s;document.querySelectorAll('#qs button').forEach(x=>x.classList.toggle('on',x===b));dayView();fsum()});$('#fok2').onclick=()=>fopen(false);$('#fclr').onclick=()=>{clearAll()};$('#qx').onclick=e=>{e.preventDefault();const q=$('#q');q.value='';qi();q.focus()};
  const hh=location.hash.slice(1);show(['res','mov','mes','pro'].includes(hh)?hh:'res');
  let lastRun=0;const auto=()=>{if(!SYNC.signedIn()||document.hidden||Date.now()-lastRun<300000)return;lastRun=Date.now();updateNow(false)};if(window.__authErr)note(window.__authErr,1);
- setTimeout(bgLoad,1200);setTimeout(auto,800);setInterval(auto,600000);document.addEventListener('visibilitychange',auto)}).catch(e=>{console.error(e);$('#lead').textContent='No pude cargar los datos.'});
+ setTimeout(bgLoad,1200);setTimeout(cloudSync,2500);setTimeout(auto,800);setInterval(auto,600000);document.addEventListener('visibilitychange',auto)}).catch(e=>{console.error(e);$('#lead').textContent='No pude cargar los datos.'});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 <script id="look">(function(){
