@@ -121,7 +121,7 @@ function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=
 
 /* ---------- Microsoft: inicio de sesión (PKCE) y Graph ---------- */
 const LS=localStorage;
-const AUTH='https://login.microsoftonline.com/consumers/oauth2/v2.0/';
+const AUTH='https://login.microsoftonline.com/common/oauth2/v2.0/';
 const SCOPE='https://graph.microsoft.com/Mail.Read offline_access';
 const redirect=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const clientId=()=>LS.getItem('cfg.clientId')||(window.CFG&&window.CFG.clientId)||'';
