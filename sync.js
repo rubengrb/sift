@@ -1,0 +1,159 @@
+/* Lectura de correos bancarios (Microsoft Graph) y lectura de cada formato. Todo corre en tu navegador. */
+(function(){
+const BANKS={'operaciones.agora.pe':'Agora','netinterbank.com.pe':'Interbank','scotiabank.com.pe':'Scotiabank','notificacionesbcp.com.pe':'BCP','bbva.com.pe':'BBVA','notificaciones.bancofalabella.com':'Banco Falabella'};
+const SENDERS=['no-reply@operaciones.agora.pe','servicioalcliente@netinterbank.com.pe','bancadigital@scotiabank.com.pe','notificaciones@notificacionesbcp.com.pe','procesos@bbva.com.pe','notificaciones@pe.notificaciones.bancofalabella.com'];
+const MON={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,set:9,sep:9,oct:10,nov:11,dic:12,enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+const pad=n=>String(n).padStart(2,'0');
+const mon=s=>MON[String(s).toLowerCase().replace(/\./g,'')];
+function hm(h,m,ap){h=+h;if(ap){ap=ap.toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0}return pad(h)+':'+m}
+const norm=t=>String(t||'').replace(/[\u200b\u00ad]/g,'').replace(/\s+/g,' ').trim();
+function amt(s,usd){const m=/(US\$|\$|S\/)\s*([\d,]+(?:\.\d+)?)/.exec(s||'');if(!m)return null;let v=parseFloat(m[2].replace(/,/g,''));if(m[1]!=='S/')v=Math.round(v*(usd||3.45)*100)/100;return v}
+const limaYear=iso=>new Date(new Date(iso).getTime()-5*3600e3).getUTCFullYear();
+function cat(s){s=String(s||'').toLowerCase();
+ if(/cooperativa|kashio/.test(s))return'Pago de deudas';
+ if(/farmac|inkafarma|mifarma|botica|mass\b|organa/.test(s))return'Salud y farmacia';
+ if(/uber|rides|cabify|beat|dlc/.test(s))return'Transporte';
+ if(/hidrandina|luz del sur|sedapal|enel|agua/.test(s))return'Luz y agua';
+ if(/entel|movistar|claro|bitel|wow ?tel|internet|inlearning/.test(s))return'Telefonía e internet';
+ if(/anthropic|netflix|spotify|prime|youtube|apple|google/.test(s))return'Suscripciones';
+ if(/kfc|chicken|cevicher|restaur|pizza|tai loy|chifa|izi\*|bembos|burger|quebotana|pollo|cafe|coffee|starbucks|cinerama|rex|plaza/.test(s))return'Comida y ocio';
+ if(/falabella|ecommerce|tizza|carteras|compra|dp |pvea|tienda|saga|ripley|mercado/.test(s))return'Compras';
+ return'Otros'}
+const OWN=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos bernardo|^ru\*+/i;
+const mk=(o)=>Object.assign({origen:null,nro:null,comision:0,porConfirmar:0},o);
+const first=(re,t)=>{const m=re.exec(t);return m?m[1].trim():null};
+const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite/i;
+
+function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if(!op)return null;
+ const monto=amt(first(/Monto\s+(S\/\s*[\d,.]+)/,t));const fh=/Fecha y Hora\s+(\d\d)\/(\d\d)\/(\d{4})\s*-\s*(\d\d:\d\d)/.exec(t);if(monto==null||!fh)return null;
+ const fecha=fh[3]+'-'+fh[2]+'-'+fh[1],hora=fh[4],nro=first(/Nro\. de Operación\s+(\d+)/,t);
+ const cm=/Comisión\s+(Gratis|S\/\s*[\d.,]+)/.exec(t),com=cm&&cm[1]!=='Gratis'?parseFloat(cm[1].replace(/[^\d.]/g,''))||0:0;
+ const base={banco:'Agora',monto,fecha,hora,nro,comision:com};
+ if(/^Transferencia a mis cuentas/i.test(op))return mk(Object.assign(base,{tipo:'propia',destino:first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'',origen:first(/Origen\s+(.+?)\s+Destino/,t)}));
+ if(/^Enviar a celular/i.test(op)){let me=first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'Sin indicar';if(/^entidad financiera$/i.test(me))me='Entidad financiera';
+  return mk(Object.assign(base,{tipo:'gasto',destino:first(/Enviado a\s+(.+?)\s+\*/,t)||first(/Enviado a\s+(.+?)\s+Destino/,t)||'',categoria:'Transferencias a terceros',medio:me}))}
+ if(/^Pago (a comercios|de servicios)/i.test(op)){const e=first(/Empresa\s+(.+?)\s+Fecha y Hora/,t)||'';return mk(Object.assign(base,{tipo:'gasto',destino:e,categoria:cat(e)}))}
+ return null}
+
+function interbank(s,t){
+ if(/Constancia de Pago Plin/i.test(s)){const fh=/Fecha y hora\s+(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Monto y moneda\s+(.+)$/,t));if(!fh||monto==null||!mon(fh[2]))return null;
+  const dest=first(/Destinatario\s+(.+?)\s+Destino/,t)||'';const base={banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación\s+(\d+)/,t),origen:first(/Cuenta cargo\s+(.+?)\s+Destinatario/,t),destino:dest};
+  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:first(/Destino\s+(.+?)\s+Monto y moneda/,t)||'Sin indicar'}))}
+ if(/^Constancia de (pago|recarga)/i.test(s)){
+  const fh=/Fecha y hora\s+(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto\s+(.+?)(?:\s+Realiza|$)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
+  const e=first(/Empresa\s+(.+?)\s+(?:Recibo|Tel[eé]fono|Datos|Moneda y monto)/,t)||'';
+  return mk({tipo:'gasto',banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación\s+(\d+)/,t),origen:first(/Cuenta cargo\s+(.+?)\s+Empresa/,t),destino:e.replace(/^(.+?)\s+\1$/i,'$1'),categoria:/recarga/i.test(s)?'Telefonía e internet':cat(e)})}
+ if(/^Constancia de transferencia/i.test(s)){
+  const fh=/Fecha y hora\s+(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto\s+(.+?)(?:\s+Realiza|$)/,t)||first(/Monto y moneda\s+(.+?)\s+Comisi/,t));if(!fh||monto==null||!mon(fh[2]))return null;
+  const dest=first(/Cuenta destino\s+(.+?)\s+(?:Tipo de operaci|Moneda y monto|Monto y moneda)/,t)||'';
+  const base={banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación\s+(\d+)/,t),origen:first(/Cuenta (?:a )?cargo\s+(.+?)\s+Cuenta destino/,t),destino:dest.replace(/\s+\d{8,}.*$/,'').replace(/\s+Soles\s*$/,'')};
+  if(/^Cuenta (Simple|Sueldo|Ahorro|Corriente|Digital)/i.test(dest)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
+ return null}
+
+function scotia(s,t,rcv){
+ const fh=/(\d{1,2})\s+([a-zñ]{3})\.?,\s*(\d{1,2}):(\d\d)\s*([ap]m)/i.exec(t);if(!fh||!mon(fh[2]))return null;
+ const fecha=limaYear(rcv)+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora=hm(fh[3],fh[4],fh[5]);const nro=first(/Número de operación\s+([\d.]+)/,t);
+ if(/Pago de servicio/i.test(t)&&/Monto pagado:/.test(t)){const m=amt(first(/Monto pagado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Empresa o institución:\s*(.+?)\s+Servicio:/,t)||'';
+  return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:first(/Pagado con:\s*(.+?)\s+\*+/,t),destino:e,categoria:cat(e)})}
+ if(/Pago con QR/i.test(t)&&/Pagaste a:/.test(t)){const m=amt(first(/Monto:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Pagaste a:\s*(.+?)(?:\s+Muchas|$)/,t)||'';const tj=first(/Pagaste con:\s*(.+?)\s+\*+\s*\*+\s*\*+\s*\*+\s*(\d{4})/,t);const n4=/\*{4}\s*(\d{4})\s+Monto:/.exec(t);
+  return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:tj?tj+(n4?' ****'+n4[1]:''):'Tarjeta de Débito',destino:e,categoria:cat(e)})}
+ let origen=first(/Cuenta de origen:\s*(.+?)\s+Monto enviado:/,t);if(origen)origen=origen.replace(/\*+\s*\*+/,'***');
+ const monto=amt(first(/Monto enviado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(monto==null)return null;
+ const cm=/Comisión:\s*(Gratis|S\/\s*[\d.,]+)/.exec(t),com=cm&&cm[1]!=='Gratis'?parseFloat(cm[1].replace(/[^\d.]/g,''))||0:0;
+ const base={banco:'Scotiabank',monto,fecha,hora,nro,origen,comision:com};
+ if(/Transferencia Plin/i.test(s)){const dest=first(/Enviado a:\s*(.+?)\s+\*\*\*\s+\*\*\*/,t)||first(/Enviado a:\s*(.+?)\s+Muchas/,t)||'';
+  if(/^rub[eé]n/i.test(dest))return mk(Object.assign(base,{tipo:'propia',destino:dest}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',destino:dest,medio:first(/Destino:\s*(.+?)\s+(Comisión|Enviado a)/,t)||'Sin indicar'}))}
+ if(/otro banco/i.test(s))return mk(Object.assign(base,{tipo:'propia',porConfirmar:1,destino:(first(/Cuenta de destino:\s*(.+?)(?:\s+\d{3}-|\s+Muchas)/,t)||'Otro banco').slice(0,60)}));
+ if(/entre mis cuentas/i.test(s))return mk(Object.assign(base,{tipo:'propia',destino:first(/Cuenta de destino:\s*(.+?)\s+Muchas/,t)||'Tus cuentas'}));
+ return null}
+
+function bcp(s,t){
+ const fh=/(\d{1,2}) de ([A-Za-záéíóú]+) de (\d{4}) - (\d{1,2}):(\d\d) ([AP]M)/i.exec(t);if(!fh||!mon(fh[2]))return null;
+ const fecha=fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora=hm(fh[4],fh[5],fh[6]),nro=first(/Número de operación\s+(\d+)/,t);
+ if(/Yapeo a Celular/i.test(s)){const monto=amt(first(/Monto enviado\s+(S\/\s*[\d,.]+)/,t));if(monto==null)return null;const dest=first(/Enviado a\s+(.+?)\s+\*+/,t)||'';
+  const base={banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+Moneda/,t),destino:dest};
+  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:first(/Destino\s+(.+?)\s+Desde/,t)||'Sin indicar'}))}
+ if(/Transferencia a Otros Bancos/i.test(s)){const monto=amt(first(/Monto enviado\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(monto==null)return null;const dest=first(/Enviado a\s+(.+?)\s+\*{4}/,t)||'';
+  const base={banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+(?:Mensaje|Canal)/,t),destino:dest,comision:parseFloat((first(/Comisión\s+S\/\s*([\d.]+)/,t)||'0'))||0};
+  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
+ if(/Entre mis Cuentas/i.test(s)){const monto=amt(first(/Monto transferido\s+(S\/\s*[\d,.]+)/,t));if(monto==null)return null;
+  return mk({tipo:'propia',banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+Enviado a/,t),destino:first(/Enviado a\s+(.+?)\s+Canal/,t)||'Tus cuentas'})}
+ if(/Realizaste un consumo/i.test(s)){const monto=amt(first(/Total del consumo\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(monto==null)return null;const e=first(/Empresa\s+(.+?)\s+Número de operación/,t)||'';
+  const tj=first(/Número de Tarjeta de Débito\s+\*+(\d{4})/,t);
+  return mk({tipo:'gasto',banco:'BCP',monto,fecha,hora,nro,origen:tj?'Tarjeta de Débito BCP ****'+tj:'Tarjeta de Débito BCP',destino:e,categoria:/^plin-|^yape/i.test(e)?'Transferencias a terceros':cat(e),medio:/^plin-/i.test(e)?'Plin':(/^yape/i.test(e)?'Yape':undefined)})}
+ return null}
+
+function bbva(s,t){
+ if(/Transf\. Interbancaria|Transf\. a ctas\. propias/i.test(s)){const monto=amt(first(/Importe transferido\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const fh=/Fecha y hora de la operación\s+(\d{1,2}) ([a-zñáé]+),? (\d{4}),? (\d{1,2}):(\d\d)/i.exec(t);if(monto==null||!fh||!mon(fh[2]))return null;
+  const dest=first(/Nombre del beneficiario\s+(.+?)(?:\s+Esta cuenta|\s+Recuerda|$)/,t)||'';
+  const base={banco:'BBVA',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/Número de operación\s+(\d+)/,t),origen:first(/Cuenta de origen\s+(.+?)\s+Cuenta de destino/,t),destino:dest||first(/Banco de destino\s+(.+?)\s+Nombre/,t)||'',comision:parseFloat((first(/Comisi[oó]n(?: otra plaza)?\s+S\/\s*([\d.]+)/,t)||'0'))||0};
+  if(/ctas\. propias/i.test(s)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
+ if(/transferencia PLIN/i.test(s)){const monto=amt(first(/Plineaste\s+(S\/\s*[\d,.]+)/,t));const fh=/Fecha y hora:\s*(\d{1,2}) de ([a-zñáé]+),? (\d{4}) (\d{1,2}):(\d\d)/i.exec(t);if(monto==null||!fh||!mon(fh[2]))return null;
+  return mk({tipo:'gasto',banco:'BBVA',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/Número de operación:\s*(\S+)/,t),destino:first(/Plineaste\s+S\/\s*[\d,.]+\s+a\s+(.+?)\s+Detalles/,t)||'',categoria:'Transferencias a terceros',medio:first(/Destino:\s*(.+?)\s+ITF/,t)||'Sin indicar',comision:parseFloat((first(/ITF:\s*S\/\s*([\d.]+)/,t)||'0'))||0})}
+ return null}
+
+function falabella(s,t){
+ if(/Comprobante de transferencia/i.test(s)){const monto=amt(first(/Monto de transferencia\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const f=/Fecha\s+(\d{4}-\d\d-\d\d)T/.exec(t),h=/Hora\s+(\d\d):(\d\d)/.exec(t);if(monto==null||!f||!h)return null;
+  const dest=first(/Destinatario\s+(.+?)\s+CCI/,t)||'';const base={banco:'Banco Falabella',monto,fecha:f[1],hora:h[1]+':'+h[2],nro:first(/Nro\. de operación\s+(\d+)/,t),origen:first(/Cuenta Cargo\s+(.+?)\s+Nro\. de cuenta/,t),destino:dest,comision:parseFloat((first(/Comisión\s+S\/\s*([\d.]+)/,t)||'0'))||0};
+  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:/número celular/i.test(t)?'Celular':'Entidad financiera'}))}
+ if(/Transferencia entre mis cuentas/i.test(s)){const monto=amt(first(/Monto cargado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const fh=/Fecha:\s*(\d\d)-(\d\d)-(\d{4})\s+Hora:\s*(\d\d):(\d\d)/.exec(t);if(monto==null||!fh)return null;
+  return mk({tipo:'propia',banco:'Banco Falabella',monto,fecha:fh[3]+'-'+fh[2]+'-'+fh[1],hora:fh[4]+':'+fh[5],nro:first(/Nº operación:\s*(\d+)/,t),origen:first(/Cuenta de origen Cuenta:\s*(.+?)\s+Monto cargado/,t),destino:first(/Cuenta de destino Cuenta:\s*(.+?)\s+Monto transferido/,t)||'Tus cuentas'})}
+ if(!/Movimientos en cuentas/i.test(s))return null;const fh=/Fecha:\s*(\d{1,2})-([a-zñáé]+)-(\d{4})\s+Hora:\s*(\d{1,2}):(\d\d)/i.exec(t);const monto=amt(first(/Monto:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
+ const e=first(/Comercio:\s*(.+?)\s+Monto:/,t)||'';const tj=first(/Tarjeta:\s*\d+\*+(\d{4})/,t);
+ return mk({tipo:'gasto',banco:'Banco Falabella',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/Número de operación:\s*(\d+)/,t),origen:tj?'Cuenta de Ahorros ****'+tj:null,destino:e,categoria:cat(e)})}
+
+const PARSE={Agora:agora,Interbank:interbank,Scotiabank:scotia,BCP:bcp,BBVA:bbva,'Banco Falabella':falabella};
+function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)if(addr.endsWith(k))return BANKS[k];return null}
+/* m: {subject, from, received, text}  →  {row} | {skip} | {unrec} */
+function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text),s=m.subject||'';
+ if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
+ let r=null;try{r=PARSE[bank](s,t,m.received)}catch(e){r=null}
+ if(r)return{row:r};
+ if(/constancia|operación|consumo|movimientos|transferencia|retiro|pago/i.test(s))return{unrec:{banco:bank,asunto:s,recibido:m.received}};
+ return{skip:1}}
+
+/* ---------- Microsoft: inicio de sesión (PKCE) y Graph ---------- */
+const LS=localStorage;
+const AUTH='https://login.microsoftonline.com/consumers/oauth2/v2.0/';
+const SCOPE='https://graph.microsoft.com/Mail.Read offline_access';
+const redirect=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const clientId=()=>LS.getItem('cfg.clientId')||(window.CFG&&window.CFG.clientId)||'';
+const b64=a=>btoa(String.fromCharCode.apply(null,new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function login(){const cid=clientId();if(!cid)throw new Error('Falta el Client ID de Microsoft (Ajustes).');
+ const ver=b64(crypto.getRandomValues(new Uint8Array(32))),st=b64(crypto.getRandomValues(new Uint8Array(16)));
+ const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+ LS.setItem('ms.ver',ver);LS.setItem('ms.state',st);
+ location.href=AUTH+'authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'select_account'})}
+async function tokenReq(body){const r=await fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:clientId(),scope:SCOPE},body))});
+ const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||'No se pudo iniciar sesión');
+ LS.setItem('ms.tok',JSON.stringify({a:j.access_token,r:j.refresh_token||(JSON.parse(LS.getItem('ms.tok')||'{}').r),e:Date.now()+(j.expires_in-120)*1000}));return j.access_token}
+async function handleRedirect(){const p=new URLSearchParams(location.search);if(!p.get('code')&&!p.get('error'))return null;
+ const clean=()=>history.replaceState(null,'',location.pathname+location.hash);
+ if(p.get('error')){const e=p.get('error_description')||p.get('error');clean();throw new Error(e)}
+ if(p.get('state')!==LS.getItem('ms.state')){clean();throw new Error('Respuesta de inicio de sesión no válida.')}
+ const code=p.get('code');clean();await tokenReq({grant_type:'authorization_code',code,redirect_uri:redirect(),code_verifier:LS.getItem('ms.ver')});return true}
+async function token(){let t=null;try{t=JSON.parse(LS.getItem('ms.tok')||'null')}catch(e){}
+ if(t&&t.a&&t.e>Date.now())return t.a;
+ if(t&&t.r){try{return await tokenReq({grant_type:'refresh_token',refresh_token:t.r})}catch(e){LS.removeItem('ms.tok')}}
+ return null}
+function logout(){['ms.tok','ms.ver','ms.state'].forEach(k=>LS.removeItem(k))}
+const signedIn=()=>{try{const t=JSON.parse(LS.getItem('ms.tok')||'null');return !!(t&&(t.r||t.e>Date.now()))}catch(e){return false}};
+
+async function fetchMails(sinceISO,onProg){const tk=await token();if(!tk)return null;
+ let url='https://graph.microsoft.com/v1.0/me/messages?'+new URLSearchParams({'$filter':'receivedDateTime ge '+sinceISO,'$orderby':'receivedDateTime asc','$top':'50','$select':'id,subject,from,receivedDateTime,body'}).toString().replace(/\+/g,'%20');
+ const out=[];let n=0;
+ while(url&&n<150){const r=await fetch(url,{headers:{Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text"'}});
+  if(r.status===401){LS.removeItem('ms.tok');return null}
+  if(!r.ok){let e='';try{e=(await r.json()).error.message}catch(x){}throw new Error('Outlook respondió '+r.status+(e?': '+e:''))}
+  const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a))out.push({id:m.id,subject:m.subject,from:a,received:m.receivedDateTime,text:(m.body&&m.body.content)||''})});
+  url=j['@odata.nextLink'];n++;if(onProg)onProg(out.length)}
+ return out}
+window.SYNC={SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+})();
