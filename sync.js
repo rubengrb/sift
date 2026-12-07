@@ -146,8 +146,8 @@ async function token(){let t=null;try{t=JSON.parse(LS.getItem('ms.tok')||'null')
 function logout(){['ms.tok','ms.ver','ms.state'].forEach(k=>LS.removeItem(k))}
 const signedIn=()=>{try{const t=JSON.parse(LS.getItem('ms.tok')||'null');return !!(t&&(t.r||t.e>Date.now()))}catch(e){return false}};
 
-async function fetchMails(sinceISO,onProg){const tk=await token();if(!tk)return null;
- let url='https://graph.microsoft.com/v1.0/me/messages?'+new URLSearchParams({'$filter':'receivedDateTime ge '+sinceISO,'$orderby':'receivedDateTime asc','$top':'50','$select':'id,subject,from,receivedDateTime,body'}).toString().replace(/\+/g,'%20');
+async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!tk)return null;
+ let url='https://graph.microsoft.com/v1.0/me/messages?'+new URLSearchParams({'$filter':'receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'$orderby':'receivedDateTime asc','$top':'50','$select':'id,subject,from,receivedDateTime,body'}).toString().replace(/\+/g,'%20');
  const out=[];let n=0;
  while(url&&n<150){const r=await fetch(url,{headers:{Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text"'}});
   if(r.status===401){LS.removeItem('ms.tok');return null}
