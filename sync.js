@@ -112,7 +112,7 @@ function falabella(s,t){
 const PARSE={Agora:agora,Interbank:interbank,Scotiabank:scotia,BCP:bcp,BBVA:bbva,'Banco Falabella':falabella};
 function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)if(addr.endsWith(k))return BANKS[k];return null}
 /* m: {subject, from, received, text}  →  {row} | {skip} | {unrec} */
-function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text),s=m.subject||'';
+function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
  let r=null;try{r=PARSE[bank](s,t,m.received)}catch(e){r=null}
  if(r){const mg=first(/\bMensaje\s+(?!Canal\b)(.{1,200}?)\s+Canal\b/,t)||first(/\b(?:Descripci[oó]n|Motivo)\s*:?\s+(?!Con Plin|Muchas gracias|Nota\b|Canal\b)(.{1,200}?)\s+(?:Con Plin|Muchas gracias|Nota:|Canal\b|$)/,t);if(mg)r.mensaje=mg;return{row:r}}
