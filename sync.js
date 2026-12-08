@@ -115,7 +115,7 @@ function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)i
 function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text),s=m.subject||'';
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
  let r=null;try{r=PARSE[bank](s,t,m.received)}catch(e){r=null}
- if(r)return{row:r};
+ if(r){const mg=first(/\bMensaje\s+(?!Canal\b)(.{1,200}?)\s+Canal\b/,t);if(mg)r.mensaje=mg;return{row:r}}
  if(/constancia|operación|consumo|movimientos|transferencia|retiro|pago/i.test(s))return{unrec:{banco:bank,asunto:s,recibido:m.received}};
  return{skip:1}}
 
