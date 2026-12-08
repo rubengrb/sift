@@ -137,6 +137,7 @@ async function login(){if(!okHost()){try{window.open(HOME,'_blank','noopener')}c
 async function tokenReq(body){const r=await fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:clientId(),scope:SCOPE},body))});
  const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||'No se pudo iniciar sesión');
  try{if(j.id_token){const c=JSON.parse(decodeURIComponent(escape(atob(j.id_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));const o={nombre:(c.name||'').trim(),correo:(c.email||c.preferred_username||'').trim()};if(o.nombre||o.correo)LS.setItem('perfil.cta',JSON.stringify(o))}}catch(e){}
+ try{if(j.scope)LS.setItem('ms.scope',j.scope)}catch(e){}
  LS.setItem('ms.tok',JSON.stringify({a:j.access_token,r:j.refresh_token||(JSON.parse(LS.getItem('ms.tok')||'{}').r),e:Date.now()+(j.expires_in-120)*1000}));return j.access_token}
 async function handleRedirect(){const p=new URLSearchParams(location.search);if(!p.get('code')&&!p.get('error'))return null;
  const clean=()=>history.replaceState(null,'',location.pathname+location.hash);
