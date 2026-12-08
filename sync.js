@@ -122,7 +122,7 @@ function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=
 /* ---------- Microsoft: inicio de sesión (PKCE) y Graph ---------- */
 const LS=localStorage;
 const AUTH='https://login.microsoftonline.com/common/oauth2/v2.0/';
-const SCOPE='https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/Files.ReadWrite.AppFolder offline_access';
+const SCOPE='openid profile email https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/Files.ReadWrite.AppFolder offline_access';
 const redirect=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const clientId=()=>(window.CFG&&window.CFG.clientId)||LS.getItem('cfg.clientId')||'';
 const b64=a=>btoa(String.fromCharCode.apply(null,new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -136,6 +136,7 @@ async function login(){if(!okHost()){try{window.open(HOME,'_blank','noopener')}c
  location.href=AUTH+'authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'select_account'})}
 async function tokenReq(body){const r=await fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:clientId(),scope:SCOPE},body))});
  const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||'No se pudo iniciar sesión');
+ try{if(j.id_token){const c=JSON.parse(decodeURIComponent(escape(atob(j.id_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));const o={nombre:(c.name||'').trim(),correo:(c.email||c.preferred_username||'').trim()};if(o.nombre||o.correo)LS.setItem('perfil.cta',JSON.stringify(o))}}catch(e){}
  LS.setItem('ms.tok',JSON.stringify({a:j.access_token,r:j.refresh_token||(JSON.parse(LS.getItem('ms.tok')||'{}').r),e:Date.now()+(j.expires_in-120)*1000}));return j.access_token}
 async function handleRedirect(){const p=new URLSearchParams(location.search);if(!p.get('code')&&!p.get('error'))return null;
  const clean=()=>history.replaceState(null,'',location.pathname+location.hash);
@@ -162,6 +163,6 @@ async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!t
 const CLOUD='https://graph.microsoft.com/v1.0/me/drive/special/approot:/sift.json:/content';
 async function cloudGet(){try{const tk=await token();if(!tk)return{err:'auth'};const r=await fetch(CLOUD,{headers:{Authorization:'Bearer '+tk}});if(r.status===404)return{none:true};if(r.status===401||r.status===403)return{err:'scope'};if(!r.ok)return{err:'http'};return{data:await r.json()}}catch(e){return{err:'net'}}}
 async function cloudPut(obj){try{const tk=await token();if(!tk)return{err:'auth'};const r=await fetch(CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(obj)});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
-async function myProfile(){try{const tk=await token();if(!tk)return null;const r=await fetch('https://graph.microsoft.com/v1.0/me?$select=displayName,mail,userPrincipalName',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)return null;const j=await r.json();const o={nombre:(j.displayName||'').trim(),correo:(j.mail||j.userPrincipalName||'').trim()};if(o.nombre||o.correo)LS.setItem('perfil.cta',JSON.stringify(o));return o}catch(e){return null}}
+async function myProfile(){try{return JSON.parse(LS.getItem('perfil.cta')||'null')}catch(e){return null}}
 window.SYNC={myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();
