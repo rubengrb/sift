@@ -714,7 +714,7 @@ function lgShow(mode,msg){let o=$('#lg');if(!o){o=h('div');o.id='lg';document.bo
  else if(!localStorage.getItem('tour.done')){tourShow(o,msg);return}
  else{o.className='on';o.innerHTML='<div class="lgb">'+LGI+'<h1>Sift</h1><p class="lgs">Tus gastos del día, sin anotar nada</p><p class="lgerr" id="lge"></p><button type="button" class="lgbtn p" id="lgo">'+MS+'Continuar con Outlook</button><button type="button" class="lgbtn d" id="lgg"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>Gmail · pronto</button><p class="lgn">Solo lectura de tus avisos de bancos. Tus datos se quedan en este dispositivo.</p><button type="button" class="lgl" id="lgc">Ya tengo una copia de mis gastos</button><input type="file" id="lgf" accept=".json,application/json" style="display:none"></div>';
   $('#lge').textContent=msg||'';$('#lge').style.display=msg?'':'none';
-  $('#lgo').onclick=()=>{$('#lge').style.display='none';SYNC.login().catch(e=>{$('#lge').textContent=em(e);$('#lge').style.display=''})};
+  $('#lgo').onclick=()=>{const bt=$('#lgo');if(bt.classList.contains('ld2'))return;const t0=bt.innerHTML;$('#lge').style.display='none';bt.classList.add('ld2');bt.innerHTML='<span class="lgsp2"></span>Conectando con Microsoft…';SYNC.login().catch(e=>{bt.classList.remove('ld2');bt.innerHTML=t0;$('#lge').textContent=em(e);$('#lge').style.display=''})};
   $('#lgc').onclick=()=>$('#lgf').click();$('#lgf').onchange=()=>$('#lgf').files[0]&&importCopy($('#lgf').files[0])}
  o.classList.add('on')}
 function lgHide(){const o=$('#lg');if(o)o.classList.remove('on')}
@@ -1136,8 +1136,9 @@ body.ld .mv svg{opacity:0}body.ld .mv .ini{border-radius:50%!important}
 </style>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
 <style id="sz-css">.sz button,.sz button:hover,.mlr:not(.on),.chip:not(.on){background:var(--card)!important;border:.5px solid var(--line)!important;box-shadow:none!important}.sz button,.mlr{border-radius:14px}.sz button:active,.mlr:active{background:var(--soft)!important}.szb{display:block!important;height:4px;border-radius:2px;background:var(--line);margin:8px 0 6px;overflow:hidden}.szb i{display:block;height:4px;border-radius:2px;background:var(--c)}.mlr.on{box-shadow:none!important}</style>
+<style id="lgfb-css">#lg .lgbtn.p:not(.d):active{filter:brightness(.88)}#lg .lgbtn.p.ld2{filter:none;opacity:.9;pointer-events:none}#lg .lgsp2{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:lgspin .7s linear infinite;flex:none}@keyframes lgspin{to{transform:rotate(360deg)}}#lg .lgbtn.p:not(.d){transition:filter .12s ease}</style>
 <style id="ver-css">.fver{font-size:11px;color:var(--mut);opacity:.85;letter-spacing:.2px;margin-top:2px}</style>
-<script>window.APP_VER="07/12 20:13";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="07/12 20:19";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <style id="stk-css">button,.ib,.chip,.btn,.lgbtn,#bn button,.tabs button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease,box-shadow .25s ease}
 
 @keyframes tapring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 42%,transparent)}100%{box-shadow:0 0 0 12px color-mix(in srgb,var(--c) 0%,transparent)}}
