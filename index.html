@@ -403,7 +403,7 @@ function resumen(){const R=F(),tot=sum(R),m=st.mes,nd=dim(m);const per=m?mlabel(
  hbars($('#cc'),ce.map(([k,x])=>({lab:lab(k),v:x,vt:(100*x/tot).toFixed(0)+'% · '+fm(x),t:lab(k)+': '+f2(x),click:()=>openDr(lab(k),per==='el año'?'Todo el año':mlabel(m),R.filter(r=>r[3]===k))})));
  /* tamaños */
  const P=R.filter(r=>r[3]==='Transferencias a terceros'),B=[['Hasta S/ 20',0,20],['S/ 21 a S/ 100',20,100],['S/ 101 a S/ 500',100,500],['Más de S/ 500',500,1e9]];
- $('#sz').replaceChildren(...B.map(([l,a,b])=>{const X=P.filter(r=>r[4]>a&&r[4]<=b),c=h('button');c.append(h('span',null,l),h('b',null,fm(sum(X))),h('span',null,X.length.toLocaleString('es-PE')+' transferencias'));c.onclick=()=>openDr('Envíos '+l.toLowerCase(),'Yape y Plin a personas',X);return c}));
+ $('#sz').replaceChildren(...B.map(([l,a,b])=>{const X=P.filter(r=>r[4]>a&&r[4]<=b),c=h('button'),tot=Math.max(1,sum(P)),bar=h('span','szb'),bi=h('i');bi.style.width=Math.round(100*sum(X)/tot)+'%';bar.append(bi);if(!X.length)c.classList.add('z');c.append(h('span',null,l),h('b',null,fm(sum(X))),bar,h('span',null,X.length.toLocaleString('es-PE')+' transferencias'));c.onclick=()=>openDr('Envíos '+l.toLowerCase(),'Yape y Plin a personas',X);return c}));
  {const mm={};P.forEach(r=>{const k=r[6]||'Sin indicar';mm[k]=(mm[k]||0)+r[4]});const me=Object.entries(mm).sort((a,b)=>b[1]-a[1]),mt=Math.max(1,sum(P));
  $('#cmd').parentNode.style.display=me.length?'':'none';
  hbars($('#cmd'),me.map(([k,x])=>({lab:k,v:x,vt:(100*x/mt).toFixed(0)+'% · '+fm(x),t:k+': '+f2(x),click:()=>openDr('Transferencias · '+k,per==='el año'?'Todo el año':mlabel(m),P.filter(r=>(r[6]||'Sin indicar')===k))})))}
@@ -1135,8 +1135,9 @@ body.ld .mv svg{opacity:0}body.ld .mv .ini{border-radius:50%!important}
 @media(prefers-reduced-motion:reduce){.sb2{animation:none}}
 </style>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
+<style id="sz-css">.sz button,.sz button:hover,.mlr:not(.on),.chip:not(.on){background:var(--card)!important;border:.5px solid var(--line)!important;box-shadow:none!important}.sz button,.mlr{border-radius:14px}.sz button:active,.mlr:active{background:var(--soft)!important}.szb{display:block!important;height:4px;border-radius:2px;background:var(--line);margin:8px 0 6px;overflow:hidden}.szb i{display:block;height:4px;border-radius:2px;background:var(--c)}.mlr.on{box-shadow:none!important}</style>
 <style id="ver-css">.fver{font-size:11px;color:var(--mut);opacity:.85;letter-spacing:.2px;margin-top:2px}</style>
-<script>window.APP_VER="07/12 19:50";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="07/12 20:04";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <style id="stk-css">button,.ib,.chip,.btn,.lgbtn,#bn button,.tabs button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease,box-shadow .25s ease}
 
 @keyframes tapring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 42%,transparent)}100%{box-shadow:0 0 0 12px color-mix(in srgb,var(--c) 0%,transparent)}}
