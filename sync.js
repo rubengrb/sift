@@ -157,22 +157,53 @@ async function token(){let t=null;try{t=JSON.parse(LS.getItem('ms.tok')||'null')
   if(!perm)return null;
   LS.removeItem('ms.tok');try{await silent()}catch(x){}}}
  return null}
-function logout(){['ms.tok','ms.ver','ms.state'].forEach(k=>LS.removeItem(k))}
+function logout(){['ms.tok','ms.ver','ms.state','cloud.tag','cloud.h'].forEach(k=>LS.removeItem(k))}
 const signedIn=()=>{try{const t=JSON.parse(LS.getItem('ms.tok')||'null');return !!(t&&(t.r||t.e>Date.now()))}catch(e){return false}};
 
 async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!tk)return null;
  let url='https://graph.microsoft.com/v1.0/me/messages?'+new URLSearchParams({'$filter':'receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'$orderby':'receivedDateTime asc','$top':'50','$select':'id,subject,from,receivedDateTime,body'}).toString().replace(/\+/g,'%20');
  const out=[];let n=0;
- while(url&&n<150){const r=await fetch(url,{headers:{Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text"'}});
+ while(url&&n<150){const r=await fetch(url,{headers:{Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text", IdType="ImmutableId"'}});
   if(r.status===401){LS.removeItem('ms.tok');return null}
   if(!r.ok){let e='';try{e=(await r.json()).error.message}catch(x){}throw new Error('Outlook respondió '+r.status+(e?': '+e:''))}
   const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a))out.push({id:m.id,subject:m.subject,from:a,received:m.receivedDateTime,text:(m.body&&m.body.content)||''})});
   url=j['@odata.nextLink'];n++;if(onProg)onProg(out.length)}
  return out}
 
+async function getMail(id,nro,fecha,hora){if(!signedIn())return{err:'auth'};const tk=await token();if(!tk)return{err:'auth'};
+ const H={Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text", IdType="ImmutableId"'},SEL='id,subject,from,receivedDateTime,body,webLink',B='https://graph.microsoft.com/v1.0/me/messages';
+ const pack=m=>({id:m.id,subject:m.subject,from:m.from&&m.from.emailAddress&&m.from.emailAddress.address,received:m.receivedDateTime,text:(m.body&&m.body.content)||'',link:m.webLink});
+ try{
+  if(id){const r=await fetch(B+'/'+encodeURIComponent(id)+'?$select='+SEL,{headers:H});if(r.status===401){LS.removeItem('ms.tok');return{err:'auth'}}if(r.ok)return{mail:pack(await r.json())}}
+  const isB=m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;return !!bankOf(a)};
+  let list=[];
+  if(nro){const r=await fetch(B+'?'+new URLSearchParams({'$search':'"'+nro+'"','$select':SEL,'$top':'15'}).toString().replace(/\+/g,'%20'),{headers:H});if(r.status===401){LS.removeItem('ms.tok');return{err:'auth'}}
+   if(r.ok){const dg=String(nro).replace(/\D/g,'');list=((await r.json()).value||[]).filter(m=>isB(m)&&String((m.body&&m.body.content)||'').replace(/\D/g,'').includes(dg))}}
+  if(!list.length&&fecha){const t=new Date(fecha+'T'+(hora||'00:00')+':00-05:00').getTime();
+   const r=await fetch(B+'?'+new URLSearchParams({'$filter':'receivedDateTime ge '+new Date(t-2*60000).toISOString().slice(0,19)+'Z and receivedDateTime lt '+new Date(t+10*60000).toISOString().slice(0,19)+'Z','$select':SEL,'$top':'15'}).toString().replace(/\+/g,'%20'),{headers:H});
+   if(r.status===401){LS.removeItem('ms.tok');return{err:'auth'}}if(r.ok)list=((await r.json()).value||[]).filter(isB)}
+  return list.length?{mail:pack(list[0])}:{err:'none'}
+ }catch(e){return{err:'net'}}}
 const CLOUD='https://graph.microsoft.com/v1.0/me/drive/special/approot:/sift.json:/content';
-async function cloudGet(){try{const tk=await token();if(!tk)return{err:'auth'};const r=await fetch(CLOUD,{headers:{Authorization:'Bearer '+tk}});if(r.status===404)return{none:true};if(r.status===401||r.status===403)return{err:'scope'};if(!r.ok)return{err:'http'};return{data:await r.json()}}catch(e){return{err:'net'}}}
-async function cloudPut(obj,nm){try{const tk=await token();if(!tk)return{err:'auth'};const r=await fetch(nm?CLOUD.replace('sift.json','sift-respaldo-'+nm+'.json'):CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(obj)});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
+const CZ='https://graph.microsoft.com/v1.0/me/drive/special/approot:/sift.json.gz';
+const canGz=()=>typeof CompressionStream==='function'&&typeof DecompressionStream==='function';
+const gz=async str=>await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+const gunz=async buf=>await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+const hsh=str=>{let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return str.length+'-'+h};
+async function cloudGet(o){try{const tk=await token();if(!tk)return{err:'auth'};const A={Authorization:'Bearer '+tk};
+ if(canGz()){const m=await fetch(CZ+'?$select=cTag,size',{headers:A});
+  if(m.status===401||m.status===403)return{err:'scope'};
+  if(m.ok){const mj=await m.json(),tag=mj.cTag||'';if(!(o&&o.force)&&tag&&tag===LS.getItem('cloud.tag'))return{same:true};
+   const r=await fetch(CZ+':/content',{headers:A});if(r.status===401||r.status===403)return{err:'scope'};if(!r.ok)return{err:'http'};
+   const data=JSON.parse(await gunz(await r.arrayBuffer()));try{LS.setItem('cloud.tag',tag)}catch(e){}return{data}}
+  if(m.status!==404)return{err:'http'}}
+ const r=await fetch(CLOUD,{headers:A});if(r.status===404)return{none:true};if(r.status===401||r.status===403)return{err:'scope'};if(!r.ok)return{err:'http'};return{data:await r.json()}}catch(e){return{err:'net'}}}
+async function cloudPut(obj,nm){try{const tk=await token();if(!tk)return{err:'auth'};const str=JSON.stringify(obj),main=!nm;
+ if(canGz()){const h=hsh(str);if(main&&LS.getItem('cloud.h')===h&&LS.getItem('cloud.tag'))return{ok:true,skipped:true};
+  const url=nm?CZ.replace('sift.json.gz','sift-respaldo-'+nm+'.json.gz'):CZ,r=await fetch(url+':/content',{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/octet-stream'},body:await gz(str)});
+  if(r.status===401||r.status===403)return{err:'scope'};if(!r.ok)return{err:'http'};
+  if(main){try{const j=await r.json();LS.setItem('cloud.h',h);if(j&&j.cTag)LS.setItem('cloud.tag',j.cTag);else LS.removeItem('cloud.tag')}catch(e){}}return{ok:true}}
+ const r=await fetch(nm?CLOUD.replace('sift.json','sift-respaldo-'+nm+'.json'):CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:str});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
 async function myProfile(){try{return JSON.parse(LS.getItem('perfil.cta')||'null')}catch(e){return null}}
-window.SYNC={myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+window.SYNC={getMail,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();
