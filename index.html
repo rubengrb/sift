@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="07/12 21:39";document.documentElement.classList.add('boot0');setTimeout(function(){document.documentElement.classList.remove('boot0')},12000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="07/12 21:49";document.documentElement.classList.add('boot0');setTimeout(function(){document.documentElement.classList.remove('boot0')},12000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=2"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
@@ -670,17 +670,18 @@ async function updateNow(manual,full){
  try{
   if(!SYNC.clientId()){if(manual){note('Falta conectar tu Outlook.',1);openCfg(false)}return}
   if(!SYNC.signedIn()){if(manual){note('Abriendo el inicio de sesión de Microsoft…');await SYNC.login()}return}
-  note('Buscando movimientos nuevos…');
+  note('Buscando movimientos nuevos…');window.PILL&&PILL.step('Buscando movimientos nuevos',8);
   let latest=0;D.G.forEach(r=>{latest=Math.max(latest,new Date(r[0]+'T'+(r[1]||'00:00')+':00-05:00').getTime()||0)});D.P.forEach(r=>{latest=Math.max(latest,new Date(r[0]+'T'+(r[1]||'00:00')+':00-05:00').getTime()||0)});
   if(!latest)latest=new Date((D.actualizado||'2026-01-01')+'T00:00:00-05:00').getTime();
   const after=full?'2026-01-01T05:00:00Z':new Date(latest-3*3600e3).toISOString().slice(0,19)+'Z';
-  const mails=await SYNC.fetchMails(after,n=>note('Revisando correos… '+n));
-  if(mails===null){SYNC.logout();if(manual){note('Tu sesión de Microsoft venció. Entrando de nuevo…');await SYNC.login()}else note('Toca "Actualizar ahora" para volver a conectar.',1);return}
-  const {nG,nP,un,fixed,recl}=mergeMails(mails);
+  const mails=await SYNC.fetchMails(after,n=>{note('Revisando correos… '+n);window.PILL&&PILL.step('Leyendo correos del banco · '+n,Math.round(12+58*(1-Math.exp(-n/120))))});
+  if(mails===null){window.PILL&&PILL.err('Tu sesión de Microsoft venció');SYNC.logout();if(manual){note('Tu sesión de Microsoft venció. Entrando de nuevo…');await SYNC.login()}else note('Toca "Actualizar ahora" para volver a conectar.',1);return}
+  window.PILL&&PILL.step('Clasificando movimientos',78);await new Promise(r=>setTimeout(r,350));const {nG,nP,un,fixed,recl}=mergeMails(mails);window.__chain=Date.now();
   D.actualizado=limaDay(new Date().toISOString());D.ts=nowLima();save();refresh();
   const tot=nG.length+nP.length;
   note((recl?('Reclasifiqué '+recl+' movimiento'+(recl===1?'':'s')+'. '):'')+(fixed?('Completé '+fixed+' nombre'+(fixed===1?'':'s')+' de destino. '):'')+(tot?('Nuevos: '+nG.length+' gasto'+(nG.length===1?'':'s')+' y '+nP.length+' entre tus cuentas.'):'')+(un.length?(tot?' ':'')+un.length+' aviso'+(un.length===1?'':'s')+' sin reconocer (ver Ajustes).':''),un.length&&!tot)
- }catch(e){console.warn(e);note('No pude actualizar ('+em(e)+').',1)}
+ window.PILL&&(window.__cloudWill?PILL.step('Guardando respaldo en OneDrive',90):PILL.done(recl?('Reclasifiqué '+recl+' movimientos'):tot?('Nuevos: '+tot+' movimientos'):'Todo al día'))
+ }catch(e){console.warn(e);window.PILL&&PILL.err('No pude actualizar');note('No pude actualizar ('+em(e)+').',1)}
  finally{const b=$('#upd');delete b.dataset.busy;b.disabled=false;b.style.opacity='';if(!document.body.dataset.pull)document.body.classList.remove('ld');showTs()}}
 $('#upd').onclick=()=>updateNow(true);
 
@@ -732,7 +733,7 @@ const idle=()=>new Promise(r=>{const t=()=>{const b=$('#upd');if(!b||!b.dataset.
 const cloudBlob=()=>Object.assign({},D,{metas:MT,meta:st.meta});
 let _cp=null;
 function cloudNeed(){window.__cloudOff=true;bgPill('Toca aquí para sincronizar entre tus dispositivos','err',()=>{SYNC.logout();SYNC.login().catch(()=>{})})}
-function cloudPush(){if(window.__cloudOff||!window.SYNC||!SYNC.signedIn()||!SYNC.cloudPut||!(D.G&&D.G.length))return;clearTimeout(_cp);_cp=setTimeout(async()=>{const r=await SYNC.cloudPut(cloudBlob());if(r.err==='scope')cloudNeed()},5000)}
+function cloudPush(){if(window.__cloudOff||!window.SYNC||!SYNC.signedIn()||!SYNC.cloudPut||!(D.G&&D.G.length))return;clearTimeout(_cp);window.__cloudWill=1;_cp=setTimeout(async()=>{window.__cloudWill=0;const ch=Date.now()-(window.__chain||0)<20000;ch&&window.PILL&&PILL.step('Guardando respaldo en OneDrive',92);const r=await SYNC.cloudPut(cloudBlob());if(r.err==='scope'){cloudNeed();ch&&PILL.err('Falta el permiso de OneDrive')}else if(ch&&window.PILL){r.err?PILL.err('No pude guardar el respaldo'):PILL.done('Respaldo guardado en OneDrive')}},5000)}
 function applyCloud(j,merge){const m=j.metas,mm=j.meta;const hasMT=(MT.goals&&MT.goals.length)||Object.keys(MT.cats||{}).length;
  if(m&&m.cats&&m.goals&&!hasMT){MT=m;saveMT()}if(mm>0&&!localStorage.getItem('meta'))localStorage.setItem('meta',mm);
  if(!merge){const c=Object.assign({},j);delete c.metas;delete c.meta;localStorage.setItem('gastos.v1',JSON.stringify(c));return 0}
@@ -1149,7 +1150,7 @@ body.ld .mv svg{opacity:0}body.ld .mv .ini{border-radius:50%!important}
 <style id="skw-css">@media(min-width:701px){html.boot0 #skel{display:block;position:fixed;left:50%;transform:translateX(-50%);width:min(1004px,100%);top:calc(var(--hh) + 6px);bottom:0;z-index:29;background:var(--bg);padding:26px 0 40px;overflow:hidden}html.boot0 #skel .sb2:nth-child(1){height:26px!important;width:38%!important}html.boot0 #skel .sb2:nth-child(2){width:52%!important}html.boot0 #skel .sb2:nth-child(3){height:150px!important}html.boot0 #skel .sb2:nth-child(5){height:220px!important}#skel .sb2{max-width:100%}}</style>
 <style id="ovz-css">#ov{z-index:70!important}#dr{z-index:71!important}</style>
 <style id="ver-css">.fver{font-size:11px;color:var(--mut);opacity:.85;letter-spacing:.2px;margin-top:2px}</style>
-<script>window.APP_VER="07/12 21:39";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="07/12 21:49";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <style id="stk-css">button,.ib,.chip,.btn,.lgbtn,#bn button,.tabs button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease,box-shadow .25s ease}
 
 @keyframes tapring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 42%,transparent)}100%{box-shadow:0 0 0 12px color-mix(in srgb,var(--c) 0%,transparent)}}
@@ -1217,4 +1218,4 @@ new MutationObserver(sync).observe(document.body,{attributes:true,subtree:true,a
 addEventListener('popstate',()=>{if(ign>0){ign--;return}if(!hist)return;hist--;for(const s of S){const el=document.querySelector(s.sel);if(el){s.close(el);if(s.keep)clear(el);break}}});
 })();</script>
 <script id="recl-js">addEventListener('load',()=>setTimeout(()=>{try{if(localStorage.getItem('rec.v2'))return;if(!window.SYNC||!SYNC.clientId()||!SYNC.signedIn()||!D||!D.G||!D.G.length)return;const c=new Set(D.G.map(r=>r[3]));if(c.size>1||!c.has('Otros'))return;localStorage.setItem('rec.v2','1');updateNow(false,true)}catch(e){}},2500))</script>
-</body></html>
+<style id="pill-css">#pill{position:fixed;left:50%;bottom:calc(var(--pb,84px) + var(--lf,0px) + env(safe-area-inset-bottom));width:min(420px,calc(100% - 28px));transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:44;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.06);transition:opacity .22s ease,transform .3s cubic-bezier(.16,1,.3,1)}body:has(#bgp.on) #pill{--lf:44px}#pill.on{opacity:1;transform:translate(-50%,0)}#pill .pr{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--fg)}#pill .pi{width:18px;height:18px;flex:none;color:var(--c)}#pill .pi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#pill.sp .pi svg{animation:pspin 1s linear infinite}#pill .pt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pill .pb{height:5px;border-radius:3px;background:var(--line);margin-top:9px;overflow:hidden}#pill .pb i{display:block;height:100%;width:0;border-radius:3px;background:var(--c);transition:width .45s cubic-bezier(.16,1,.3,1)}#pill.er .pi{color:#c0392b}#pill.er .pb i{background:#c0392b}@keyframes pspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#pill,#pill .pb i{transition-duration:.01s}#pill.sp .pi svg{animation:none}}</style><script id="pill-js">(()=>{const el=document.createElement('div');el.id='pill';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.innerHTML='<div class="pr"><span class="pi"></span><span class="pt"></span></div><div class="pb"><i></i></div>';document.body.appendChild(el);const I=el.querySelector('.pi'),T=el.querySelector('.pt'),B=el.querySelector('.pb i');let tm=0;const RF='<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v3.5h3.5"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-3.5h-3.5"/></svg>',OK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',ER='<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg>';function pos(){const n=document.getElementById('bn');if(n){const r=n.getBoundingClientRect();if(r.height&&r.top>0)el.style.setProperty('--pb',Math.round(innerHeight-r.top+10)+'px')}}function put(t,p,k,ic){clearTimeout(tm);pos();el.className='on '+k;I.innerHTML=ic;T.textContent=t;B.style.width=p+'%'}window.PILL={step(t,p){put(t,p,'sp',RF)},done(t){put(t,100,'ok',OK);tm=setTimeout(()=>el.classList.remove('on'),2600)},err(t){put(t,100,'er',ER);tm=setTimeout(()=>el.classList.remove('on'),4200)},hide(){clearTimeout(tm);el.classList.remove('on')}}})()</script></body></html>
