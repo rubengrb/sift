@@ -135,18 +135,27 @@ async function login(){if(!okHost()){try{window.open(HOME,'_blank','noopener')}c
  LS.setItem('ms.ver',ver);LS.setItem('ms.state',st);
  location.href=AUTH+'authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'select_account'})}
 async function tokenReq(body){const r=await fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:clientId(),scope:SCOPE},body))});
- const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||'No se pudo iniciar sesión');
+ const j=await r.json();if(!r.ok){const er=new Error(j.error_description||j.error||'No se pudo iniciar sesión');er.code=j.error||'';throw er}
  try{if(j.id_token){const c=JSON.parse(decodeURIComponent(escape(atob(j.id_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));const o={nombre:(c.name||'').trim(),correo:(c.email||c.preferred_username||'').trim()};if(o.nombre||o.correo)LS.setItem('perfil.cta',JSON.stringify(o))}}catch(e){}
  try{if(j.scope)LS.setItem('ms.scope',j.scope)}catch(e){}
  LS.setItem('ms.tok',JSON.stringify({a:j.access_token,r:j.refresh_token||(JSON.parse(LS.getItem('ms.tok')||'{}').r),e:Date.now()+(j.expires_in-120)*1000}));return j.access_token}
 async function handleRedirect(){const p=new URLSearchParams(location.search);if(!p.get('code')&&!p.get('error'))return null;
  const clean=()=>history.replaceState(null,'',location.pathname+location.hash);
- if(p.get('error')){const e=p.get('error_description')||p.get('error');clean();throw new Error(e)}
+ if(p.get('error')){const e=p.get('error_description')||p.get('error'),sl=LS.getItem('ms.silent');LS.removeItem('ms.silent');clean();if(sl&&/^(interaction_required|login_required|consent_required|account_selection_required)$/.test(p.get('error')||''))return null;throw new Error(e)}
  if(p.get('state')!==LS.getItem('ms.state')){clean();throw new Error('Respuesta de inicio de sesión no válida.')}
- const code=p.get('code');clean();await tokenReq({grant_type:'authorization_code',code,redirect_uri:redirect(),code_verifier:LS.getItem('ms.ver')});return true}
+ const code=p.get('code');LS.removeItem('ms.silent');clean();await tokenReq({grant_type:'authorization_code',code,redirect_uri:redirect(),code_verifier:LS.getItem('ms.ver')});return true}
+async function silent(){const em=(()=>{try{return (JSON.parse(LS.getItem('perfil.cta')||'null')||{}).correo||''}catch(e){return ''}})();
+ if(!em||!okHost()||LS.getItem('sess.out')||!clientId())return false;
+ let last=0;try{last=+(sessionStorage.getItem('ms.sil')||0)}catch(e){}if(Date.now()-last<180000)return false;try{sessionStorage.setItem('ms.sil',String(Date.now()))}catch(e){}
+ const ver=b64(crypto.getRandomValues(new Uint8Array(32))),st=b64(crypto.getRandomValues(new Uint8Array(16))),ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+ LS.setItem('ms.ver',ver);LS.setItem('ms.state',st);LS.setItem('ms.silent','1');
+ location.href=AUTH+'authorize?'+new URLSearchParams({client_id:clientId(),response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'none',login_hint:em});return true}
 async function token(){let t=null;try{t=JSON.parse(LS.getItem('ms.tok')||'null')}catch(e){}
  if(t&&t.a&&t.e>Date.now())return t.a;
- if(t&&t.r){try{return await tokenReq({grant_type:'refresh_token',refresh_token:t.r})}catch(e){LS.removeItem('ms.tok')}}
+ if(t&&t.r){try{return await tokenReq({grant_type:'refresh_token',refresh_token:t.r})}catch(e){
+  const perm=/^(invalid_grant|interaction_required|invalid_client|unauthorized_client)$/.test(e.code||'')||/AADSTS(700084|70008|50173|700082|50076|50079)/.test(e.message||'');
+  if(!perm)return null;
+  LS.removeItem('ms.tok');try{await silent()}catch(x){}}}
  return null}
 function logout(){['ms.tok','ms.ver','ms.state'].forEach(k=>LS.removeItem(k))}
 const signedIn=()=>{try{const t=JSON.parse(LS.getItem('ms.tok')||'null');return !!(t&&(t.r||t.e>Date.now()))}catch(e){return false}};

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="08/12 11:15";document.documentElement.classList.add('boot0');setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="08/12 11:27";document.documentElement.classList.add('boot0');setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=2"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
@@ -823,13 +823,15 @@ function applyCloud(j,merge){try{window.ccMerge&&ccMerge(j.cc)}catch(e){}const m
  if(n||cf){fixMedio();D.ts=D.ts||nowLima();save()}return n+cf}
 async function cloudSync(){if(!SYNC.signedIn()||!SYNC.cloudGet)return;const c=await SYNC.cloudGet();if(c.err==='scope'||c.err==='auth'){cloudNeed();return}
  if(c.data&&Array.isArray(c.data.G)){const n=applyCloud(c.data,true);if(n){try{refresh();rebuildDD()}catch(e){}}}cloudPush()}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 document.addEventListener('pointerdown',e=>{const p=document.getElementById('pov');if(p&&p.classList.contains('on'))return;const r=document.documentElement.style;r.setProperty('--ox',Math.round(e.clientX-innerWidth/2)+'px');r.setProperty('--oy',Math.round(e.clientY-innerHeight/2)+'px')},true);
 let BG=false;
 function bgPill(t,cls,act){let p=$('#bgp');if(!p){p=h('div');p.id='bgp';p.innerHTML='<i></i><span></span>';document.body.appendChild(p);p.onclick=()=>{if(p.classList.contains('err'))(p._act||bgLoad)()}}
  if(!t){p.classList.remove('on');return}p.className='on'+(cls?' '+cls:'');p._act=act||null;p.querySelector('span').textContent=t}
 const yitems=()=>[['','Todos los años']].concat(years().map(y=>[y,y]));
 function setYr(v){st.yr=v;if(v&&st.mes&&!st.mes.startsWith(v)){st.mes='';st.sel=''}rebuildDD();refresh()}
-function rebuildDD(){dd($('#fy'),yitems(),st.yr||'',v=>{setYr(v)});dd($('#fm'),mitems(true),st.mes||'',v=>{st.mes=v;st.sel='';refresh()});dd($('#fb'),[['','Todos los bancos']].concat([...new Set(D.G.map(r=>r[2]))].sort().map(b=>[b,b])),st.banco||'',v=>{st.banco=v;refresh()});dd($('#fc'),[['','Todas las categorías']].concat([...new Set(D.G.map(r=>r[3]))].sort().map(c=>[c,lab(c)])),st.cat||'',v=>{st.cat=v;refresh()})}
+const catItems=()=>{const ks=new Set(Object.keys(CL).concat(D.G.map(r=>r[3])));try{window.ccGet&&ccGet().cats.forEach(c=>ks.add(c.n))}catch(e){}return [['','Todas las categorías']].concat([...ks].sort().map(c=>[c,lab(c)]))};
+function rebuildDD(){dd($('#fy'),yitems(),st.yr||'',v=>{setYr(v)});dd($('#fm'),mitems(true),st.mes||'',v=>{st.mes=v;st.sel='';refresh()});dd($('#fb'),[['','Todos los bancos']].concat([...new Set(D.G.map(r=>r[2]))].sort().map(b=>[b,b])),st.banco||'',v=>{st.banco=v;refresh()});dd($('#fc'),catItems(),st.cat||'',v=>{st.cat=v;refresh()})}
 async function bgLoad(){if(BG)return;let todo=[];try{todo=JSON.parse(localStorage.getItem('bg.todo')||'[]')}catch(e){}
  if(!todo.length||!SYNC.signedIn())return;BG=true;const total=todo.length;let done=0;
  try{for(const m of todo.slice()){bgPill('Cargando meses anteriores · '+(done+1)+' de '+total);await idle();const b=$('#upd');b.dataset.busy=1;try{await loadMonth(m)}finally{delete b.dataset.busy}
@@ -842,7 +844,7 @@ initData().then(async has=>{if(location.hash==='#portada'){localStorage.removeIt
  dd($('#fy'),yitems(),'',v=>{setYr(v)});
  dd($('#fm'),mitems(true),'',v=>{st.mes=v;st.sel='';refresh()});
  dd($('#fb'),[['','Todos los bancos']].concat([...new Set(D.G.map(r=>r[2]))].sort().map(b=>[b,b])),'',v=>{st.banco=v;refresh()});
- dd($('#fc'),[['','Todas las categorías']].concat([...new Set(D.G.map(r=>r[3]))].sort().map(c=>[c,lab(c)])),'',v=>{st.cat=v;refresh()});
+ dd($('#fc'),catItems(),'',v=>{st.cat=v;refresh()});
  dd($('#fmd'),[['','Todos los medios']].concat([...new Set(D.G.map(r=>r[6]).filter(Boolean))].sort().map(c=>[c,c])),'',v=>{st.med=v;refresh()});
  $('#deu').onclick=()=>{st.deu=!st.deu;$('#deu').classList.toggle('on',st.deu);refresh()};
  $('#pv').onclick=()=>{st.pv=!st.pv;$('#pv').classList.toggle('on',st.pv);propias()};
@@ -1234,7 +1236,7 @@ body.ld .mv svg{opacity:0}body.ld .mv .ini{border-radius:50%!important}
 <style id="skw-css">@media(min-width:701px){html.boot0 #skel{display:block;position:fixed;left:50%;transform:translateX(-50%);width:min(1004px,100%);top:calc(var(--hh) + 6px);bottom:0;z-index:29;background:var(--bg);padding:26px 0 40px;overflow:hidden}html.boot0 #skel .sb2:nth-child(1){height:26px!important;width:38%!important}html.boot0 #skel .sb2:nth-child(2){width:52%!important}html.boot0 #skel .sb2:nth-child(3){height:150px!important}html.boot0 #skel .sb2:nth-child(5){height:220px!important}#skel .sb2{max-width:100%}}</style>
 <style id="ovz-css">#ov{z-index:70!important}#dr{z-index:71!important}</style>
 <style id="ver-css">.fver{font-size:11px;color:var(--mut);opacity:.85;letter-spacing:.2px;margin-top:2px}</style>
-<script>window.APP_VER="08/12 11:15";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="08/12 11:27";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <style id="stk-css">button,.ib,.chip,.btn,.lgbtn,#bn button,.tabs button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease,box-shadow .25s ease}
 
 @keyframes tapring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 42%,transparent)}100%{box-shadow:0 0 0 12px color-mix(in srgb,var(--c) 0%,transparent)}}
@@ -1378,8 +1380,7 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
  {const ms=months(),all=D.G.filter(r=>(!st.banco||r[2]===st.banco)&&(!st.cat||r[3]===st.cat)),RM=all.filter(r=>r[0].startsWith(m)),mm={},mn={};all.forEach(r=>{const k=r[0].slice(0,7);mm[k]=(mm[k]||0)+r[4];if(r[3]!=='Pago de deudas')mn[k]=(mn[k]||0)+r[4]});
   const prom=Object.values(mn).reduce((a,b)=>a+b,0)/Math.max(1,ms.length),i0=ms.indexOf(m),prev=i0>0?mm[ms[i0-1]]:null,ndm=dim(m),tm=sum(RM);
   const top=h('div','mh-top mhoy'),lf=h('div'),cc=h('div','mh-c');lf.append(h('div','l',mlabel(m)),h('div','mh-n',fm(tm)),h('div','l',RM.length.toLocaleString('es-PE')+' movimientos · '+fm(sum(nodeu(RM))/Math.max(1,ndm))+' por día sin deudas'));
-  if(prev){const x=h('span','x');x.append(delta(tm,prev),'frente a '+MF[+ms[i0-1].slice(5)-1].toLowerCase());cc.appendChild(x)}const y=h('span','x');y.append(delta(sum(nodeu(RM)),prom),'frente al promedio');cc.appendChild(y);
-  top.append(lf,cc);box.appendChild(top)}
+  top.append(lf);box.appendChild(top)}
  const R=D.G.filter(r=>r[3]!=='Pago de deudas'&&r[0].startsWith(m)&&(!st.banco||r[2]===st.banco)&&(!st.cat||r[3]===st.cat)),tot=sum(R),nd=dim(m),total=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),cur=m===D.actualizado.slice(0,7),left=cur?total-nd:0,rest=st.meta-tot,pct=tot/st.meta*100,live=cur&&left>0;
  const hero=h('div','hh'),n=h('div','n');hero.append(h('div','l',live?'Puedes gastar hoy':'Gastaste en '+MF[+m.slice(5)-1]));
  if(live){n.append(fm(Math.max(0,rest/left)),h('small',null,' por día'))}else{n.append(fm(tot),h('small',null,' de '+fm(st.meta)))}hero.appendChild(n);
