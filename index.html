@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="09/12 10:00";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="09/12 10:39";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -9822,6 +9822,8 @@ button.cc-r:active::before,
 @media (min-width:701px) { .ccg { grid-template-columns: repeat(3, 1fr) } .ccd.cctot { max-width: 420px } }
 
 /* capa sobre la ventana de atrás: el mismo fondo oscuro de las ventanas flotantes, cubriendo la ventana completa (encabezado incluido) */
+#ct-box .ctm { margin: 0 0 14px }
+#ct-box .ctm .note { margin: 2px 0 0 }
 #pov.on #pop.kj>* { animation: none !important; opacity: 1; transform: none }
 /* la copia del contenido anterior durante el cambio de pantalla no lleva su propia barrita: la ventana ya tiene una */
 #pov>.kold::before, #pov>.kold::after { display: none !important; content: none !important }
@@ -10234,9 +10236,9 @@ function mensual(){const all=F({month:false}),mm={},mn={};all.forEach(r=>{const 
  if(!ce.length)cb.appendChild(h('p','note','Sin movimientos este mes.'));try{resumenBase()}catch(e){console.warn(e)}}
 /* propias */
 function acctKey(b,o){o=(o||'').replace(/\s+/g,' ').trim();if(!o)return {b,n:'Sin cuenta indicada',dg:''};const dg=(o.match(/(\d{4})\D*$/)||[])[1]||'';let n=o.replace(/\s*(Soles|\*+\d+|\d[\d *]{5,}.*)$/gi,'').replace(/\s+Soles\b/i,'').trim()||'Cuenta';if(/^cl[aá]sica$/i.test(n))n='Tarjeta Clásica';return {b,n,dg}}
-function acctId(a){return a.b+'|'+a.n.toLowerCase()+'|'+a.dg}
+function acctId(a){return a.dg?a.b+'||'+a.dg:a.b+'|'+a.n.toLowerCase()+'|'}
 function propias(){const box=$('#ct-box');if(!box)return;box.replaceChildren();const m=curM(),mes=MF[+m.slice(5)-1];
- const A={},get=(b,o)=>{const k=acctKey(b,o),id=acctId(k);return A[id]=A[id]||Object.assign(k,{id,g:0,c:0,i:0,o:0,pg:0})};
+ const card=n=>/tarjeta|cl[aá]sica|d[ée]bito|\*/i.test(n),A={},get=(b,o)=>{const k=acctKey(b,o),id=acctId(k);const a=A[id];if(a){if(card(a.n)&&!card(k.n))a.n=k.n;return a}return A[id]=Object.assign(k,{id,g:0,c:0,i:0,o:0,pg:0})};
  /* periodo de comparación: el mes anterior, hasta el mismo día si es el mes en curso */
  const cur=m===String(D.actualizado||'').slice(0,7),dd=cur?+String(D.actualizado).slice(8,10):31,pmD=new Date(Date.UTC(+m.slice(0,4),+m.slice(5)-2,1)),pm=pmD.toISOString().slice(0,7),pmes=MF[pmD.getUTCMonth()];
  const okB=r=>!st.banco||r[2]===st.banco;
@@ -10244,33 +10246,39 @@ function propias(){const box=$('#ct-box');if(!box)return;box.replaceChildren();c
  const PG={};nodeu(D.G).filter(r=>r[0].startsWith(pm)&&+r[0].slice(8,10)<=dd&&okB(r)).forEach(r=>{const id=acctId(acctKey(r[2],r[7]));PG[id]=(PG[id]||0)+r[4]});
  const PM=D.P.filter(r=>r[0].startsWith(m)&&okB(r));PM.forEach(r=>{get(r[2],r[6]).o+=r[3]});PM.forEach(r=>{const id=acctId(acctKey(r[2],r[4]));if(A[id])A[id].i+=r[3]});
  Object.values(A).forEach(a=>a.pg=PG[a.id]||0);
- const L=Object.values(A).filter(a=>a.g>0||a.i>0||a.o>0).sort((a,b)=>b.g-a.g),tot=L.reduce((x,a)=>x+a.g,0),ng=L.reduce((x,a)=>x+a.c,0);
+ const L=Object.values(A).filter(a=>a.c>0).sort((a,b)=>b.g-a.g),tot=L.reduce((x,a)=>x+a.g,0),ng=L.reduce((x,a)=>x+a.c,0);
  const sec=(t,sb)=>{const d=h('div','sec');d.append(h('h2',null,t));if(sb)d.append(h('div','sub',sb));return d};
  const nm=a=>a.b+(a.dg?' ···'+a.dg:''),nmD=(k,raw)=>{const pa=String(raw||'').match(/\(([^)]+)\)?\s*$/);if(pa){const t=pa[1].trim(),full=[...new Set(D.G.map(r=>r[2]))].find(b=>b.toLowerCase().startsWith(t.toLowerCase()));return full||t}return (k.n&&k.n!=='Sin cuenta indicada'?k.n:k.b)+(k.dg?' ···'+k.dg:'')};
  const openAcct=(a,all)=>{const inM=r=>all||r[0].startsWith(m),R=nodeu(D.G).filter(r=>inM(r)&&acctId(acctKey(r[2],r[7]))===a.id),T=all?[]:PM.filter(r=>acctId(acctKey(r[2],r[6]))===a.id||acctId(acctKey(r[2],r[4]))===a.id),per=all?'en total':'en '+mes;
   window.rowsSheet&&rowsSheet(nm(a),R,(R.length?R.length.toLocaleString('es-PE')+(R.length==1?' gasto':' gastos')+' '+per+' · '+f2(R.reduce((x,r)=>x+r[4],0)):'Sin gastos '+per)+(T.length?' · '+T.length+(T.length==1?' traspaso':' traspasos'):''),null,T)};
  const row=(ico,name,sub,right,fn)=>{const r=h(fn?'button':'div','cc-r mtr');if(fn){r.type='button';r.onclick=fn}const n=h('span','cc-n');n.append(h('span',null,name),h('small',null,sub));r.append(ico,n);if(right)r.append(right);return r};
  const ico=k=>window.catIc?catIc(k):h('span','cc-ic');
- /* 1) qué cambió este mes */
- const ch=L.concat(Object.keys(PG).filter(id=>!A[id]).map(id=>({id,pg:PG[id],g:0}))).map(a=>({a,d:a.g-a.pg})).filter(x=>Math.abs(x.d)>=100&&x.a.b).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
- if(ch.length){const {a,d}=ch[0],moved=d>0&&ch.some(x=>x.d<=-100&&x.a!==a),s0=sec('Qué cambió este mes'),bl=h('div','hb1');
-  bl.append(h('div','hb1l',d>0?(moved?'Tu gasto se movió a ':'Gastas más desde ')+nm(a):'Gastas menos desde '+nm(a)));const big=h('div','hb1n');big.append(f2(a.g));bl.append(big);
-  const r2=h('div','hb1r');r2.append(h('span',null,(cur?'del 1 al '+dd+' de '+mes.slice(0,3):'en '+mes)+' · en el mismo periodo de '+pmes.slice(0,3)+': '+f2(a.pg)));bl.append(r2);
-  if(A[a.id]){const lk=h('button','hb1k','Ver movimientos');lk.type='button';lk.onclick=()=>openAcct(a);const r3=h('div','hb1r');r3.append(lk);bl.append(r3)}s0.append(bl);box.append(s0)}
+ /* selector de mes (mismo estilo que el calendario de Movimientos); es el mismo filtro de Mes */
+ {const ms=months(),ix=ms.indexOf(m),go=x=>{if(!x)return;st.mes=x;fmDd.set(x);refresh()},nv=h('div','calh ctm'),pv=h('button','cn','‹'),nx=h('button','cn','›'),mid=h('div');pv.type=nx.type='button';pv.setAttribute('aria-label','Mes anterior');nx.setAttribute('aria-label','Mes siguiente');pv.disabled=ix<=0;nx.disabled=ix<0||ix>=ms.length-1;pv.onclick=()=>go(ms[ix-1]);nx.onclick=()=>go(ms[ix+1]);mid.style.textAlign='center';mid.append(h('h2',null,mlabel(m)),h('div','note',cur?'mes en curso · al '+dd+' de '+mes.slice(0,3):'mes completo'));nv.append(pv,mid,nx);box.append(nv)}
+ /* una tarjeta por banco: suma sus cuentas; cada movimiento dice de qué cuenta salió */
+ const BK={};L.forEach(a=>{const k=BK[a.b]=BK[a.b]||{b:a.b,ac:[],g:0,c:0,pg:0,bank:1};k.ac.push(a);k.g+=a.g;k.c+=a.c});Object.keys(PG).forEach(id=>{const b=id.split('|')[0];if(BK[b])BK[b].pg+=PG[id];else BK[b]={b,ac:[],g:0,c:0,pg:PG[id],bank:1}});
+ const BL=Object.values(BK).filter(k=>k.c>0).sort((x,y)=>y.g-x.g),one=k=>k.ac.length===1?k.ac[0]:null,nmB=k=>one(k)?nm(one(k)):k.b;
+ const openBank=k=>{if(one(k))return openAcct(one(k));const R=nodeu(D.G).filter(r=>r[0].startsWith(m)&&r[2]===k.b),T=PM.filter(r=>r[2]===k.b);window.rowsSheet&&rowsSheet(k.b,R,R.length.toLocaleString('es-PE')+(R.length==1?' gasto':' gastos')+' en '+mes+' · '+f2(R.reduce((x,r)=>x+r[4],0))+(T.length?' · '+T.length+(T.length==1?' traspaso':' traspasos'):''),null,T)};
+ /* 1) qué cambió (por banco, igual que las tarjetas) */
+ const ch=Object.values(BK).map(a=>({a,d:a.g-a.pg})).filter(x=>Math.abs(x.d)>=100).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
+ if(ch.length){const {a,d}=ch[0],moved=d>0&&ch.some(x=>x.d<=-100&&x.a!==a),s0=sec(cur?'Qué cambió este mes':'Qué cambió en '+mes),bl=h('div','hb1');
+  bl.append(h('div','hb1l',d>0?(moved?'Tu gasto se movió a ':'Gastas más desde ')+nmB(a):'Gastas menos desde '+nmB(a)));const big=h('div','hb1n');big.append(f2(a.g));bl.append(big);
+  const r2=h('div','hb1r');r2.append(h('span',null,cur?'del 1 al '+dd+' de '+mes.slice(0,3)+' · mismo periodo de '+pmes.slice(0,3)+': '+f2(a.pg):'en '+mes+' · en '+pmes+': '+f2(a.pg)));bl.append(r2);
+  if(a.c>0){const lk=h('button','hb1k','Ver movimientos');lk.type='button';lk.onclick=()=>openBank(a);const r3=h('div','hb1r');r3.append(lk);bl.append(r3)}s0.append(bl);box.append(s0)}
  /* 2) por dónde pasa tu dinero (traspasos entre tus cuentas) */
- if(PM.length){const F={};PM.forEach(r=>{const o=acctKey(r[2],r[6]),de=acctKey(r[2],r[4]),k=nm(o)+' → '+nmD(de,r[4]);F[k]=F[k]||{t:k,v:0,n:0};F[k].v+=r[3];F[k].n++});
-  const FL=Object.values(F).sort((x,y)=>y.v-x.v),pt=PM.reduce((x,r)=>x+r[3],0),s3=sec('Por dónde pasa tu dinero',f2(pt)+' entre tus cuentas en '+mes+' · no cuentan como gasto'),lst=h('div','cc-l');
+ if(PM.length){const F={};PM.forEach(r=>{const o=acctKey(r[2],r[6]),de=acctKey(r[2],r[4]),dn0=nmD(de,r[4]),dn=dn0===o.b?'otra cuenta '+o.b:dn0,k=nm(o)+' → '+dn;F[k]=F[k]||{t:k,v:0,n:0};F[k].v+=r[3];F[k].n++});
+  const FL=Object.values(F).sort((x,y)=>y.v-x.v),pt=PM.reduce((x,r)=>x+r[3],0),s3=sec(cur?'Por dónde pasa tu dinero':'Por dónde pasó tu dinero en '+mes,f2(pt)+' entre tus cuentas en '+mes+' · no cuentan como gasto'),lst=h('div','cc-l');
   FL.slice(0,3).forEach(f=>lst.append(row(ico('Transferencias a terceros'),f.t,f.n+(f.n==1?' traspaso':' traspasos'),h('span','cc-k',f2(f.v)))));s3.append(lst);
   if(FL.length>3){const b=h('button','chip lnk2','Ver todos en Movimientos');b.type='button';b.onclick=()=>{window.__mvP=1;window.__mvScope=1;st.qs='mes';document.querySelectorAll('#qs button').forEach(x=>x.classList.toggle('on',x.dataset.s==='mes'));show('mov')};s3.append(b)}box.append(s3)}
  /* 3) total y gasto por cuenta */
- const s1=sec('Total del mes'),top=h('div','ccd cctot');top.innerHTML='<div class="t"><div><div class="bk">Todas tus cuentas</div><div class="ty"></div></div><div class="ccchip"></div></div><div class="b"><div class="dg"></div><div class="am"></div></div>';
+ const s1=sec(cur?'Total de este mes':'Total de '+mes),top=h('div','ccd cctot');top.innerHTML='<div class="t"><div><div class="bk">Todas tus cuentas</div><div class="ty"></div></div><div class="ccchip"></div></div><div class="b"><div class="dg"></div><div class="am"></div></div>';
  top.querySelector('.ty').textContent='Gastado en '+mes;top.querySelector('.dg').textContent=L.length+(L.length==1?' cuenta':' cuentas');top.querySelector('.am').innerHTML=f2(tot)+'<small>'+ng.toLocaleString('es-PE')+(ng==1?' gasto':' gastos')+'</small>';s1.append(top);box.append(s1);
- const s2=sec('Gasto por cuenta','Toca una tarjeta para ver sus movimientos'),g=h('div','ccg');
- if(!L.length)s2.append(h('p','note','Aún no hay movimientos este mes.'));
- L.forEach((a,i)=>{const c=h('button','ccd t'+(i%6));c.type='button';c.innerHTML='<div class="t"><div><div class="bk"></div><div class="ty"></div></div>'+(a.dg?'<div class="dg"></div>':'<div class="ccchip"></div>')+'</div><div class="b"><div class="am"></div></div>';
-  c.querySelector('.bk').textContent=a.b;c.querySelector('.ty').textContent=a.n;if(a.dg)c.querySelector('.dg').textContent='···'+a.dg;const df=a.g-a.pg;
-  c.querySelector('.am').innerHTML=f2(a.g)+'<small>'+(a.c?a.c+(a.c==1?' gasto':' gastos'):'sin gastos')+'</small>'+(Math.abs(df)>=0.005?'<small>'+(df>0?'+':'−')+f2(Math.abs(df))+' vs '+pmes.slice(0,3)+'</small>':'');
-  c.onclick=()=>openAcct(a);g.append(c)});
+ const s2=sec(cur?'Gasto por cuenta este mes':'Gasto por cuenta en '+mes,'Toca una tarjeta para ver sus movimientos'),g=h('div','ccg');
+ if(!BL.length)s2.append(h('p','note','Aún no hay movimientos este mes.'));
+ BL.forEach((k,i)=>{const a=one(k)||{b:k.b,n:k.ac.length+' cuentas',dg:''};const c=h('button','ccd t'+(i%6));c.type='button';c.innerHTML='<div class="t"><div><div class="bk"></div><div class="ty"></div></div>'+(a.dg?'<div class="dg"></div>':'<div class="ccchip"></div>')+'</div><div class="b"><div class="am"></div></div>';
+  c.querySelector('.bk').textContent=a.b;c.querySelector('.ty').textContent=a.n;if(a.dg)c.querySelector('.dg').textContent='···'+a.dg;const df=k.g-k.pg;
+  c.querySelector('.am').innerHTML=f2(k.g)+'<small>'+(k.c?k.c+(k.c==1?' gasto':' gastos'):'sin gastos')+'</small>'+(Math.abs(df)>=0.005?'<small>'+(df>0?'+':'−')+f2(Math.abs(df))+' vs '+pmes.slice(0,3)+'</small>':'');
+  c.onclick=()=>openBank(k);g.append(c)});
  s2.append(g);box.append(s2);
  /* 4) cuentas que casi no usas: sin gastos en más de 90 días.
     Se agrupa por banco y últimos 4 dígitos; no se listan avisos sin número de cuenta, ni tarjetas de débito de un banco que sí usas (suelen ser la tarjeta de una cuenta activa). */
@@ -10576,7 +10584,7 @@ async function updateNow(manual,full){window.__quiet=!manual&&!full;
   let fn=0;try{fn=window.fillNames?await fillNames():0}catch(e){console.warn(e)}if(fn){refresh();window.__quiet=false}
   const tot=nG.length+nP.length;
   note((recl?('Reclasifiqué '+recl+' movimiento'+(recl===1?'':'s')+'. '):'')+((fixed+fn)?('Completé '+(fixed+fn)+' nombre'+((fixed+fn)===1?'':'s')+' de destino. '):'')+(tot?('Nuevos: '+nG.length+' gasto'+(nG.length===1?'':'s')+' y '+nP.length+' entre tus cuentas.'):'')+(un.length?(tot?' ':'')+un.length+' aviso'+(un.length===1?'':'s')+' sin reconocer (ver Ajustes).':''),un.length&&!tot)
- window.PILL&&!window.__quiet&&(window.__cloudWill&&(chg||fn)&&localStorage.getItem('cloud.k')!==cloudKey()?PILL.step('Guardando respaldo en OneDrive',90):PILL.done(recl?('Reclasifiqué '+recl+' movimientos'):fn?('Completé '+fn+' nombres'):tot?('Nuevos: '+tot+' movimientos'):'Todo al día'))
+ /* el respaldo en OneDrive se hace en silencio: el aviso termina con lo nuevo */window.PILL&&!window.__quiet&&(PILL.done(recl?('Reclasifiqué '+recl+' movimientos'):fn?('Completé '+fn+' nombres'):tot?('Nuevos: '+tot+(tot===1?' movimiento':' movimientos')):'Todo al día'))
  }catch(e){console.warn(e);const to=e&&e.code==='timeout';window.__quiet||(window.PILL&&PILL.err(to?'Outlook no respondió. Intenta de nuevo':'No pude actualizar'));note(to?'Outlook no respondió a tiempo. Intenta de nuevo en un momento.':'No pude actualizar ('+em(e)+').',1)}
  finally{const b=$('#upd');delete b.dataset.busy;b.disabled=false;b.style.opacity='';if(!document.body.dataset.pull)document.body.classList.remove('ld');showTs()}}
 $('#upd').onclick=()=>updateNow(true);
@@ -10633,7 +10641,7 @@ const cloudBlob=()=>Object.assign({},D,{metas:MT,meta:st.meta,cc:window.ccGet?cc
 const keyOf=src=>{const o=Object.assign({},src);delete o.ts;delete o.actualizado;const t=JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'.'+t.length};const cloudKey=()=>keyOf(cloudBlob());
 let _cp=null;
 function cloudNeed(){window.__cloudOff=true;bgPill('Toca aquí para sincronizar entre tus dispositivos','err',()=>{SYNC.logout();SYNC.login().catch(()=>{})})}
-function cloudPush(now){if(window.__np||window.__cloudOff||!window.SYNC||!SYNC.signedIn()||!SYNC.cloudPut||!(D.G&&D.G.length))return;clearTimeout(_cp);window.__cloudWill=1;_cp=setTimeout(async()=>{window.__cloudWill=0;let kc='',prev=null;const ch=Date.now()-(window.__chain||0)<20000;try{const g=await SYNC.cloudGet();if(g.err==='net'||g.err==='http'){window.__cloudWill=1;_cp=setTimeout(()=>cloudPush(),60000);return}if(g.data&&Array.isArray(g.data.G)&&g.data.G.length){try{kc=keyOf(g.data)}catch(e){}prev=g.data;window.__np=1;try{const n=applyCloud(g.data,true);if(n){try{refresh();rebuildDD()}catch(e){}}}finally{window.__np=0}}}catch(e){window.__np=0}ch&&window.PILL&&PILL.step('Guardando respaldo en OneDrive',92);const ck=cloudKey();if(localStorage.getItem('cloud.k')===ck||ck===kc){try{localStorage.setItem('cloud.k',ck)}catch(e){}ch&&window.PILL&&PILL.done('Todo al día');return}try{const dy=limaDay(new Date().toISOString());if(localStorage.getItem('bk.day')!==dy){if(!prev){const g2=await SYNC.cloudGet({force:true});if(g2.data&&Array.isArray(g2.data.G)&&g2.data.G.length)prev=g2.data}if(prev){const r0=await SYNC.cloudPut(prev,'d'+new Date(Date.now()-5*36e5).getUTCDay());if(r0&&r0.ok)localStorage.setItem('bk.day',dy)}}}catch(e){}const r=await SYNC.cloudPut(cloudBlob());if(r&&r.ok)try{localStorage.setItem('cloud.ok',new Date().toISOString());localStorage.setItem('cloud.k',ck)}catch(e){}if(r.err==='scope'){cloudNeed();ch&&PILL.err('Falta el permiso de OneDrive')}else if(ch&&window.PILL){r.err?PILL.err('No pude guardar el respaldo'):PILL.done('Respaldo guardado en OneDrive')}},now?0:5000)}
+function cloudPush(now){if(window.__np||window.__cloudOff||!window.SYNC||!SYNC.signedIn()||!SYNC.cloudPut||!(D.G&&D.G.length))return;clearTimeout(_cp);window.__cloudWill=1;_cp=setTimeout(async()=>{window.__cloudWill=0;let kc='',prev=null;const ch=Date.now()-(window.__chain||0)<20000;try{const g=await SYNC.cloudGet();if(g.err==='net'||g.err==='http'){window.__cloudWill=1;_cp=setTimeout(()=>cloudPush(),60000);return}if(g.data&&Array.isArray(g.data.G)&&g.data.G.length){try{kc=keyOf(g.data)}catch(e){}prev=g.data;window.__np=1;try{const n=applyCloud(g.data,true);if(n){try{refresh();rebuildDD()}catch(e){}}}finally{window.__np=0}}}catch(e){window.__np=0}const ck=cloudKey();if(localStorage.getItem('cloud.k')===ck||ck===kc){try{localStorage.setItem('cloud.k',ck)}catch(e){}return}try{const dy=limaDay(new Date().toISOString());if(localStorage.getItem('bk.day')!==dy){if(!prev){const g2=await SYNC.cloudGet({force:true});if(g2.data&&Array.isArray(g2.data.G)&&g2.data.G.length)prev=g2.data}if(prev){const r0=await SYNC.cloudPut(prev,'d'+new Date(Date.now()-5*36e5).getUTCDay());if(r0&&r0.ok)localStorage.setItem('bk.day',dy)}}}catch(e){}const r=await SYNC.cloudPut(cloudBlob());if(r&&r.ok)try{localStorage.setItem('cloud.ok',new Date().toISOString());localStorage.setItem('cloud.k',ck)}catch(e){}if(r.err==='scope'){cloudNeed();ch&&PILL.err('Falta el permiso de OneDrive')}else if(ch&&window.PILL&&r.err){PILL.err('No pude guardar el respaldo')}},now?0:5000)}
 function applyCloud(j,merge){try{window.ccMerge&&ccMerge(j.cc)}catch(e){}const m=j.metas,mm=j.meta;const hasMT=(MT.goals&&MT.goals.length)||Object.keys(MT.cats||{}).length;
  if(m&&m.cats&&m.goals&&!hasMT){MT=m;saveMT()}if(mm>0&&!localStorage.getItem('meta'))localStorage.setItem('meta',mm);
  if(!merge){const c=Object.assign({},j);delete c.metas;delete c.meta;delete c.cc;localStorage.setItem('gastos.v1',JSON.stringify(c));return 0}
@@ -10713,7 +10721,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="09/12 10:00";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="09/12 10:39";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>

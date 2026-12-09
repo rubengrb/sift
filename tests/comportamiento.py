@@ -358,7 +358,7 @@ with sync_playwright() as p:
     pg.evaluate("closeAll()");pg.wait_for_timeout(500)
     pg.evaluate("document.querySelector('#bn button[data-n=pro]').click()");pg.wait_for_timeout(800)
     hs=pg.evaluate("[...document.querySelectorAll('#ct-box .sec h2')].map(x=>x.textContent)")
-    chk('[cuentas] Muestra qué cambió, por dónde pasa tu dinero, gasto por cuenta y cuentas sin uso',all(x in hs for x in ['Por dónde pasa tu dinero','Total del mes','Gasto por cuenta']) and hs.index('Total del mes')<hs.index('Gasto por cuenta'),hs)
+    chk('[cuentas] Muestra qué cambió, por dónde pasa tu dinero, gasto por cuenta y cuentas sin uso',all(x in hs for x in ['Por dónde pasa tu dinero','Total de este mes','Gasto por cuenta este mes']) and hs.index('Total de este mes')<hs.index('Gasto por cuenta este mes'),hs)
     r=pg.evaluate("""(()=>{const m=curM(),n=nodeu(D.G).filter(r=>r[0].startsWith(m)).reduce((a,r)=>a+r[4],0),P=D.P.filter(r=>r[0].startsWith(m)).reduce((a,r)=>a+r[3],0);const t=document.querySelector('#ct-box').innerText;return [t.includes(f2(n)),!P||t.includes(f2(P)+' entre tus cuentas')]})()""")
     chk('[cuentas] Los totales de gasto y traspasos coinciden con los datos',r==[True,True],r)
     r=pg.evaluate("""(()=>{const s=[...document.querySelectorAll('#ct-box .sec')].find(x=>x.querySelector('h2').textContent==='Cuentas que casi no usas');if(!s)return 'sin sección';const lim=new Date(Date.parse(D.actualizado+'T00:00:00Z')-90*864e5).toISOString().slice(0,10);const bad=[...s.querySelectorAll('.cc-n>span')].map(e=>e.textContent).filter(t=>{const dg=(t.match(/(\\d{4})$/)||[])[1];if(!dg)return true;return nodeu(D.G).some(r=>(r[7]||'').replace(/\\s+/g,'').match(new RegExp(dg+'\\\\D*$'))&&r[0]>=lim)});return bad})()""")
@@ -379,6 +379,31 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#bn button[data-n=res]').click()");pg.wait_for_timeout(500)
     pg.evaluate("document.querySelector('#bn button[data-n=mes]').click()");pg.wait_for_timeout(700)
     chk('[análisis] Al volver desde Hoy, Análisis sigue mostrando el mes elegido','semana a semana' not in ttl() and pg.evaluate("st.mes")==mm and pg.evaluate("!!document.querySelector('#wz button')"),ttl())
+    pg.evaluate("clearAll()");pg.wait_for_timeout(300)
+    # 22) El respaldo en OneDrive se hace en silencio: el aviso muestra solo lo nuevo
+    r=pg.evaluate("""async()=>{const st0=[];const ps=PILL.step,pd=PILL.done;PILL.step=(t,p)=>{st0.push('step:'+t);return ps.call(PILL,t,p)};PILL.done=t=>{st0.push('done:'+t);return pd.call(PILL,t)};
+      SYNC.signedIn=()=>true;SYNC.clientId=()=>'x';window.fillNames=null;window.__cloudOff=false;SYNC.cloudGet=async()=>({data:null});SYNC.cloudPut=async()=>({ok:true});SYNC.fetchModified=async()=>[];
+      const row=D.G[D.G.length-1];SYNC.fetchMails=async()=>[];const n0=D.G.length;
+      const bt=document.getElementById('upd');delete bt.dataset.busy;window.__chain=Date.now();await updateNow(true);cloudPush(true);await new Promise(r=>setTimeout(r,700));PILL.step=ps;PILL.done=pd;return st0}""")
+    chk('[respaldo] El aviso de actualización no menciona el respaldo en OneDrive',r and not [x for x in r if 'OneDrive' in x or 'respaldo' in x.lower()],r)
+    # 23) Cuentas: la misma cuenta nombrada por la cuenta o por la tarjeta se une; solo cuentas con gastos
+    r=pg.evaluate("""(()=>{const a=acctId(acctKey('BCP','Cuenta de ahorro Soles 191-12345678-0-6090')),b=acctId(acctKey('BCP','Clasica **** 6090')),c=acctId(acctKey('BCP','Cuenta de ahorro Soles 191-1035')),d=acctId(acctKey('Agora','')),e=acctId(acctKey('Agora','Cuenta AhorraMás'));return [a===b,a!==c,d!==e]})()""")
+    chk('[cuentas] Misma cuenta con nombre de cuenta o de tarjeta (mismo banco y últimos 4 dígitos) se une; las distintas no',r==[True,True,True],r)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("document.querySelector('#bn button[data-n=pro]').click()");pg.wait_for_timeout(700)
+    r=pg.evaluate("""(()=>{const cs=[...document.querySelectorAll('#ct-box .ccg .ccd')];const ids=cs.map(c=>c.querySelector('.bk').textContent+'|'+((c.querySelector('.dg')||{}).textContent||c.querySelector('.ty').textContent));return [cs.every(c=>!/sin gastos/.test(c.textContent)),new Set(ids).size===ids.length]})()""")
+    chk('[cuentas] "Gasto por cuenta" muestra solo cuentas con gastos y sin repetidas',r==[True,True],r)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300);pg.evaluate("document.querySelector('#bn button[data-n=pro]').click()");pg.wait_for_timeout(700)
+    r=pg.evaluate("""(()=>{const cs=[...document.querySelectorAll('#ct-box .ccg .ccd')],bk=cs.map(c=>c.querySelector('.bk').textContent),m=curM(),G=nodeu(D.G).filter(r=>r[0].startsWith(m)),tot={};G.forEach(r=>tot[r[2]]=(tot[r[2]]||0)+r[4]);return [new Set(bk).size===bk.length,cs.every(c=>c.querySelector('.am').firstChild.textContent===f2(tot[c.querySelector('.bk').textContent]||0))]})()""")
+    chk('[cuentas] Una tarjeta por banco con la suma de sus cuentas',r==[True,True],r)
+    # 24) Cuentas: selector de mes y títulos con el mes
+    pg.evaluate("clearAll()");pg.wait_for_timeout(300);pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#bn button[data-n=pro]').click()");pg.wait_for_timeout(700)
+    r=pg.evaluate("[document.querySelector('#ct-box .ctm h2').textContent,document.querySelector('#ct-box .ctm .note').textContent,document.querySelector('#ct-box .sec h2').textContent]")
+    chk('[cuentas] Arriba se ve el mes y que es el mes en curso',r[0]==pg.evaluate("mlabel(curM())") and 'en curso' in r[1] and 'este mes' in r[2],r)
+    pg.evaluate("document.querySelector('#ct-box .ctm .cn').click()");pg.wait_for_timeout(500)
+    r=pg.evaluate("[st.mes,document.querySelector('#ct-box .ctm h2').textContent,mlabel(st.mes),[...document.querySelectorAll('#ct-box .sec h2')].map(x=>x.textContent),[...document.querySelectorAll('#fchips .ch')].map(c=>c.textContent)]")
+    mn=pg.evaluate("MF[+st.mes.slice(5)-1]")
+    chk('[cuentas] La flecha cambia de mes, el filtro de Mes se actualiza y cada título dice el mes',r[0] and r[1]==r[2] and all(('en '+mn) in t or t=='Cuentas que casi no usas' or t=='Total de '+mn for t in r[3]) and any(r[2] in c for c in r[4]),r)
     pg.evaluate("clearAll()");pg.wait_for_timeout(300)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
