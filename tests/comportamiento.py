@@ -67,9 +67,12 @@ with sync_playwright() as p:
         # 3) Perfil: expandir "Cerrar sesión" y "Copia de seguridad"
         pg.evaluate("window.__pg=%s;openCfg(false)"%('true' if modo=='pagina' else 'false'));pg.wait_for_timeout(900)
         for i,nom in ((1,'Cerrar sesión'),(2,'Copia de seguridad')):
-            ok=pg.evaluate(f"(()=>{{const x=document.querySelectorAll('#pop .fr .sch')[{i}];if(!x)return 0;x.click();return 1}})()")
+            ok=pg.evaluate(f"(()=>{{const x=document.querySelectorAll('#pov.on #pop .fr .sch')[{i}];if(!x)return 0;x.click();return 1}})()")
             pg.wait_for_timeout(1300)
-            if ok:
+            if ok and nom=='Cerrar sesión':
+                chk(f'[{modo}] "Cerrar sesión" abre su ventana de aviso',pg.evaluate("!!document.querySelector('#pov.on #pop.pout')"))
+                pg.evaluate("closePop()");pg.wait_for_timeout(1000)
+            elif ok:
                 r=pg.evaluate(VISIBLE,'.fr.open + *, .fr.open');chk(f'[{modo}] Expandir "{nom}" se desplaza al contenido',r=='ok',r)
         pg.evaluate("closeAll()");pg.wait_for_timeout(700)
         # 4) Cambio de color sin parpadeo ni repetición de animación
@@ -93,7 +96,6 @@ with sync_playwright() as p:
         pg.goto(URL);pg.wait_for_timeout(1600)
         pg.evaluate("openCfg(false)");pg.wait_for_timeout(900)
         pg.evaluate("document.querySelectorAll('#pop .fr .sch')[1].click()");pg.wait_for_timeout(900)
-        pg.evaluate("[...document.querySelectorAll('#pop button')].find(x=>x.textContent.trim()==='Cerrar sesión').click()");pg.wait_for_timeout(700)
         with pg.expect_navigation():
             pg.evaluate("[...document.querySelectorAll('#pop button')].find(x=>x.textContent.includes('%s')).click()"%txt)
         pg.wait_for_timeout(2000)
@@ -511,6 +513,16 @@ with sync_playwright() as p:
     t1=pg.evaluate("[!!document.querySelector('#pov.on'),parseInt(document.querySelector('#pov.on #pop .pmore .note').textContent.replace(/\\D/g,'')),document.querySelectorAll('#pop .mv.msk').length]")
     chk('[envíos] Confirmar varios los quita de la lista y la ventana sigue abierta',t1[0] and t1[1]<=t0-3 and t1[2]==0,[t0,t1])
     pg.evaluate("closeAll()");pg.wait_for_timeout(400)
+    # 35) Perfil: Cerrar sesión abre una ventana con franja roja; la X vuelve a Perfil
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400)
+    pg.evaluate("window.__sy=[SYNC.clientId,SYNC.signedIn];SYNC.clientId=()=>'x';SYNC.signedIn=()=>true")
+    pg.evaluate("openCfg(false,'perfil')");pg.wait_for_timeout(1200)
+    pg.evaluate("[...document.querySelectorAll('#pop .scd .sch')].find(x=>/Cerrar sesión/.test(x.textContent)).click()");pg.wait_for_timeout(900)
+    o=pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop.pout');return p?[getComputedStyle(p).borderTopWidth,p.querySelectorAll('.pc1,.pc2').length,/Cancelar/.test(p.innerText)]:null})()")
+    chk('[perfil] Cerrar sesión abre ventana con franja roja y dos opciones',o and o[0]=='5px' and o[1]==2 and not o[2],o)
+    pg.evaluate("document.querySelector('#pov.on #pop.pout .px').click()");pg.wait_for_timeout(900)
+    chk('[perfil] Cerrar la ventana de Cerrar sesión vuelve a Perfil',pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent")=='Perfil')
+    pg.evaluate("SYNC.clientId=__sy[0];SYNC.signedIn=__sy[1];closeAll()");pg.wait_for_timeout(400)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
