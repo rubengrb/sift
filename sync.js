@@ -159,7 +159,7 @@ async function token(){let t=null;try{t=JSON.parse(LS.getItem('ms.tok')||'null')
   if(!perm)return null;
   LS.removeItem('ms.tok');try{await silent()}catch(x){}}}
  return null}
-function logout(){['ms.tok','ms.ver','ms.state','cloud.tag','cloud.h'].forEach(k=>LS.removeItem(k))}
+function logout(){['ms.tok','ms.ver','ms.state','cloud.tag','cloud.h','cloud.k'].forEach(k=>LS.removeItem(k))}
 const signedIn=()=>{try{const t=JSON.parse(LS.getItem('ms.tok')||'null');return !!(t&&(t.r||t.e>Date.now()))}catch(e){return false}};
 
 async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!tk)return null;
