@@ -7,7 +7,7 @@ const pad=n=>String(n).padStart(2,'0');
 const mon=s=>MON[String(s).toLowerCase().replace(/\./g,'')];
 function hm(h,m,ap){h=+h;if(ap){ap=ap.toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0}return pad(h)+':'+m}
 const norm=t=>String(t||'').replace(/[\u200b\u00ad]/g,'').replace(/\s+/g,' ').trim();
-function amt(s,usd){const m=/(US\$|\$|S\/)\s*([\d,]+(?:\.\d+)?)/.exec(s||'');if(!m)return null;let v=parseFloat(m[2].replace(/,/g,''));if(m[1]!=='S/')v=Math.round(v*(usd||3.45)*100)/100;return v}
+function amt(s,usd){const m=/(US\$|\$|S\/)\s*([\d,]+(?:\.\d+)?)/.exec(s||'');if(!m)return null;let v=parseFloat(m[2].replace(/,/g,''));return v}
 const limaYear=iso=>new Date(new Date(iso).getTime()-5*3600e3).getUTCFullYear();
 function cat(s){s=String(s||'').toLowerCase();
  if(/cooperativa|kashio/.test(s))return'Pago de deudas';
@@ -115,6 +115,8 @@ function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)i
 function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
  let r=null;try{r=PARSE[bank](s,t,m.received)}catch(e){r=null}
+ if(r&&/(?:Monto y moneda|Monto(?: enviado| transferido| pagado| de transferencia)?|Importe transferido|Total del consumo)\s*:?\s*(?:US\$|\$)/i.test(t))r.moneda='USD';
+ if(r&&(!(r.monto>0)||!r.fecha||(r.tipo==='gasto'&&!r.destino)))return{unrec:{banco:bank,asunto:s+' (datos incompletos)',recibido:m.received}};
  if(r){const mg=first(/\bMensaje\s+(?!Canal\b)(.{1,200}?)\s+Canal\b/,t)||first(/\b(?:Descripci[oó]n|Motivo)\s*:?\s+(?!Con Plin|Muchas gracias|Nota\b|Canal\b)(.{1,200}?)\s+(?:Con Plin|Muchas gracias|Nota:|Canal\b|$)/,t);if(mg)r.mensaje=mg;return{row:r}}
  if(/constancia|operación|consumo|movimientos|transferencia|retiro|pago/i.test(s))return{unrec:{banco:bank,asunto:s,recibido:m.received}};
  return{skip:1}}
