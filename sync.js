@@ -63,7 +63,7 @@ function scotia(s,t,rcv){
  const monto=amt(first(/Monto enviado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(monto==null)return null;
  const cm=/Comisión:\s*(Gratis|S\/\s*[\d.,]+)/.exec(t),com=cm&&cm[1]!=='Gratis'?parseFloat(cm[1].replace(/[^\d.]/g,''))||0:0;
  const base={banco:'Scotiabank',monto,fecha,hora,nro,origen,comision:com};
- if(/Transferencia Plin/i.test(s)){const dest=first(/Enviado a:\s*(.+?)\s+\*\*\*\s+\*\*\*/,t)||first(/Enviado a:\s*(.+?)\s+Muchas/,t)||'';
+ if(/Transferencia Plin/i.test(s)){const dest=first(/Enviado a:\s*(.+?)\s+\*\*\*\s+\*\*\*/,t)||first(/Enviado a:\s*(.+?)\s+(?:Descripci[oó]n:|Con Plin|Muchas|Nota:|https?:)/,t)||'';
   if(/^rub[eé]n/i.test(dest))return mk(Object.assign(base,{tipo:'propia',destino:dest}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',destino:dest,medio:first(/Destino:\s*(.+?)\s+(Comisión|Enviado a)/,t)||'Sin indicar'}))}
  if(/otro banco/i.test(s))return mk(Object.assign(base,{tipo:'propia',porConfirmar:1,destino:(first(/Cuenta de destino:\s*(.+?)(?:\s+\d{3}-|\s+Muchas)/,t)||'Otro banco').slice(0,60)}));
