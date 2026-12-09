@@ -16,8 +16,7 @@ with sync_playwright() as p:
     for modo in ('hoja','pagina'):
         ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-        try: pg.clock.set_fixed_time(datetime.datetime(2026,12,8,19,0,0))
-        except Exception: pass
+        # Sin reloj congelado: los cierres usan temporizadores reales
         pg.goto(URL);pg.wait_for_timeout(250)
         if modo=='hoja':
             v=pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--vb1').trim()")
@@ -43,6 +42,11 @@ with sync_playwright() as p:
             chk(f'[{modo}] El detalle se abre encima de la lista (apilado)',antes>0,'no se apiló')
             pg.evaluate("closePop()");pg.wait_for_timeout(1100)
             chk(f'[{modo}] Cerrar detalle vuelve a la lista (no cierra todo)',popOpen(pg) and pg.evaluate("document.querySelectorAll('#pop .mv').length")>0,'se cerró todo o no volvió a la lista')
+            pg.evaluate("document.querySelectorAll('#pop .mv')[2].click()");pg.wait_for_timeout(900)
+            pg.evaluate("setTimeout(()=>closePop(),10)")
+            rep=pg.evaluate("""()=>new Promise(res=>{const seen=new Set(),t0=performance.now();const f=()=>{const c=document.querySelector('#pov.on #pop');if(c&&c.querySelector('.mv'))c.getAnimations({subtree:true}).filter(a=>a.playState==='running'&&a.animationName&&!(a.effect.target.closest&&a.effect.target.closest('.vic-live'))).forEach(a=>seen.add((a.animationName||a.transitionProperty)+'@'+String(a.effect.target.className).slice(0,16)));if(performance.now()-t0<800)requestAnimationFrame(f);else res([...seen])};requestAnimationFrame(f)})""")
+            chk(f'[{modo}] Al cerrar el detalle, la ventana de atrás no repite animaciones (sin parpadeo)',not rep,rep)
+            pg.wait_for_timeout(300)
             chk(f'[{modo}] Cierre apilado termina limpio',pg.evaluate("(()=>{const c=document.querySelector('#pop');return !!c&&!c._closing&&!c._anim})()"))
         else: chk(f'[{modo}] Lista de movimientos de la categoría',False,'la lista no tiene movimientos')
         pg.evaluate("closeAll()");pg.wait_for_timeout(700)
@@ -61,13 +65,42 @@ with sync_playwright() as p:
         chk(f'[{modo}] Botones de color presentes',h=='ok','no se encontraron')
         if h=='ok':
             pg.wait_for_timeout(40)
-            an=pg.evaluate("document.querySelector('#pop').getAnimations().filter(x=>x.playState==='running').length")
+            an=pg.evaluate("document.querySelector('#pop').getAnimations({subtree:true}).filter(x=>x.playState==='running'&&!x.effect.target.closest('.vic-live')).length")
             pos=[pg.evaluate("[Math.round(document.querySelector('#pop').getBoundingClientRect().top),getComputedStyle(document.querySelector('#pop')).opacity]") for _ in range(4) if not pg.wait_for_timeout(70)]
             chk(f'[{modo}] Cambiar color no hace parpadear ni repetir la ventana',an==0 and len(set(map(tuple,pos)))==1 and pos[0][1]=='1',f'anim {an}, posiciones {pos}')
             pg.wait_for_timeout(600)
             pg.evaluate("(()=>{const s=[...document.querySelectorAll('#pop button[aria-label^=Color]')];s[0]&&s[0].click()})()")
         pg.evaluate("closeAll()");pg.wait_for_timeout(500)
         chk(f'[{modo}] Sin errores de JavaScript',not errs,errs[:2])
+        ctx.close()
+    # 5) Sesión: borrar datos muestra el tour; conservar va directo al inicio; volver de Microsoft no deja el botón colgado
+    for modo_s,txt in (('conservar','conservarlos'),('borrar','borrarlos')):
+        ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+        errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+        pg.goto(URL);pg.wait_for_timeout(1600)
+        pg.evaluate("openCfg(false)");pg.wait_for_timeout(900)
+        pg.evaluate("document.querySelectorAll('#pop .fr .sch')[1].click()");pg.wait_for_timeout(900)
+        pg.evaluate("[...document.querySelectorAll('#pop button')].find(x=>x.textContent.trim()==='Cerrar sesión').click()");pg.wait_for_timeout(700)
+        with pg.expect_navigation():
+            pg.evaluate("[...document.querySelectorAll('#pop button')].find(x=>x.textContent.includes('%s')).click()"%txt)
+        pg.wait_for_timeout(2000)
+        tour=pg.evaluate("(document.querySelector('#lg')||{}).className||''").find('tour')>=0
+        if modo_s=='borrar':
+            chk('[sesión] Salir y borrar datos muestra el tour',tour,'no apareció el tour')
+            pg.evaluate("window.SYNC.login=()=>new Promise(()=>{});0")
+            sel=pg.evaluate("document.querySelector('#tn')?'#tn':(document.querySelector('#lgo')?'#lgo':'')")
+            cargando=ok=False
+            if sel=='#tn': pg.evaluate("for(let k=0;k<2;k++)document.querySelector('#tn').click();0");pg.wait_for_timeout(500)
+            if sel:
+                pg.evaluate(f"document.querySelector('{sel}').click();0");pg.wait_for_timeout(200)
+                cargando=pg.evaluate(f"document.querySelector('{sel}').classList.contains('ld2')")
+                pg.evaluate("Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'visibilityState',{value:'visible',configurable:true});document.dispatchEvent(new Event('visibilitychange'));0")
+                pg.wait_for_timeout(700)
+                ok=pg.evaluate(f"(()=>{{const b=document.querySelector('{sel}');return !b.classList.contains('ld2')&&b.textContent.indexOf('Conectando')<0}})()")
+            chk('[sesión] Volver desde Microsoft sin entrar no deja el botón cargando',cargando and ok,f'cargando={cargando} restaurado={ok}')
+        else:
+            chk('[sesión] Salir conservando datos va directo al inicio de sesión',not tour,'mostró el tour')
+        chk(f'[sesión] Sin errores de JavaScript ({modo_s})',not errs,errs[:2])
         ctx.close()
     b.close()
 print('\n'.join('✔ '+x for x in OK))
