@@ -179,6 +179,10 @@ with sync_playwright() as p:
       SYNC.fetchMails=async(a,cb,b)=>{calls.push([a,b||''].join(' a '));return []};SYNC.fetchModified=async()=>[];const bt=document.getElementById('upd');delete bt.dataset.busy;await updateNow(false,true);return calls}""")
     mes=pg.evaluate("new Date().getUTCMonth()+1")
     chk('[correos] Revisar todo el año se hace mes por mes hasta el mes actual (no se corta antes)',len(r)>=mes and all(' a 20' in c for c in r) and r[0].startswith('2026-01-01'),r[:2]+['…']+r[-1:])
+    r=pg.evaluate("""()=>{D.unrec=[{id:'U1',banco:'Interbank',asunto:'Constancia de Pago Plin',recibido:'2026-05-26T20:57:45Z'}];const n0=D.G.length;
+      const text="Hola RUBEN,\\r\\n\\r\\nA continuación te enviamos el detalle de tu operación\\r\\n\\r\\nConstancia de Pago Plin\\r\\n\\r\\n26 May 2026  03:57 PM\\r\\n\\r\\nCódigo de operación:    69448286\\r\\n\\r\\nCuenta cargo:   Cuenta Simple   Soles\\r\\n898 3400783979\\r\\n\\r\\nDestinatario:   Fermin Quinto S\\r\\n\\r\\nDestino:   Yape\\r\\n\\r\\nMoneda y monto:   S/   23.80\\r\\n\\r\\n¡No pierdas tiempo!";
+      const res=mergeMails([{id:'U1',subject:'Constancia de Pago Plin',from:'servicioalcliente@netinterbank.com.pe',received:'2026-05-26T20:57:45Z',text}]);return [D.unrec.length,res.nG.length+(D.G.length-n0>=0?0:0),!!D.G.find(r=>r[8]==='69448286')]}""")
+    chk('[correos] Plin de Interbank con formato antiguo se lee y sale de los avisos sin reconocer',r[0]==0 and r[2],r)
     # 15) Metas: lo que tocas se queda bajo tu dedo y se abre/cierra con animación
     try:
         pg.evaluate("localStorage.setItem('gastos.metas',JSON.stringify({cats:{},goals:[]}));0");pg.reload();pg.wait_for_timeout(1600)
