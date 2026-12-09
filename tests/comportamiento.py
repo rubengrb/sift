@@ -1,3 +1,4 @@
+import os
 """Prueba fija de comportamiento de Sift. Corre antes de cada publicación.
 Uso: python3 tests/comportamiento.py http://localhost:8921/index.html
 Sale con código 1 si algo falla (bloquea la publicación)."""
@@ -542,6 +543,25 @@ with sync_playwright() as p:
     hv=pg.evaluate("[...document.querySelectorAll('#pov.on #pop .hlr .hv')].map(v=>[v.textContent,v.getClientRects().length===1&&v.getBoundingClientRect().height<parseFloat(getComputedStyle(v).fontSize)*1.9])")
     chk('[estado] Cada valor cabe en una sola línea',all(x[1] for x in hv),hv)
     chk('[estado] El monto de Envíos sin destino lleva céntimos',any(__import__('re').search(r'S/ [\d,]+\.\d\d$',x[0]) for x in hv),hv)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400)
+    # 38) Botones ✕ dentro de listas usan el mismo estilo de cierre (no el botón Volver)
+    _src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html'),encoding='utf-8').read()
+    chk('[estilo] Ningún ✕ usa la clase del botón Volver',"'cc-hb','✕'" not in _src)
+    # 39) Lectura de correos: Interbank pago con tarjeta, BBVA retiro sin tarjeta, recordatorios ignorados
+    PM="([s,f,t])=>JSON.stringify(SYNC.parseMail({subject:s,from:f,text:t,received:'2026-10-23T21:09:26Z',id:'x'}))"
+    import json as _j
+    r1=_j.loads(pg.evaluate(PM,['Constancia de Pago','servicioalcliente@netinterbank.com.pe',"Constancia de Pago Código de operación 9109140279 Fecha y hora 23 Oct 2026 04:09 PM Medio de pago Débito Clásica 421355******1584 Comercio Culqi QR MM*CEVICHERIA EL Moneda y monto S/ 106.00"]))
+    chk('[lectura] Interbank pago con tarjeta lee monto y comercio',r1.get('row',{}).get('monto')==106 and 'CEVICHERIA' in r1.get('row',{}).get('destino',''),r1)
+    r2=_j.loads(pg.evaluate(PM,['BBVA - Constancia Retiro sin tarjeta','procesos@bbva.com.pe',"Retiro sin tarjeta Importe enviado S/ 200.00 Total comisiones S/ 0.00 Número de operación 0030663466 Fecha y hora de la operación 29 marzo, 2026 18:39 Cuenta de origen • 9856 Celular del beneficiario 950111159"]))
+    r3=_j.loads(pg.evaluate(PM,['BBVA - Constancia Retiro sin tarjeta','procesos@bbva.com.pe',"Tu retiro sin tarjeta de S/ 40 está listo Cuenta de Origen: Cuenta Digital *9856 Titular de la Cuenta: RUBEN Fecha y hora de la operación: 31 de octubre de 2026 20:00 Numero de operación: 33059248"]))
+    chk('[lectura] BBVA retiro sin tarjeta (dos formatos) va a Retiros de efectivo',r2.get('row',{}).get('monto')==200 and r3.get('row',{}).get('monto')==40 and r3['row'].get('categoria')=='Efectivo' and r3['row'].get('fecha')=='2026-10-31',[r2,r3])
+    r4=_j.loads(pg.evaluate(PM,['BBVA - Recordatorio Programado de Operación frecuente','procesos@bbva.com.pe',"Tienes una alerta"]));r5=_j.loads(pg.evaluate(PM,['Rubén Guillermo, aquí están tus movimientos con AhorraMás soles','no-reply@operaciones.agora.pe',"Te enviamos los movimientos"]))
+    chk('[lectura] Recordatorios y envíos de movimientos no cuentan como avisos sin reconocer',r4.get('skip')==1 and r5.get('skip')==1,[r4,r5])
+    # 40) Perfil → Ajustes: la barrita no aparece durante el cambio de ventana
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("openCfg(false,'perfil')");pg.wait_for_timeout(1000)
+    pg.evaluate("setTimeout(()=>[...document.querySelectorAll('#pov.on #pop .scd .sch')].find(x=>/Ajustes/.test(x.textContent)).click(),5)")
+    gv=pg.evaluate("""()=>new Promise(res=>{const o=new Set(),t0=performance.now();const f=()=>{document.querySelectorAll('#pov > #pop').forEach(e=>{const c=getComputedStyle(e,'::before');if(c.display!=='none'&&c.content!=='none')o.add(e.className)});if(performance.now()-t0<600)requestAnimationFrame(f);else res([...o])};requestAnimationFrame(f)})""")
+    chk('[hoja] Perfil → Ajustes sin barrita que aparece y desaparece',not gv,gv)
     pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()

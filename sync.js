@@ -22,7 +22,7 @@ function cat(s){s=String(s||'').toLowerCase();
 const OWN=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos bernardo|^ru\*+/i;
 const mk=(o)=>Object.assign({origen:null,nro:null,comision:0,porConfirmar:0},o);
 const first=(re,t)=>{const m=re.exec(t);return m?m[1].trim():null};
-const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite/i;
+const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite|recordatorio|tus movimientos con/i;
 
 function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if(!op)return null;
  const monto=amt(first(/Monto\s+(S\/\s*[\d,.]+)/,t));const fh=/Fecha y Hora\s+(\d\d)\/(\d\d)\/(\d{4})\s*-\s*(\d\d:\d\d)/.exec(t);if(monto==null||!fh)return null;
@@ -44,8 +44,9 @@ function interbank(s,t){
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:first(/Destino:?\s+(.+?)\s+(?:Monto y moneda|Moneda y monto)/,t)||'Sin indicar'}))}
  if(/^Constancia de (pago|recarga)/i.test(s)){
   const fh=/Fecha y hora\s+(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto\s+(.+?)(?:\s+Realiza|$)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
-  const e=first(/Empresa\s+(.+?)\s+(?:Recibo|Tel[eé]fono|Datos|Moneda y monto)/,t)||'';
-  return mk({tipo:'gasto',banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación\s+(\d+)/,t),origen:first(/Cuenta cargo\s+(.+?)\s+Empresa/,t),destino:e.replace(/^(.+?)\s+\1$/i,'$1'),categoria:/recarga/i.test(s)?'Telefonía e internet':cat(e)})}
+  const e=first(/Empresa\s+(.+?)\s+(?:Recibo|Tel[eé]fono|Datos|Moneda y monto)/,t)||first(/Comercio\s+(.+?)\s+Moneda y monto/,t)||'';
+  /* pago con tarjeta (QR o POS): el origen viene en "Medio de pago" */const mp=first(/Medio de pago\s+(.+?)\s+Comercio/,t);
+  return mk({tipo:'gasto',banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación\s+(\d+)/,t),origen:first(/Cuenta cargo\s+(.+?)\s+Empresa/,t)||(mp?mp.replace(/\s*\d{4,6}\*+(\d{4})$/,' ****$1'):null),destino:e.replace(/^(.+?)\s+\1$/i,'$1'),categoria:/recarga/i.test(s)?'Telefonía e internet':cat(e)})}
  if(/^Constancia de transferencia/i.test(s)){
   const fh=/Fecha y hora\s+(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto\s+(.+?)(?:\s+Realiza|$)/,t)||first(/Monto y moneda\s+(.+?)\s+Comisi/,t));if(!fh||monto==null||!mon(fh[2]))return null;
   const dest=first(/Cuenta destino\s+(.+?)\s+(?:Tipo de operaci|Moneda y monto|Monto y moneda)/,t)||'';
@@ -91,6 +92,10 @@ function bcp(s,t){
  return null}
 
 function bbva(s,t){
+ /* Retiro sin tarjeta: formato antiguo (Importe enviado …) y nuevo (Tu retiro sin tarjeta de S/ N está listo) */
+ if(/Retiro sin tarjeta/i.test(s)){const monto=amt(first(/Importe (?:enviado|cargado)\s+(S\/\s*[\d,.]+)/,t)||first(/retiro sin tarjeta de\s+(S\/\s*[\d,.]+)/i,t));const fh=/Fecha y hora de la operación:?\s+(\d{1,2})(?: de)? ([a-zñáé]+),?(?: de)? (\d{4}),? (\d{1,2}):(\d\d)/i.exec(t);if(monto==null||!fh||!mon(fh[2]))return null;
+  const og=first(/Cuenta de origen:?\s+(.+?)\s+(?:Celular|Titular)/i,t);
+  return mk({tipo:'gasto',banco:'BBVA',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/N[uú]mero de operación:?\s+(\d+)/i,t),origen:og?og.replace(/^•\s*/,'****'):null,destino:'Retiro sin tarjeta',categoria:'Efectivo'})}
  if(/Transf\. Interbancaria|Transf\. a ctas\. propias/i.test(s)){const monto=amt(first(/Importe transferido\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const fh=/Fecha y hora de la operación\s+(\d{1,2}) ([a-zñáé]+),? (\d{4}),? (\d{1,2}):(\d\d)/i.exec(t);if(monto==null||!fh||!mon(fh[2]))return null;
   const dest=first(/Nombre del beneficiario\s+(.+?)(?:\s+Esta cuenta|\s+Recuerda|$)/,t)||'';
   const base={banco:'BBVA',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/Número de operación\s+(\d+)/,t),origen:first(/Cuenta de origen\s+(.+?)\s+Cuenta de destino/,t),destino:dest||first(/Banco de destino\s+(.+?)\s+Nombre/,t)||'',comision:parseFloat((first(/Comisi[oó]n(?: otra plaza)?\s+S\/\s*([\d.]+)/,t)||'0'))||0};
@@ -235,5 +240,6 @@ async function cloudPut(obj,nm){try{const tk=await token();if(!tk)return{err:'au
   if(main){try{const j=await r.json();LS.setItem('cloud.h',h);if(j&&j.cTag)LS.setItem('cloud.tag',j.cTag);else LS.removeItem('cloud.tag')}catch(e){}}return{ok:true}}
  const r=await fetch(nm?CLOUD.replace('sift.json','sift-respaldo-'+nm+'.json'):CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:str});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
 async function myProfile(){try{return JSON.parse(LS.getItem('perfil.cta')||'null')}catch(e){return null}}
-window.SYNC={getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+/* vuelve a leer correos puntuales (avisos sin reconocer) cuando mejora la lectura */async function fetchByIds(ids){if(!ids||!ids.length)return [];const tk=await token();if(!tk)return null;return bodies(ids,tk)}
+window.SYNC={fetchByIds,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();
