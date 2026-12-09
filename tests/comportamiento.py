@@ -144,6 +144,25 @@ with sync_playwright() as p:
         chk('[sesión] Volver atrás con la sesión abierta entra directo a la app (sin tour)',ok,'se quedó en el tour')
     else: chk('[sesión] Preparar el caso de volver atrás',False,'no apareció el inicio de sesión para probar')
     ctx.close()
+    # 8) Transiciones de página: de lado, sin parpadeo, sin cierre de ventana flotante
+    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto(URL);pg.wait_for_timeout(1600);pg.click('#prf');pg.wait_for_timeout(900)
+    chk('[transición] Perfil tiene botón de regreso a la izquierda',pg.evaluate("(()=>{const h=document.querySelector('#pov.on #pop .pgh');return !!h&&h.firstElementChild.classList.contains('ib')&&h.firstElementChild.getAttribute('aria-label')==='Volver'})()"))
+    SAMP="""(js)=>new Promise(res=>{const bad=new Set();let both=0;const t0=performance.now();setTimeout(()=>eval(js),10);const f=()=>{const ov=document.querySelector('#pov');const ps=[...document.querySelectorAll('#pov #pop')];if(ps.length>1)both=1;
+      ps.forEach(p=>{if(getComputedStyle(ov).visibility==='hidden')return;p.getAnimations({subtree:true}).filter(a=>a.playState==='running'&&a.animationName&&/popkid|popdn|popin|popup/.test(a.animationName)).forEach(a=>bad.add(a.animationName));const m=getComputedStyle(p).transform.match(/matrix\(([^)]+)\)/);if(m&&Math.abs(+m[1].split(',')[5])>1)bad.add('vertical')});
+      if(ov&&getComputedStyle(ov).visibility!=='hidden'&&/rgba\(17, 14, 40/.test(getComputedStyle(ov).backgroundColor)&&ov.classList.contains('pgm'))bad.add('fondo oscuro');
+      if(performance.now()-t0<900)requestAnimationFrame(f);else res([[...bad],both])};requestAnimationFrame(f)})"""
+    r=pg.evaluate(SAMP,"document.querySelectorAll('#pop .fr .sch')[0].click()")
+    chk('[transición] Avanzar: la página anterior se ve mientras entra la nueva, sin parpadeo',r[1]==1 and not r[0],r)
+    r=pg.evaluate(SAMP,"document.querySelector('#pov.on #pop .pgh .ib').click()")
+    chk('[transición] Regresar: de lado, sin parpadeo',r[1]==1 and not r[0],r)
+    pg.wait_for_timeout(300)
+    r=pg.evaluate("""(js)=>new Promise(res=>{const bad=new Set();const t0=performance.now();setTimeout(()=>eval(js),10);const f=()=>{const ov=document.querySelector('#pov');if(ov&&getComputedStyle(ov).visibility!=='hidden'){const p=ov.querySelector('#pop');if(p){p.getAnimations().filter(a=>a.playState==='running'&&a.animationName==='popdn').forEach(()=>bad.add('desliza hacia abajo'));const m=getComputedStyle(p).transform.match(/matrix\(([^)]+)\)/);if(m&&Math.abs(+m[1].split(',')[5])>1)bad.add('vertical')}if(/rgba\(17, 14, 40/.test(getComputedStyle(ov).backgroundColor)&&+getComputedStyle(ov).opacity>0)bad.add('fondo oscuro')}if(performance.now()-t0<1200)requestAnimationFrame(f);else res([...bad])};requestAnimationFrame(f)})""","document.querySelector('#pov.on #pop .pgh .ib').click()")
+    chk('[transición] Cerrar Perfil: sale de lado, sin deslizarse hacia abajo ni oscurecer',not r,r)
+    chk('[transición] Al cerrar Perfil se ve la sección de atrás',not pg.evaluate("!!document.querySelector('#pov.on')") and pg.evaluate("!!document.querySelector('.pan.on')"))
+    chk('[transición] Sin errores de JavaScript',not errs,errs[:2])
+    ctx.close()
     b.close()
 print('\n'.join('✔ '+x for x in OK))
 if FALLOS:
