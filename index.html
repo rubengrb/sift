@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="09/12 16:00";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="09/12 17:18";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -6223,6 +6223,19 @@ body.ld .mv .ini {
  white-space: pre-line
 }
 
+#msc .mxa {
+ display: block;
+ margin: 16px auto 0;
+ border: 0;
+ background: none;
+ color: var(--c);
+ font: inherit;
+ font-size: 14px;
+ text-decoration: underline;
+ text-underline-offset: 3px;
+ cursor: pointer
+}
+
 #msc a {
  display: block;
  margin-top: 16px;
@@ -6779,6 +6792,7 @@ button,
 html[data-mv=group] .mvg .mv.msel,
 .mv.msel:hover,
 .mv.msk,
+.cc-r.msk,
 html[data-mv=group] .mvg .mv.msk {
  background: var(--c2) !important;
  box-shadow: none !important;
@@ -9505,12 +9519,52 @@ html body #pop.pask .pt {
  color: var(--c)
 }
 
-.mv .cc-ck.off {
+#pop .pml {
+ margin: 4px 0 2px
+}
+
+#pop .pmi {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ padding: 6px 0;
+ font-size: 15px
+}
+
+#pop .pmk svg {
+ width: 18px;
+ height: 18px;
+ display: block;
+ fill: none;
+ stroke: #1f7a52;
+ stroke-width: 2.4;
+ stroke-linecap: round;
+ stroke-linejoin: round
+}
+
+#pop .pmi.bad .pmk svg {
+ stroke: var(--bad);
+ stroke-width: 2
+}
+
+#pop .pmi.unk .pmk svg {
+ stroke: var(--mut)
+}
+
+#pop .pmi .pmf {
+ margin-left: auto;
+ color: var(--bad);
+ font-size: 13px
+}
+
+.mv .cc-ck.off,
+.cc-r .cc-ck.off {
  background: transparent;
  border: 1.5px solid color-mix(in srgb, var(--c) 35%, transparent)
 }
 
-.mvg.msm .mv {
+.mvg.msm .mv,
+.cc-r {
  -webkit-user-select: none;
  user-select: none;
  -webkit-touch-callout: none
@@ -10179,7 +10233,7 @@ function usdSheet(){let o=document.getElementById('msh');if(!o){o=h('div');o.id=
  const ls=h('div','xmr');if(!A.length)ls.append(h('p','note','No hay movimientos en dólares.'));A.slice(0,20).forEach(r=>{const w=h('div','xmw');w.append(h('span','xml',dmy(r.f)+' · '+r.b+' · '+(r.d||'')+(r.p?' (cuenta propia)':'')),h('span','xmv',u2(r.m)));ls.append(w)});
  bx.append(hd,ls);o.appendChild(bx);o.classList.add('on')}
 function closeMail(){const o=document.getElementById('msh');if(o)o.classList.remove('on')}
-async function mailSheet(r,k){const g=k!=='p',id=g?r[11]:r[8],nro=g?r[8]:r[7],bk=r[2];let o=document.getElementById('msh');if(!o){o=h('div');o.id='msh';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)closeMail()}}
+async function mailSheet(r,k,xo){const g=k!=='p',id=g?r[11]:r[8],nro=g?r[8]:r[7],bk=r[2];let o=document.getElementById('msh');if(!o){o=h('div');o.id='msh';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)closeMail()}}
  o.replaceChildren();const bx=h('div');bx.id='msc';bx.setAttribute('role','dialog');const hd=h('div','ph'),tl=h('div');tl.append(h('div','pt','Correo de '+bk));const sub=h('div','note','Buscando el correo…');tl.append(sub);const x=h('button','px','✕');x.setAttribute('aria-label','Cerrar');x.onclick=closeMail;hd.append(tl,x);
  const body=h('div','mtx');bx.append(hd,body);o.appendChild(bx);o.classList.add('on');
  /* esqueleto solo si el correo tarda en llegar */const skT=setTimeout(()=>{const sk=(w,hh,mt)=>{const e=h('div','sb2');e.style.cssText='width:'+w+';height:'+hh+'px;margin-top:'+mt+'px';return e};body.replaceChildren(sk('55%',16,8),sk('40%',30,12),...[0,1,2,3].map(i=>sk(i%2?'70%':'85%',14,i?14:22)));body.dataset.sk=1},150);
@@ -10191,6 +10245,7 @@ async function mailSheet(r,k){const g=k!=='p',id=g?r[11]:r[8],nro=g?r[8]:r[7],bk
   const amx=typeof amt==='number'&&amt?f2(Math.abs(amt)):'';const ls=h('div','xmr');P.rows.filter(z=>z[1].join(' ')!==amx).forEach(([a,b])=>{const w=h('div','xmw');w.append(h('span','xml',a),h('span','xmv',b.join('\n')));ls.append(w)});body.append(ls);
   if(P.foot.length)body.append(h('div','xmf',P.foot.join('\n')))}
  else body.append(h('div','mt',(m.text||'').replace(/\r/g,'').replace(/<https?:[^>]*>/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n\s*\n+/g,'\n').replace(/^\s*\[[^\]\n]*\]\s*$/gm,'').replace(/\n{2,}/g,'\n').trim()));
+ if(xo&&xo.label){const xb=h('button','pc2 mxa',xo.label);xb.type='button';xb.onclick=()=>{closeMail();setTimeout(xo.fn,180)};body.append(xb)}
  if(m.link){const a=h('a',null,'Abrir en Outlook');a.href=m.link;a.target='_blank';a.rel='noopener';body.append(a)}}
 function mailClean(t){return t.replace(/\r/g,'').replace(/<https?:[^>]*>/g,'').replace(/\s*\[https?:[^\]]*\]/g,'').split('\n').filter(l=>!/^\s*\[[^\]]*\]\s*$/.test(l)).join('\n')}
 const MLAB=['medio de pago','monto y moneda','moneda y monto','código de operación','codigo de operacion','cuenta cargo','cuenta a cargo','cuenta destino','cuenta de destino','cuenta de origen','destinatario','tipo de operación','tipo de operacion','empresa o institución','monto enviado','monto transferido','monto pagado','monto de transferencia','total del consumo','total cobrado','importe transferido','importe cargado','importe abonado','itf','titular de la cuenta','nombre del beneficiario','banco de destino','banco destino','fecha y hora de la operación','fecha y hora de la operacion','nro. de cuenta','nro. de operación','nro. de operacion','cci','tipo de transferencia','tipo de moneda','tipo de envío','tipo de envio','celular','realizado por','monto','enviado a','destino','fecha y hora','comisión','comision','número de operación','numero de operacion','origen','desde','moneda','canal','empresa','descripción','descripcion','mensaje','servicio','comercio','número de tarjeta de débito','tarjeta','fecha','hora'];
@@ -10669,7 +10724,7 @@ function openCfg(onboard,part){part=part==='ajustes'?'ajustes':'perfil';const _h
   ap.append(h('div','sl','Modo'),seg,h('div','sl','Paleta de colores'),pg,h('div','sl','Tipografía'),fl,h('div','sl','Estilo de listas'),ms,h('div','sl','Resumen de Análisis'),rs,h('p','note','Se aplica a Movimientos, Cuentas, Análisis y Metas.'));
   const up=card('↻','Datos','Se actualizan al abrir la app y cada 10 minutos');up.append(h('p',null,D.ts?'Última actualización: '+dmy(D.ts.slice(0,10))+' '+D.ts.slice(11,16):'Datos hasta el '+dmy(D.actualizado)+'.'));
   const ur=h('div','row');ur.append(btn('Actualizar ahora',()=>{closeAll();updateNow(true)},'btn'));if(SYNC.signedIn())ur.append(btn('Revisar todo desde enero',()=>{closeAll();updateNow(true,true)}));up.append(ur,h('p','note','También puedes actualizar deslizando la pantalla hacia abajo desde el inicio.'));if(part==='ajustes'){ap.remove();up.remove();
-   const SVA={tag:'<path d="M4 12.5V5a1 1 0 011-1h7.5l7.2 7.2a1.6 1.6 0 010 2.3l-5.2 5.2a1.6 1.6 0 01-2.3 0z"/><circle cx="8.5" cy="8.5" r="1.3"/>',ref:'<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>',warn:'<path d="M12 4l9 16H3zM12 10v4M12 17.5v.01"/>',app:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>'};
+   const SVA={eye:'<path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0112 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.6M6.5 7.6C4.6 8.9 3.3 10.8 2.5 12c1 1.5 4.5 6 9.5 6 1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2"/>',tag:'<path d="M4 12.5V5a1 1 0 011-1h7.5l7.2 7.2a1.6 1.6 0 010 2.3l-5.2 5.2a1.6 1.6 0 01-2.3 0z"/><circle cx="8.5" cy="8.5" r="1.3"/>',ref:'<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>',warn:'<path d="M12 4l9 16H3zM12 10v4M12 17.5v.01"/>',app:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>'};
    const sec=t=>cf.append(h('div','ajs-sec',t));const opt=(t,el)=>{const r=h('div','ajs-opt');r.append(h('span',null,t),el);cf.append(r);return r};
    window.__ajRow=(ico,t,sub,right,onclick)=>{const r=h('div','ajs-row');const i=h('span','ajs-ic');i.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+SVA[ico]+'</svg>';const tx=h('div','ajs-tx');tx.append(h('b',null,t));if(sub)tx.append(h('small',null,sub));r.append(i,tx);if(right)r.append(right);if(onclick)r.onclick=onclick;return r};
    window.__ajExp=(r,more)=>{r.onclick=()=>{const cl=r.classList.contains('open');animH(()=>{if(r.classList.toggle('open'))r.after(more);else more.remove()},cl?[more]:null)}};
@@ -10693,8 +10748,10 @@ function openCfg(onboard,part){part=part==='ajustes'?'ajustes':'perfil';const _h
  if(!onboard&&SYNC.clientId()){const se=card('⎋','Cerrar sesión',SYNC.signedIn()?'Conectada con Outlook':'Sin conectar');const sr=h('div','row');const box=h('div');
   const out=wipe=>{try{SYNC.logout();localStorage.setItem('sess.out','1');if(wipe)localStorage.removeItem('tour.done');else localStorage.setItem('tour.done','1');localStorage.removeItem('bg.todo');if(wipe){['gastos.v1','gastos.metas','meta'].forEach(k=>localStorage.removeItem(k))}}catch(e){}location.reload()};
   /* Cerrar sesión: siempre abre una ventana con franja roja de aviso (no se despliega en la fila) */se._go=()=>window.outSheet&&outSheet(out);se.append(sr,box)}
- if(!onboard&&SYNC.clientId()&&SYNC.signedIn()){const pm=card('🔑','Permisos','Lo que Sift puede hacer con tu cuenta de Outlook');const sc=(localStorage.getItem('ms.scope')||'').toLowerCase();const known=!!sc;const cta=(()=>{try{return JSON.parse(localStorage.getItem('perfil.cta')||'null')}catch(e){return null}})();const L=[['Leer tus avisos de bancos',sc.includes('mail.read')],['Guardar tu copia en OneDrive',sc.includes('files.readwrite.appfolder')],['Ver tu nombre y correo',sc.includes('profile')||sc.includes('openid')||!!(cta&&(cta.nombre||cta.correo))]];let miss=0;const IC=['<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>','<path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.2A3.4 3.4 0 0 1 17 18z"/>','<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>'];L.forEach(([t,ok],ix)=>{const r=h('div');r.style.cssText='display:flex;align-items:center;gap:12px;padding:10px 0';const m=h('span');m.innerHTML='<svg viewBox="0 0 24 24" style="width:16px;height:16px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[ix]+'</svg>';m.style.cssText='width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:var(--c2);color:var(--c)';const x=h('span',null,t);x.style.cssText='flex:1;font-size:14px';const col=!known?'var(--mut)':ok?'#1f7a52':'#c0392b';const st=h('span');st.style.cssText='display:flex;align-items:center;gap:6px;font-size:12.5px;color:'+col;st.innerHTML='<i style="width:7px;height:7px;border-radius:50%;background:'+col+';display:inline-block"></i>'+(!known?'Sin verificar':ok?'Activo':'Falta');if(known&&!ok)miss++;r.append(m,x,st);pm.append(r)});
-  const nt=h('p','note',!known?'Aún no puedo verificarlos. Vuelve a conectar una vez para comprobarlos.':miss?'Falta algún permiso. Vuelve a conectar y acéptalo para activarlo.':'Todo en orden. Solo lectura de correos; nunca envía ni borra nada.');pm.append(nt);if(!known||miss){const rr=h('div','row');rr.append(btn('Volver a conectar',()=>{SYNC.login().catch(e=>note(em(e),1))},'btn'));pm.append(rr)}}
+ if(!onboard&&SYNC.clientId()&&SYNC.signedIn()){const sc=(localStorage.getItem('ms.scope')||'').toLowerCase();const known=!!sc;const cta=(()=>{try{return JSON.parse(localStorage.getItem('perfil.cta')||'null')}catch(e){return null}})();const L=[['Leer tus avisos de bancos',sc.includes('mail.read')],['Guardar tu copia en OneDrive',sc.includes('files.readwrite.appfolder')],['Ver tu nombre y correo',sc.includes('profile')||sc.includes('openid')||!!(cta&&(cta.nombre||cta.correo))]];const miss=known?L.filter(z=>!z[1]).length:0;
+  /* los permisos se muestran como estado (lo que Sift puede hacer), no como opciones */const pm=card('🔑','Permisos',!known?'Sin verificar':miss?'Falta '+miss+(miss===1?' permiso':' permisos'):'Todo en orden');
+  pm.append(h('p','note pml','Con tu cuenta de Outlook, Sift puede:'));L.forEach(([t,ok])=>{const bad=known&&!ok,r=h('div','pmi'+(bad?' bad':'')+(!known?' unk':'')),m=h('span','pmk');m.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(bad?'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/>':'<path d="M5 12.5l4.5 4.5L19 7"/>')+'</svg>';r.append(m,h('span',null,t));if(bad)r.append(h('span','pmf','Falta'));pm.append(r)});
+  const nt=h('p','note',!known?'Aún no puedo verificarlos. Vuelve a conectar una vez para comprobarlos.':miss?'Vuelve a conectar y acepta lo que falta para activarlo.':'Solo lectura de correos; nunca envía ni borra nada.');pm.append(nt);if(!known||miss){const rr=h('div','row');rr.append(btn('Volver a conectar',()=>{SYNC.login().catch(e=>note(em(e),1))},'btn'));pm.append(rr)}}
  if(!onboard&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){const ins=card('⬇','Instalar app','Ábrela como una app, desde tu pantalla de inicio');const ir=h('div','row');const ib=btn('Instalar Sift',async()=>{const p=window.__ip;if(p){p.prompt();try{await p.userChoice}catch(e){}window.__ip=null;ib.style.display='none';nt.textContent='Listo. Busca Sift en tu pantalla de inicio.'}else{nt.textContent='En Chrome, abre el menú ⋮ y elige Instalar aplicación. Si ya la instalaste antes, desinstálala primero desde Ajustes.'}},'btn');const nt=h('p','note','');ir.append(ib);ins.append(ir,nt);if(part==='ajustes'&&window.__ajRow){ins.remove();ib.className='ajs-go';ib.textContent='Instalar';cf.append(__ajRow('app','Instalar Sift','Ábrela desde tu inicio',ib),nt)}}
  if(!onboard){const od=(()=>{try{return !!(window.SYNC&&SYNC.signedIn()&&(localStorage.getItem('ms.scope')||'').toLowerCase().includes('files.readwrite.appfolder'))}catch(e){return false}})(),bk=card('⤓','Copia de seguridad',od?'Se guarda sola en OneDrive · también puedes exportarla':'Tu historial vive solo en este dispositivo');/* Copia de seguridad: abre su ventana (sin franja, para no confundirla con Cerrar sesión) */bk._go=()=>window.bkSheet&&bkSheet(od,exportCopy,importCopy)}
  if(part!=='ajustes'&&D.unrec&&D.unrec.length){const un=card('!','Correos sin reconocer',D.unrec.length+' avisos con un formato nuevo');const ul=h('ul');D.unrec.slice(-12).reverse().forEach(u=>ul.append(h('li',null,u.banco+' · '+limaDay(u.recibido).split('-').reverse().join('/')+' · '+u.asunto)));un.append(ul)}
@@ -10718,7 +10775,7 @@ async function updateNow(manual,full){window.__quiet=!manual&&!full;
   else mails=await SYNC.fetchMails(after,prog);
   if(mails===null){window.__quiet||(window.PILL&&PILL.err('Tu sesión de Microsoft venció'));SYNC.logout();if(manual){note('Tu sesión de Microsoft venció. Entrando de nuevo…');await SYNC.login()}else note('Toca "Actualizar ahora" para volver a conectar.',1);return}
   if(!full&&modSince&&SYNC.fetchModified){try{const ex=await SYNC.fetchModified(modSince,after);if(ex&&ex.length){const hv=new Set(mails.map(m=>m.id));ex.forEach(m=>{if(!hv.has(m.id)){hv.add(m.id);mails.push(m)}})}}catch(e){console.warn(e)}}
-  /* cuando mejora la lectura, vuelve a leer los avisos sin reconocer (una sola vez por versión) */const UPV='2';let upv=null;if(!agg&&SYNC.fetchByIds&&localStorage.getItem('unrec.pv')!==UPV){try{const hv=new Set(mails.map(m=>m.id)),ui=(D.unrec||[]).map(u=>u.id).filter(i=>i&&!hv.has(i));const ex=await SYNC.fetchByIds(ui);if(ex){ex.forEach(m=>mails.push(m));upv=new Set(ex.filter(m=>SYNC.parseMail(m).skip).map(m=>m.id))}}catch(e){console.warn(e)}}
+  /* cuando mejora la lectura, vuelve a leer los avisos sin reconocer (una sola vez por versión) */const UPV='3';let upv=null;if(!agg&&SYNC.fetchByIds&&localStorage.getItem('unrec.pv')!==UPV){try{const hv=new Set(mails.map(m=>m.id)),ui=(D.unrec||[]).map(u=>u.id).filter(i=>i&&!hv.has(i));const ex=await SYNC.fetchByIds(ui);if(ex){ex.forEach(m=>mails.push(m));upv=new Set(ex.filter(m=>SYNC.parseMail(m).skip).map(m=>m.id))}}catch(e){console.warn(e)}}
   const mm=agg||mergeMails(mails),{nG,nP,un,fixed,recl,ids}=mm;if(upv){D.unrec=(D.unrec||[]).filter(u=>!upv.has(u.id));try{localStorage.setItem('unrec.pv',UPV)}catch(e){}}try{localStorage.setItem('mail.mod',chk0);if(wkDue)localStorage.setItem('mail.wk',String(Date.now()))}catch(e){}if(full&&window.__recKey){try{localStorage.setItem(window.__recKey,'1')}catch(e){}window.__recKey=null}const chg=nG.length+nP.length+fixed+recl+ids>0;if(chg)window.__quiet=false;if(!window.__quiet){PILL.step('Clasificando movimientos',78)}if(chg)window.__chain=Date.now();
   D.actualizado=limaDay(new Date().toISOString());D.ts=nowLima();save();refresh();
   let fn=0;try{fn=window.fillNames?await fillNames():0}catch(e){console.warn(e)}if(fn){refresh();window.__quiet=false}
@@ -10741,7 +10798,7 @@ function mergeMails(mails){
    if(x.tipo==='propia')nP.push([x.fecha,x.hora,x.banco,x.monto,x.destino||'',x.porConfirmar?1:0,x.origen||null,x.nro||null,m.id||'']);
    else{const ct=(x.categoria&&x.categoria!=='Otros'&&cats.has(x.categoria))?x.categoria:((window.ccPick&&ccPick(x.destino))||'Otros');nG.push([x.fecha,x.hora,x.banco,ct,x.monto,x.destino||'',ct==='Transferencias a terceros'?(x.medio||'Sin indicar'):'',x.origen||null,x.nro||null,x.comision||0,x.mensaje||'',m.id||''])}});
   D.G=D.G.concat(nG);D.P=D.P.concat(nP);fixMedio();
-  const ku=new Set((D.unrec||[]).map(u=>u.recibido+u.asunto));D.unrec=(D.unrec||[]).filter(u=>!okK.has(u.recibido+u.asunto)&&!(u.id&&okK.has('id:'+u.id))).concat(un.filter(u=>!ku.has(u.recibido+u.asunto))).slice(-50);
+  const ku=new Set((D.unrec||[]).map(u=>u.recibido+u.asunto));D.unrec=(D.unrec||[]).filter(u=>!okK.has(u.recibido+u.asunto)&&!(u.id&&okK.has('id:'+u.id))).concat(un.filter(u=>!ku.has(u.recibido+u.asunto))).filter(u=>{if(!(window.hidIs&&hidIs(u)))return true;/* oculto por un tipo que el usuario ya ocultó: queda en Avisos ocultos */const H=D.hid;if(u.id&&!H.ids.some(x=>x.id===u.id)){H.ids.push({id:u.id,banco:u.banco,asunto:u.asunto,recibido:u.recibido});if(H.ids.length>300)H.ids=H.ids.slice(-300)}return false}).slice(-50);
   return {nG,nP,un,fixed,recl,ids}}
 
 const LGI='<svg class="lgm vic-live" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="vkl"><rect width="120" height="120" rx="28"/></clipPath></defs><g clip-path="url(#vkl)"><rect width="120" height="120" rx="28" style="fill:url(#vgBg);stroke:none"/><g transform="translate(58 66) scale(.95) translate(-70 -66)"><path d="M40 140C42 100 44 76 50 58C54 48 58 40 62 32Q56 25 59 20Q65 20 67 28Q72 22 76 19Q80 23 78 30C84 29 89 32 93 36C97 39 101 42 102 46C103 50 99 53 95 52C91 52 88 52 85 54C80 58 77 62 76 68C75 80 78 100 82 140Z" style="fill:url(#vgFur);stroke:#fff;stroke-width:1.5;stroke-linejoin:round;filter:url(#vgSh)"/><path d="M76 68C75 80 78 100 82 140L74 140C72 110 71 88 73 72Z" clip-path="url(#vgBody)" style="fill:#e9cdb9;opacity:.5;stroke:none"/><path d="M60.6 24.5Q62 21.8 64.6 26.6M74.2 25.2Q76.6 21.6 77.2 27" style="fill:none;stroke:#f3b7a8;stroke-width:2;stroke-linecap:round"/><path d="M80.4 35.8Q84 33.2 87.6 35.4" style="fill:none;stroke:var(--vbr);stroke-width:1.1;stroke-linecap:round;opacity:.75"/><g class="veye"><ellipse cx="84" cy="39.4" rx="3.9" ry="3.3" style="fill:url(#vgEye);stroke:none"/><circle cx="85.4" cy="38" r="1.2" style="fill:#fff;stroke:none"/><circle cx="82.6" cy="40.6" r=".5" style="fill:#fff;opacity:.8;stroke:none"/></g><ellipse cx="90" cy="45.5" rx="2.6" ry="1.6" style="fill:var(--vbl);opacity:.55;stroke:none"/><circle cx="97" cy="46.5" r="1.4" style="fill:var(--vno);stroke:none"/><path d="M94.5 50.3Q97 52 99.4 50.5" style="fill:none;stroke:var(--vmo);stroke-width:1.1;stroke-linecap:round"/></g></g></svg>';
@@ -10785,7 +10842,7 @@ function cloudPush(now){if(window.__np||window.__cloudOff||!window.SYNC||!SYNC.s
 function applyCloud(j,merge){try{window.ccMerge&&ccMerge(j.cc)}catch(e){}const m=j.metas,mm=j.meta;const hasMT=(MT.goals&&MT.goals.length)||Object.keys(MT.cats||{}).length;
  if(m&&m.cats&&m.goals&&!hasMT){MT=m;saveMT()}if(mm>0&&!localStorage.getItem('meta'))localStorage.setItem('meta',mm);
  if(!merge){const c=Object.assign({},j);delete c.metas;delete c.meta;delete c.cc;localStorage.setItem('gastos.v1',JSON.stringify(c));return 0}
- let cf=0;if(j.conf){D.conf=D.conf||{};Object.keys(j.conf).forEach(k=>{if(!(k in D.conf)){D.conf[k]=j.conf[k];cf++}})}
+ let cf=0;if(j.conf){D.conf=D.conf||{};Object.keys(j.conf).forEach(k=>{if(!(k in D.conf)){D.conf[k]=j.conf[k];cf++}})}if(j.hid){const H=D.hid=D.hid||{ids:[],pats:[]};const hi=new Set(H.ids.map(x=>x.id));(j.hid.ids||[]).forEach(x=>{if(x&&x.id&&!hi.has(x.id)){H.ids.push(x);hi.add(x.id);cf++}});(j.hid.pats||[]).forEach(q=>{if(q&&!H.pats.some(z=>z.banco===q.banco&&z.asunto===q.asunto)){H.pats.push(q);cf++}});D.unrec=(D.unrec||[]).filter(u=>!hidIs(u))}
  const kg=new Set(D.G.map(r=>key(r[0],r[1],r[2],r[4]))),kp=new Set(D.P.map(r=>key(r[0],r[1],r[2],r[3])));let n=0;
  const lg=new Map(D.G.map(r=>[key(r[0],r[1],r[2],r[4]),r])),okCat=c=>c&&c!=='Otros'&&(Object.prototype.hasOwnProperty.call(CL,c)||((window.ccGet&&ccGet().cats)||[]).some(x=>x.n===c));
  (j.G||[]).forEach(r=>{const k=key(r[0],r[1],r[2],r[4]);if(!kg.has(k)){kg.add(k);D.G.push(r);n++}else{const o=lg.get(k);if(o&&o[3]==='Otros'&&okCat(r[3])){o[3]=r[3];n++}if(o&&r[10]&&!o[10]&&!/\[https?:/.test(r[10])){while(o.length<10)o.push('');o[10]=r[10];n++}if(o&&r[11]&&!o[11]){while(o.length<11)o.push('');o[11]=r[11];n++}}});
@@ -10861,7 +10918,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="09/12 16:00";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="09/12 17:18";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -10922,7 +10979,7 @@ const after=()=>{try{refresh()}catch(e){}try{rebuildDD()}catch(e){}};
 const E=(t,c,x)=>h(t,c,x);
 
 /* confirmación previa: dice qué va a pasar; sube sobre la ventana actual y Cancelar vuelve a ella */
-const ASK_IC={trash:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',out:'<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',up:'<path d="M12 20V9M7.5 13.5L12 9l4.5 4.5M5 5h14"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+const ASK_IC={eye:'<path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0112 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.6M6.5 7.6C4.6 8.9 3.3 10.8 2.5 12c1 1.5 4.5 6 9.5 6 1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2"/>',trash:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',out:'<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',up:'<path d="M12 20V9M7.5 13.5L12 9l4.5 4.5M5 5h14"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
 function askSheet(o){let ov=$('#pov');if(!ov){ov=h('div');ov.id='pov';document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)closePop()}}
  {const cur=document.querySelector('#pov.on #pop');if(cur&&ov.classList.contains('sheet')){const pg=ov.classList.contains('pgm'),st0=cur.scrollTop;(window.__ps=window.__ps||[]).push({n:cur,st:st0,pg,keep:!pg});if(!pg){const rc=cur.getBoundingClientRect(),cs=getComputedStyle(cur);window.__shk={n:cur,r:rc,bg:cs.backgroundColor,br:cs.borderRadius,pd:cs.padding,st:st0}}if(pg){let bg=document.getElementById('pgbg');if(!bg){bg=document.createElement('div');bg.id='pgbg';document.body.appendChild(bg)}bg.replaceChildren(cur);bg.classList.add('on');cur.scrollTop=st0;document.documentElement.classList.remove('pgtop')}}else if(cur){window.__ps=window.__ps||[]}ov.classList.remove('pgm')}
  const base=!!(window.__ps&&window.__ps.length);
@@ -10932,7 +10989,7 @@ function askSheet(o){let ov=$('#pov');if(!ov){ov=h('div');ov.id='pov';document.b
  const done=fn=>{if(base){closePop();setTimeout(fn,330)}else{closePop();setTimeout(fn,30)}};
  const cf=h('div','pcf'),y=h('button','pc1',o.ok),n=h('button','pc2',o.no||'Cancelar');y.type=n.type='button';
  if(o.safe){y.onclick=()=>{closePop();o.onNo&&o.onNo()};n.onclick=()=>{if(o.now){o.onOk()}else done(o.onOk)}}else{y.onclick=()=>{if(o.now){o.onOk()}else done(o.onOk)};n.onclick=()=>{closePop();o.onNo&&o.onNo()}}
- cf.append(y,n);bx.append(hd,p,cf);ov.appendChild(bx);shKeep(ov);if(ov.classList.contains('on'))kidsIn(bx,0);ov.classList.add('on')}window.askSheet=askSheet;
+ if(o.alt){const a2=h('button','pc2',o.alt);a2.type='button';a2.onclick=()=>{if(o.now)o.onAlt();else done(o.onAlt)};cf.append(y,a2,n)}else cf.append(y,n);bx.append(hd,p,cf);ov.appendChild(bx);shKeep(ov);if(ov.classList.contains('on'))kidsIn(bx,0);ov.classList.add('on')}window.askSheet=askSheet;
 function outSheet(out){let ov=$('#pov');if(!ov){ov=h('div');ov.id='pov';document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)closePop()}}
  {const cur=document.querySelector('#pov.on #pop');if(cur&&ov.classList.contains('sheet')){const pg=ov.classList.contains('pgm'),st0=cur.scrollTop;(window.__ps=window.__ps||[]).push({n:cur,st:st0,pg,keep:!pg});if(!pg){const rc=cur.getBoundingClientRect(),cs=getComputedStyle(cur);window.__shk={n:cur,r:rc,bg:cs.backgroundColor,br:cs.borderRadius,pd:cs.padding,st:st0}}if(pg){let bg=document.getElementById('pgbg');if(!bg){bg=document.createElement('div');bg.id='pgbg';document.body.appendChild(bg)}bg.replaceChildren(cur);bg.classList.add('on');cur.scrollTop=st0;document.documentElement.classList.remove('pgtop')}}ov.classList.remove('pgm')}
  ov.classList.remove('sheet');ov.replaceChildren();const bx=h('div');bx.id='pop';bx.className='pout';bx.setAttribute('role','dialog');bx.setAttribute('aria-modal','true');
@@ -11014,10 +11071,38 @@ window.selEnv=(cf,mg)=>{let on=false,lp=null,tmr=null,x0=0,y0=0;const S=new Set(
   [...mg.children].filter(c=>same(c._r)).forEach(c=>c.remove());applyConf();save();const k=sel.length;on=false;S.clear();if(mg._draw)mg._draw(true);ui();try{rebuildDD()}catch(_){}refresh();window.PILL&&PILL.done(v==='y'?(k===1?'Listo: es tuyo':'Listo: son tuyos ('+k+')'):(k===1?'Pasó a tus gastos':'Pasaron a tus gastos ('+k+')'));
   if(!mg.children.length)setTimeout(()=>{const b=cf.closest('#pop')&&cf.closest('#pop').querySelector('.ph .cc-hb');if(b)b.click();else closeAll()},420)};
  y.onclick=()=>go('y');n.onclick=()=>{const k=S.size;if(k<2){go('n');return}const sm=[...S].reduce((x,r)=>x+(+r[3]||0),0);askSheet({ico:'ok',title:'Contar como gasto',msg:[[k.toLocaleString('es-PE')+' envíos ('+f2(sm)+')'],' pasarán a tus gastos.'],ok:'Sí, cuéntalos',onOk:()=>go('n')})};ui()};
+/* avisos que no son movimientos: el usuario los oculta (uno, o todos los del mismo banco y asunto) y no vuelven */
+const hidN=a=>norm(String(a||'').replace(/\s*\(datos incompletos\)\s*$/i,''));
+window.hidIs=u=>{const H=D.hid;if(!H||!u)return false;if(u.id&&H.ids.some(x=>x.id===u.id))return true;if(u.keep)return false;const a=hidN(u.asunto);return H.pats.some(q=>q.banco===u.banco&&q.asunto===a)};
+const hidStore=(L,pat)=>{const H=D.hid=D.hid||{ids:[],pats:[]};if(pat){const u0=L[0],a0=hidN(u0.asunto);L=L.concat((D.unrec||[]).filter(u=>u!==u0&&u.banco===u0.banco&&hidN(u.asunto)===a0))}L.forEach(u=>{if(u.id&&!H.ids.some(x=>x.id===u.id))H.ids.push({id:u.id,banco:u.banco,asunto:u.asunto,recibido:u.recibido})});if(pat){const u=L[0],a=hidN(u.asunto);if(!H.pats.some(q=>q.banco===u.banco&&q.asunto===a))H.pats.push({banco:u.banco,asunto:a,t:String(u.asunto||'').replace(/\s*\(datos incompletos\)\s*$/i,'')})}D.unrec=(D.unrec||[]).filter(u=>!hidIs(u));save()};
+const mailOf=(u,xo)=>{const d=new Date(new Date(u.recibido).getTime()-5*36e5).toISOString();mailSheet([d.slice(0,10),d.slice(11,16),u.banco,'',0,'','','','',0,'',u.id||''],'g',xo)};
+const reUnrec=()=>{window.__bk=1;try{unrecSheet()}finally{window.__bk=0}};
+const askHide=u=>askSheet({ico:'eye',title:'Ocultar aviso',msg:['Este correo de ',[u.banco],' dejará de aparecer en Avisos sin reconocer y no se volverá a leer.'],ok:'Ocultar este y los próximos iguales',alt:'Ocultar solo este',onOk:()=>{hidStore([u],1);reUnrec();window.PILL&&PILL.done('Aviso oculto')},onAlt:()=>{hidStore([u],0);reUnrec();window.PILL&&PILL.done('Aviso oculto')}});
 window.unrecSheet=()=>{const cf=shell('Avisos sin reconocer',()=>healthSheet()),U=(D.unrec||[]).slice().reverse();cf.append(E('p','note',U.length?U.length.toLocaleString('es-PE')+' correos de tus bancos con un formato que la app todavía no sabe leer. Por eso no se cuentan en tus gastos. Toca uno para ver el correo.':'No hay avisos pendientes.'));
- const mg=E('div'),ft=E('div','pmore');cf.append(mg,ft);let n=0;const draw=()=>{const e=Math.min(n+20,U.length);for(;n<e;n++){const u=U[n],r=E('button','cc-r');r.type='button';r.onclick=()=>{const d=new Date(new Date(u.recibido).getTime()-5*36e5).toISOString();mailSheet([d.slice(0,10),d.slice(11,16),u.banco,'',0,'','','','',0,'',u.id||''],'g')};r.innerHTML='<span class="cc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span>';const nm=E('span','cc-n');nm.append(E('span',null,u.asunto||'(sin asunto)'),E('small',null,(u.banco||'')+' · '+(limaDay(u.recibido)||'').split('-').reverse().join('/')));r.append(nm,E('span','cc-k','›'));mg.appendChild(r)}
-  ft.replaceChildren();if(U.length<=20)return;ft.appendChild(E('span','note',n.toLocaleString('es-PE')+' de '+U.length.toLocaleString('es-PE')));if(n<U.length){const bt=E('button','chip lnk2','Ver '+Math.min(20,U.length-n)+' más');bt.type='button';bt.onclick=draw;ft.appendChild(bt)}};draw()};
-const _cfg=window.openCfg;window.openCfg=function(onboard,part){_cfg.apply(this,arguments);if(onboard||part!=='ajustes')return;const cf=document.querySelector('#pop .cf');if(!cf)return;const slot=document.getElementById('cc-slot');if(slot&&window.__ajRow){slot.replaceWith(__ajRow('tag','Categorías',Object.keys(CL).length+' automáticas · '+CC.cats.length+' tuyas',E('span','ajs-ch','›'),list));return}const c=E('section','scd'),hh=E('div','sch');hh.append(E('i','sci','🏷'));const tt=E('div');tt.append(E('b',null,'Categorías'),E('span',null,Object.keys(CL).length+' automáticas · '+CC.cats.length+' tuyas'));hh.append(tt);c.append(hh);const r=E('div','row'),b=E('button','btn2','Ver y administrar');b.type='button';b.onclick=list;r.append(b);c.append(r);const first=cf.children[1]||null;cf.insertBefore(c,first)};
+ const mg=E('div'),ft=E('div','pmore');cf.append(mg,ft);let n=0;const draw=()=>{const e=Math.min(n+20,U.length);for(;n<e;n++){const u=U[n],r=E('button','cc-r');r.type='button';r._u=u;r.onclick=()=>mailOf(u,{label:'No es un movimiento, ocultarlo',fn:()=>askHide(u)});r.innerHTML='<span class="cc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span>';const nm=E('span','cc-n');nm.append(E('span',null,u.asunto||'(sin asunto)'),E('small',null,(u.banco||'')+' · '+(limaDay(u.recibido)||'').split('-').reverse().join('/')));r.append(nm,E('span','cc-k','›'));mg.appendChild(r)}
+  ft.replaceChildren();if(mg._deco)mg._deco();if(U.length<=20)return;ft.appendChild(E('span','note',n.toLocaleString('es-PE')+' de '+U.length.toLocaleString('es-PE')));if(n<U.length){const bt=E('button','chip lnk2','Ver '+Math.min(20,U.length-n)+' más');bt.type='button';bt.onclick=draw;ft.appendChild(bt)}};draw();
+ if(U.length)selHide(cf,mg,U)};
+/* mantener presionado un aviso activa la selección (igual que en Envíos sin destino) */
+function selHide(cf,mg,U){let on=false,lp=null,tmr=null,x0=0,y0=0;const S=new Set(),pcf=E('div','pcf pcs'),y=E('button','pc1','');y.type='button';pcf.append(y);(mg.nextElementSibling||mg).after(pcf);const nt=cf.querySelector('p.note'),n0=nt.textContent;
+ const ui=()=>{const k=S.size;pcf.style.display=on&&k?'':'none';y.textContent='Ocultar ('+k.toLocaleString('es-PE')+')';nt.textContent=on?k.toLocaleString('es-PE')+(k===1?' seleccionado':' seleccionados'):n0;
+  [...mg.children].forEach(c=>{const s=on&&S.has(c._u);c.classList.toggle('msk',s);const kk=c.querySelector('.cc-k');if(kk)kk.style.display=on?'none':'';let ck=c.querySelector('.cc-ck');if(on&&!ck){ck=E('span','cc-ck');ck.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';c.append(ck)}if(ck){ck.style.display=on?'':'none';ck.classList.toggle('off',!s);ck.querySelector('svg').style.visibility=s?'':'hidden'}})};
+ mg._deco=ui;const card=e=>{const c=e.target.closest('.cc-r');return c&&c.parentNode===mg?c:null},tog=c=>{if(!c||!c._u)return;S.has(c._u)?S.delete(c._u):S.add(c._u);if(!S.size)on=false;ui()};
+ mg.addEventListener('pointerdown',e=>{const c=card(e);if(!c||on)return;x0=e.clientX;y0=e.clientY;clearTimeout(tmr);tmr=setTimeout(()=>{lp=c;on=true;S.add(c._u);try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}ui()},500)});
+ mg.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-x0)>8||Math.abs(e.clientY-y0)>8)clearTimeout(tmr)});['pointerup','pointercancel','pointerleave'].forEach(t=>mg.addEventListener(t,()=>clearTimeout(tmr)));
+ mg.addEventListener('contextmenu',e=>{if(card(e))e.preventDefault()});
+ mg.addEventListener('click',e=>{const c=card(e);if(!c)return;if(lp){e.stopPropagation();e.preventDefault();lp=null;return}if(on){e.stopPropagation();e.preventDefault();tog(c)}},true);
+ y.onclick=()=>{const L=[...S],k=L.length;askSheet({ico:'eye',title:'Ocultar avisos',msg:[[k.toLocaleString('es-PE')+(k===1?' correo':' correos')],(k===1?' dejará de aparecer en Avisos sin reconocer y no se volverá a leer.':' dejarán de aparecer en Avisos sin reconocer y no se volverán a leer.')],ok:'Sí, ocultar',onOk:()=>{hidStore(L,0);reUnrec();window.PILL&&PILL.done(k===1?'Aviso oculto':k+' avisos ocultos')}})};ui()}
+/* Ajustes → Avisos ocultos */
+window.hidSheet=()=>{const H=D.hid||{ids:[],pats:[]},cf=shell('Avisos ocultos',()=>openCfg(false,'ajustes'));
+ const re=()=>{window.__bk=1;try{hidSheet()}finally{window.__bk=0}};
+ if(!H.ids.length&&!H.pats.length){cf.append(E('p','note','Aún no ocultaste ningún aviso. Desde Avisos sin reconocer puedes marcar los correos que no son movimientos.'));return}
+ cf.append(E('p','note','Correos de tus bancos que marcaste como "no es un movimiento". No se cuentan en tus gastos. Toca uno para ver el correo.'));
+ if(H.pats.length){cf.append(E('div','cc-sec','Se ocultan siempre · '+H.pats.length));const L=E('div','cc-l');H.pats.forEach(q=>{const w=E('div','cc-r'),nm=E('span','cc-n');nm.append(E('span',null,q.t||q.asunto),E('small',null,q.banco));const x=E('button','px','✕');x.type='button';x.setAttribute('aria-label','Dejar de ocultar');x.onclick=()=>askSheet({ico:'eye',title:'Dejar de ocultar',msg:['Los próximos correos ',['«'+(q.t||q.asunto)+'»'],' de '+q.banco+' volverán a aparecer en Avisos sin reconocer.'],ok:'Sí, dejar de ocultar',onOk:()=>{H.pats=H.pats.filter(z=>z!==q);save();re()}});w.append(nm,x);L.appendChild(w)});cf.append(L)}
+ const I=H.ids.slice().sort((a,b)=>String(b.recibido).localeCompare(String(a.recibido)));
+ if(I.length){cf.append(E('div','cc-sec','Correos ocultos · '+I.length.toLocaleString('es-PE')));const mg=E('div'),ft=E('div','pmore');cf.append(mg,ft);let n=0;
+  const draw=()=>{const e=Math.min(n+20,I.length);for(;n<e;n++){const u=I[n],r=E('button','cc-r');r.type='button';r.onclick=()=>mailOf(u,{label:'Volver a mostrar en Avisos sin reconocer',fn:()=>{H.ids=H.ids.filter(x=>x.id!==u.id);D.unrec=(D.unrec||[]).concat([Object.assign({},u,{keep:1})]);save();re();window.PILL&&PILL.done('Volvió a Avisos sin reconocer')}});r.innerHTML='<span class="cc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span>';const nm=E('span','cc-n');nm.append(E('span',null,u.asunto||'(sin asunto)'),E('small',null,(u.banco||'')+' · '+(limaDay(u.recibido)||'').split('-').reverse().join('/')));r.append(nm,E('span','cc-k','›'));mg.appendChild(r)}
+   ft.replaceChildren();if(I.length<=20)return;ft.appendChild(E('span','note',n.toLocaleString('es-PE')+' de '+I.length.toLocaleString('es-PE')));if(n<I.length){const bt=E('button','chip lnk2','Ver '+Math.min(20,I.length-n)+' más');bt.type='button';bt.onclick=draw;ft.appendChild(bt)}};draw()}};
+const _cfg=window.openCfg;window.openCfg=function(onboard,part){_cfg.apply(this,arguments);if(onboard||part!=='ajustes')return;const cf=document.querySelector('#pop .cf');if(!cf)return;const slot=document.getElementById('cc-slot');if(slot&&window.__ajRow){const rc=__ajRow('tag','Categorías',Object.keys(CL).length+' automáticas · '+CC.cats.length+' tuyas',E('span','ajs-ch','›'),list),H=D.hid||{ids:[],pats:[]},ni=H.ids.length,np=H.pats.length;const rh=__ajRow('eye','Avisos ocultos',ni||np?(ni.toLocaleString('es-PE')+(ni===1?' correo':' correos')+(np?' · '+np+(np===1?' tipo oculto siempre':' tipos ocultos siempre'):'')):'Ningún aviso oculto',E('span','ajs-ch','›'),()=>hidSheet());slot.replaceWith(rc,rh);return}const c=E('section','scd'),hh=E('div','sch');hh.append(E('i','sci','🏷'));const tt=E('div');tt.append(E('b',null,'Categorías'),E('span',null,Object.keys(CL).length+' automáticas · '+CC.cats.length+' tuyas'));hh.append(tt);c.append(hh);const r=E('div','row'),b=E('button','btn2','Ver y administrar');b.type='button';b.onclick=list;r.append(b);c.append(r);const first=cf.children[1]||null;cf.insertBefore(c,first)};
 function rowOf(r){if(D.G.indexOf(r)>=0)return r;return D.G.find(q=>key(q[0],q[1],q[2],q[4])===key(r[0],r[1],r[2],r[4]))||r}
 const _pop=window.popup;window.popup=function(r,k){_pop.apply(this,arguments);const L=document.querySelector('#pop .pl');if(!L)return;const xb=document.querySelector('#pop .ph .px');if(xb&&!document.querySelector('#pop .ph .px.mb')){const mb=E('button','px mb');mb.type='button';mb.setAttribute('aria-label','Ver correo del banco');mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';mb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}mailSheet(r,k)};xb.before(mb)}if(k==='p')return;const b=E('button','cc-g','Cambiar categoría');b.type='button';b.style.cssText='width:100%;margin-top:14px;flex:none';b.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}choose(rowOf(r))};L.parentNode.appendChild(b)};
 function choose(row){const cf=shell('Elegir categoría',()=>{closePop();setTimeout(()=>popup(row,'g'),260)});const dn=(row[5]||'').trim();cf.append(E('p','note',dn?'Movimiento a '+dn:'Elige la categoría de este movimiento.'));

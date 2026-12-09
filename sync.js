@@ -56,6 +56,13 @@ function interbank(s,t){
  return null}
 
 function scotia(s,t,rcv){
+ /* Plin, formato nuevo: "Pagaste con Plin <destinatario> S/ N  Fecha y hora 28 oct. 2026 - 08:13 p. m." */
+ if(/Pagaste con Plin/i.test(t)){const pm=/Pagaste con Plin\s+(.+?)\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/i.exec(t),fh=/Fecha y hora\s+(\d{1,2})\s+([a-zñ]{3,})\.?\s+(\d{4})\s*-\s*(\d{1,2}):(\d\d)\s*([ap])\.?\s*m\.?/i.exec(t);if(!pm||!fh||!mon(fh[2]))return null;
+  const monto=amt(pm[2]);if(monto==null)return null;const dest=pm[1].trim(),og=/Origen\s+(.+?)\s+\*+\s*\*+\s*(\d{4})/.exec(t),md=first(/Destino\s+(?:\*+\s*)+\d+\s+(.+?)\s+Comisi[oó]n/i,t);
+  const cm=/Comisión\s+(Gratis|S\/\s*[\d.,]+)/.exec(t),com=cm&&cm[1]!=='Gratis'?parseFloat(cm[1].replace(/[^\d.]/g,''))||0:0;
+  const base={banco:'Scotiabank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]+'m'),nro:first(/N[°º]\s*de operación\s+([\d.]+)/i,t),origen:og?og[1]+' ***'+og[2]:null,comision:com,destino:dest};
+  if(/^rub[eé]n/i.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:md||'Plin'}))}
  const fh=/(\d{1,2})\s+([a-zñ]{3})\.?,\s*(\d{1,2}):(\d\d)\s*([ap]m)/i.exec(t);if(!fh||!mon(fh[2]))return null;
  const fecha=limaYear(rcv)+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora=hm(fh[3],fh[4],fh[5]);const nro=first(/Número de operación\s+([\d.]+)/,t);
  if(/Pago de servicio/i.test(t)&&/Monto pagado:/.test(t)){const m=amt(first(/Monto pagado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Empresa o institución:\s*(.+?)\s+Servicio:/,t)||'';
@@ -105,7 +112,15 @@ function bbva(s,t){
   return mk({tipo:'gasto',banco:'BBVA',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/Número de operación:\s*(\S+)/,t),destino:first(/Plineaste\s+S\/\s*[\d,.]+\s+a\s+(.+?)\s+Detalles/,t)||'',categoria:'Transferencias a terceros',medio:first(/Destino:\s*(.+?)\s+ITF/,t)||'Sin indicar',comision:parseFloat((first(/ITF:\s*S\/\s*([\d.]+)/,t)||'0'))||0})}
  return null}
 
+const SKIP={skip:1};
 function falabella(s,t){
+ if(/ha[sz] realizado una transferencia/i.test(s)){const monto=amt(first(/(?:Moviste|Transferiste)\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const f=/Fecha\s+(\d\d)\/(\d\d)\/(\d{4})/.exec(t),h=/Hora\s+(\d\d):(\d\d)/.exec(t);if(monto==null||!f||!h)return null;
+  const hacia=first(/Hacia\s+(.+?)\s+(?:Número de cuenta|Fecha)/,t)||'',ctas=[...t.matchAll(/Número de cuenta\s+(\d+)/g)].map(x=>x[1]);
+  const base={banco:'Banco Falabella',monto,fecha:f[3]+'-'+f[2]+'-'+f[1],hora:h[1]+':'+h[2],nro:first(/Número de operación\s+(\d+)/,t),origen:(first(/Desde\s+(.+?)\s+Número de cuenta/,t)||'Cta Banco Falabella')+(ctas[0]?' ****'+ctas[0].slice(-4):''),destino:hacia+(ctas[1]?' ****'+ctas[1].slice(-4):'')};
+  if(/^cta\b|^cuenta\b/i.test(hacia)||OWN.test(hacia))return mk(Object.assign(base,{tipo:'propia'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
+ /* "Movimientos en cuentas" por una operación hecha desde la app (no un consumo): es el mismo movimiento que llega en otro correo */
+ if(/Movimientos en cuentas/i.test(s)&&/realizado una operaci[oó]n/i.test(t)&&/Comercio:\s*(Mobile|App|Banca)/i.test(t))return SKIP;
  if(/Comprobante de transferencia/i.test(s)){const monto=amt(first(/Monto de transferencia\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const f=/Fecha\s+(\d{4}-\d\d-\d\d)T/.exec(t),h=/Hora\s+(\d\d):(\d\d)/.exec(t);if(monto==null||!f||!h)return null;
   const dest=first(/Destinatario\s+(.+?)\s+CCI/,t)||'';const base={banco:'Banco Falabella',monto,fecha:f[1],hora:h[1]+':'+h[2],nro:first(/Nro\. de operación\s+(\d+)/,t),origen:first(/Cuenta Cargo\s+(.+?)\s+Nro\. de cuenta/,t),destino:dest,comision:parseFloat((first(/Comisión\s+S\/\s*([\d.]+)/,t)||'0'))||0};
   if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
@@ -122,6 +137,7 @@ function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)i
 function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
  let r=null;try{r=PARSE[bank](s,t,m.received)}catch(e){r=null}
+ if(r&&r.skip)return{skip:1};
  if(r&&/(?:Monto y moneda|Monto(?: enviado| transferido| pagado| de transferencia)?|Importe transferido|Total del consumo)\s*:?\s*(?:US\$|\$)/i.test(t))r.moneda='USD';
  if(r&&(!(r.monto>0)||!r.fecha||(r.tipo==='gasto'&&!r.destino)))return{unrec:{id:m.id,banco:bank,asunto:s+' (datos incompletos)',recibido:m.received}};
  if(r){const mg=first(/\bMensaje\s+(?!Canal\b)(.{1,200}?)\s+Canal\b/,t)||first(/\b(?:Descripci[oó]n|Motivo)\s*:?\s+(?!Con Plin|Muchas gracias|Nota\b|Canal\b)(.{1,200}?)\s+(?:Con Plin|Muchas gracias|Nota:|Canal\b|$)/,t);if(mg)r.mensaje=mg;return{row:r}}
