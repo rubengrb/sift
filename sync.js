@@ -116,9 +116,9 @@ function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
  let r=null;try{r=PARSE[bank](s,t,m.received)}catch(e){r=null}
  if(r&&/(?:Monto y moneda|Monto(?: enviado| transferido| pagado| de transferencia)?|Importe transferido|Total del consumo)\s*:?\s*(?:US\$|\$)/i.test(t))r.moneda='USD';
- if(r&&(!(r.monto>0)||!r.fecha||(r.tipo==='gasto'&&!r.destino)))return{unrec:{banco:bank,asunto:s+' (datos incompletos)',recibido:m.received}};
+ if(r&&(!(r.monto>0)||!r.fecha||(r.tipo==='gasto'&&!r.destino)))return{unrec:{id:m.id,banco:bank,asunto:s+' (datos incompletos)',recibido:m.received}};
  if(r){const mg=first(/\bMensaje\s+(?!Canal\b)(.{1,200}?)\s+Canal\b/,t)||first(/\b(?:Descripci[oó]n|Motivo)\s*:?\s+(?!Con Plin|Muchas gracias|Nota\b|Canal\b)(.{1,200}?)\s+(?:Con Plin|Muchas gracias|Nota:|Canal\b|$)/,t);if(mg)r.mensaje=mg;return{row:r}}
- if(/constancia|operación|consumo|movimientos|transferencia|retiro|pago/i.test(s))return{unrec:{banco:bank,asunto:s,recibido:m.received}};
+ if(/constancia|operación|consumo|movimientos|transferencia|retiro|pago/i.test(s))return{unrec:{id:m.id,banco:bank,asunto:s,recibido:m.received}};
  return{skip:1}}
 
 /* ---------- Microsoft: inicio de sesión (PKCE) y Graph ---------- */

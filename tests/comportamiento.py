@@ -39,6 +39,7 @@ with sync_playwright() as p:
         if n0:
             pg.evaluate("document.querySelector('#pop .mv').click()");pg.wait_for_timeout(900)
             antes=pg.evaluate("(window.__ps||[]).length")
+            chk(f'[{modo}] Con el detalle abierto, la lista de atrás sigue visible',pg.evaluate("(()=>{const o=document.querySelector('#pov #pop.shold');if(!o)return false;const r=o.getBoundingClientRect(),c=getComputedStyle(o);return r.height>100&&c.display!=='none'&&+c.opacity>0.9})()"))
             chk(f'[{modo}] El detalle se abre encima de la lista (apilado)',antes>0,'no se apiló')
             pg.evaluate("closePop()");pg.wait_for_timeout(1100)
             chk(f'[{modo}] Cerrar detalle vuelve a la lista (no cierra todo)',popOpen(pg) and pg.evaluate("document.querySelectorAll('#pop .mv').length")>0,'se cerró todo o no volvió a la lista')
@@ -47,6 +48,7 @@ with sync_playwright() as p:
             rep=pg.evaluate("""()=>new Promise(res=>{const seen=new Set(),t0=performance.now();const f=()=>{const c=document.querySelector('#pov.on #pop');if(c&&c.querySelector('.mv'))c.getAnimations({subtree:true}).filter(a=>a.playState==='running'&&a.animationName&&!(a.effect.target.closest&&a.effect.target.closest('.vic-live'))).forEach(a=>seen.add((a.animationName||a.transitionProperty)+'@'+String(a.effect.target.className).slice(0,16)));if(performance.now()-t0<800)requestAnimationFrame(f);else res([...seen])};requestAnimationFrame(f)})""")
             chk(f'[{modo}] Al cerrar el detalle, la ventana de atrás no repite animaciones (sin parpadeo)',not rep,rep)
             pg.wait_for_timeout(300)
+            chk(f'[{modo}] Al volver, la lista queda normal (sin estilos temporales)',pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop');return document.querySelectorAll('#pov #pop').length===1&&!p.classList.contains('shold')&&!p.style.position})()"))
             chk(f'[{modo}] Cierre apilado termina limpio',pg.evaluate("(()=>{const c=document.querySelector('#pop');return !!c&&!c._closing&&!c._anim})()"))
         else: chk(f'[{modo}] Lista de movimientos de la categoría',False,'la lista no tiene movimientos')
         pg.evaluate("closeAll()");pg.wait_for_timeout(700)
@@ -134,6 +136,7 @@ with sync_playwright() as p:
         chk('[pendientes] Regresar vuelve al estado de tus datos',pg.evaluate("document.querySelector('#pop .pt').textContent")=='Estado de tus datos')
     chk('[pendientes] "Otros gastos" no cuenta como pendiente',pg.evaluate("(()=>{const a=healthInfo();return !a.bad.includes('categorias')})()"))
     pg.evaluate("unrecSheet()");pg.wait_for_timeout(800)
+    chk('[pendientes] Los avisos sin reconocer se pueden tocar para ver el correo',pg.evaluate("[...document.querySelectorAll('#pop .cc-r')].every(b=>b.tagName==='BUTTON'&&typeof b.onclick==='function')"))
     chk('[pendientes] Avisos sin reconocer abre su lista',pg.evaluate("document.querySelector('#pop .pt').textContent")=='Avisos sin reconocer')
     chk('[pendientes] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
@@ -172,6 +175,10 @@ with sync_playwright() as p:
     pg.evaluate("[...document.querySelectorAll('#mt-goal .hb1k')].find(b=>/^Agregar/.test(b.textContent)).click()");pg.wait_for_timeout(200)
     chk('[metas] Crear meta y agregarle ahorro',pg.evaluate("MT.goals.length===1&&MT.goals[0].sav===100"))
     chk('[metas] Sin errores de JavaScript',not errs,errs[:2])
+    r=pg.evaluate("""async()=>{const calls=[];SYNC.signedIn=()=>true;SYNC.clientId=()=>'x';window.fillNames=null;SYNC.cloudPut=async()=>({ok:true});SYNC.cloudGet=async()=>({same:true});
+      SYNC.fetchMails=async(a,cb,b)=>{calls.push([a,b||''].join(' a '));return []};SYNC.fetchModified=async()=>[];const bt=document.getElementById('upd');delete bt.dataset.busy;await updateNow(false,true);return calls}""")
+    mes=pg.evaluate("new Date().getUTCMonth()+1")
+    chk('[correos] Revisar todo el año se hace mes por mes hasta el mes actual (no se corta antes)',len(r)>=mes and all(' a 20' in c for c in r) and r[0].startswith('2026-01-01'),r[:2]+['…']+r[-1:])
     # 15) Metas: lo que tocas se queda bajo tu dedo y se abre/cierra con animación
     try:
         pg.evaluate("localStorage.setItem('gastos.metas',JSON.stringify({cats:{},goals:[]}));0");pg.reload();pg.wait_for_timeout(1600)
