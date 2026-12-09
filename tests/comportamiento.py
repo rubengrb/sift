@@ -202,6 +202,18 @@ with sync_playwright() as p:
         chk('[metas] Nueva meta se puede cancelar y se cierran las cajas',ok1 and ok2,[ok1,ok2])
     except Exception as e:
         chk('[metas] Comportamiento al tocar (fila fija, animación, cancelar)',False,str(e).split(chr(10))[0][:120])
+    # 16) Cuentas en tarjetas (opción B) y envíos sin destino en Estado
+    pg.reload();pg.wait_for_timeout(1600);pg.click('#bn button[data-n=pro]');pg.wait_for_timeout(700)
+    chk('[cuentas] Total consolidado y tarjetas por cuenta',pg.evaluate("!!document.querySelector('#ct-box .cctot')&&document.querySelectorAll('#ct-box .ccg .ccd').length>0"))
+    t0=pg.evaluate("document.querySelector('#ct-box .ccg .ccd .bk').textContent")
+    pg.evaluate("document.querySelector('#ct-box .ccg .ccd').click()");pg.wait_for_timeout(900)
+    chk('[cuentas] Tocar una tarjeta abre la ventana con sus movimientos',pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent||''").startswith(t0) and pg.evaluate("document.querySelectorAll('#pop .mv').length")>0)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(500)
+    if pg.evaluate("(D.P||[]).some(r=>r[5])"):
+        pg.click('#updts');pg.wait_for_timeout(800)
+        pg.evaluate("[...document.querySelectorAll('#pop .hlr.tap')].find(w=>/sin destino/.test(w.textContent)).click()");pg.wait_for_timeout(900)
+        chk('[cuentas] Los envíos sin destino están en Estado y abren su lista para confirmar',pg.evaluate("document.querySelector('#pop .pt').textContent")=='Envíos sin destino' and pg.evaluate("document.querySelectorAll('#pop .mv').length")>0)
+        pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     # 12) Respaldo: no se sube si solo cambió la hora de actualización
     k1=pg.evaluate("cloudKey()");pg.evaluate("D.ts='2099-01-01 00:00';D.actualizado='2099-01-01';0");k2=pg.evaluate("cloudKey()")
     chk('[respaldo] Refrescar sin cambios no vuelve a subir el respaldo',k1==k2)
