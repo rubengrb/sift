@@ -135,7 +135,7 @@ async function login(){if(!okHost()){try{window.open(HOME,'_blank','noopener')}c
  const ver=b64(crypto.getRandomValues(new Uint8Array(32))),st=b64(crypto.getRandomValues(new Uint8Array(16)));
  const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
  LS.setItem('ms.ver',ver);LS.setItem('ms.state',st);
- location.href=AUTH+'authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'select_account'})}
+ location.replace(AUTH+'authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'select_account'}))}
 async function tokenReq(body){const r=await fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:clientId(),scope:SCOPE},body))});
  const j=await r.json();if(!r.ok){const er=new Error(j.error_description||j.error||'No se pudo iniciar sesión');er.code=j.error||'';throw er}
  try{if(j.id_token){const c=JSON.parse(decodeURIComponent(escape(atob(j.id_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));const o={nombre:(c.name||'').trim(),correo:(c.email||c.preferred_username||'').trim()};if(o.nombre||o.correo)LS.setItem('perfil.cta',JSON.stringify(o))}}catch(e){}
@@ -151,7 +151,7 @@ async function silent(){const em=(()=>{try{return (JSON.parse(LS.getItem('perfil
  let last=0;try{last=+(sessionStorage.getItem('ms.sil')||0)}catch(e){}if(Date.now()-last<180000)return false;try{sessionStorage.setItem('ms.sil',String(Date.now()))}catch(e){}
  const ver=b64(crypto.getRandomValues(new Uint8Array(32))),st=b64(crypto.getRandomValues(new Uint8Array(16))),ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
  LS.setItem('ms.ver',ver);LS.setItem('ms.state',st);LS.setItem('ms.silent','1');
- location.href=AUTH+'authorize?'+new URLSearchParams({client_id:clientId(),response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'none',login_hint:em});return true}
+ location.replace(AUTH+'authorize?'+new URLSearchParams({client_id:clientId(),response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'none',login_hint:em}));return true}
 async function token(){let t=null;try{t=JSON.parse(LS.getItem('ms.tok')||'null')}catch(e){}
  if(t&&t.a&&t.e>Date.now())return t.a;
  if(t&&t.r){try{return await tokenReq({grant_type:'refresh_token',refresh_token:t.r})}catch(e){

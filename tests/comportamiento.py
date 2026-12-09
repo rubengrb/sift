@@ -102,6 +102,48 @@ with sync_playwright() as p:
             chk('[sesión] Salir conservando datos va directo al inicio de sesión',not tour,'mostró el tour')
         chk(f'[sesión] Sin errores de JavaScript ({modo_s})',not errs,errs[:2])
         ctx.close()
+    # 6) Perfil como página integrada: encabezado de la app, barra inferior visible, regreso y salida por pestañas
+    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto(URL);pg.wait_for_timeout(1600)
+    pg.click('#prf');pg.wait_for_timeout(900)
+    vis="(s)=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'}"
+    chk('[página] Perfil muestra la vicuña y el nombre de la app',pg.evaluate(vis,'#pov.on #pop .pgh .hlg') and 'Sift' in pg.evaluate("document.querySelector('#pov.on #pop .pgh .bn2').textContent"))
+    chk('[página] Perfil sin filtro y con título Perfil',not pg.evaluate("!!document.querySelector('#pov.on #pop .pgh .vr2 .ib:not(.av)')") and pg.evaluate("document.querySelector('#pov.on #pop .pgh .vt').textContent")=='Perfil')
+    chk('[página] Barra inferior visible encima de la página y sin pestaña marcada',pg.evaluate("(()=>{const r=document.querySelector('#bn button').getBoundingClientRect();const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!(e&&e.closest('#bn'))&&!document.querySelector('#bn button.on')})()"))
+    chk('[página] Sin encabezado antiguo duplicado',not pg.evaluate(vis,'#pov.on #pop>.ph'))
+    pg.evaluate("document.querySelectorAll('#pop .fr .sch')[0].click()");pg.wait_for_timeout(900)
+    chk('[página] Ajustes: regreso a la izquierda y "Sift · Perfil"',pg.evaluate("(()=>{const h=document.querySelector('#pov.on #pop .pgh');return !!h&&h.firstElementChild.classList.contains('ib')&&/Perfil/.test(h.querySelector('.bn2').textContent)})()"))
+    pg.evaluate("document.querySelector('#pop .ajs-row').click()");pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelectorAll('#pop button.cc-r')[1].click()");pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelector('#pop .mv').click()");pg.wait_for_timeout(900)
+    chk('[página] Con detalle encima, la página de atrás no muestra el encabezado antiguo',not pg.evaluate(vis,'#pgbg #pop>.ph'))
+    pg.evaluate("closePop()");pg.wait_for_timeout(1000)
+    pg.evaluate("document.querySelector('#pov.on #pop .pgh .ib').click()");pg.wait_for_timeout(900)
+    chk('[página] Regresar vuelve a la página anterior',pg.evaluate("(document.querySelector('#pov.on #pop .pgh .vt')||{}).textContent")=='Categorías')
+    pg.click('#bn button[data-n=mes]');pg.wait_for_timeout(900)
+    chk('[página] Tocar una pestaña cierra el perfil y abre esa sección',not pg.evaluate("!!document.querySelector('#pov.on')") and pg.evaluate("[...document.querySelectorAll('#bn button.on')].map(b=>b.dataset.n).join()")=='mes' and not pg.evaluate("document.documentElement.classList.contains('pgon')"))
+    chk('[página] Sin errores de JavaScript',not errs,errs[:2])
+    ctx.close()
+    # 7) Con la sesión abierta, volver atrás nunca muestra el tour ni el inicio de sesión
+    src=open(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','sync.js')).read() if __import__('os').path.exists(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','sync.js')) else ''
+    chk('[sesión] Ir a Microsoft no deja el tour en el historial',bool(src) and 'location.href=AUTH' not in src and src.count("location.replace(AUTH+'authorize?'")==2,'sync.js usa location.href')
+    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+    pg.goto(URL);pg.wait_for_timeout(1500)
+    pg.evaluate("localStorage.setItem('sess.out','1');localStorage.removeItem('ms.tok');0")
+    pg.reload();pg.wait_for_timeout(1800)
+    vio=pg.evaluate("!!document.querySelector('#lg.on.tour,#lg.on #lgo')")
+    if vio:
+        pg.evaluate("localStorage.setItem('ms.tok',JSON.stringify({a:'x',r:'x',e:Date.now()+3600000}));localStorage.removeItem('sess.out');0")
+        try:
+            with pg.expect_navigation(timeout=4000):
+                pg.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));0")
+            pg.wait_for_timeout(1500)
+            ok=not pg.evaluate("!!document.querySelector('#lg.on.tour,#lg.on #lgo')")
+        except Exception as e: ok=False
+        chk('[sesión] Volver atrás con la sesión abierta entra directo a la app (sin tour)',ok,'se quedó en el tour')
+    else: chk('[sesión] Preparar el caso de volver atrás',False,'no apareció el inicio de sesión para probar')
+    ctx.close()
     b.close()
 print('\n'.join('✔ '+x for x in OK))
 if FALLOS:
