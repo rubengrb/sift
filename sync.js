@@ -172,6 +172,15 @@ async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!t
   url=j['@odata.nextLink'];n++;if(onProg)onProg(out.length)}
  return out}
 
+async function fetchModified(sinceISO,beforeISO){const tk=await token();if(!tk)return null;
+ let url='https://graph.microsoft.com/v1.0/me/messages?'+new URLSearchParams({'$filter':'lastModifiedDateTime ge '+sinceISO,'$orderby':'lastModifiedDateTime asc','$top':'50','$select':'id,from,receivedDateTime'}).toString().replace(/\+/g,'%20');
+ const ids=[];let n=0;
+ while(url&&n<20){const r=await fetch(url,{headers:{Authorization:'Bearer '+tk,Prefer:'IdType="ImmutableId"'}});if(r.status===401){LS.removeItem('ms.tok');return null}if(!r.ok)return [];
+  const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a)&&(!beforeISO||m.receivedDateTime<beforeISO))ids.push(m.id)});url=j['@odata.nextLink'];n++}
+ const out=[];for(const id of ids.slice(0,40)){const r=await fetch('https://graph.microsoft.com/v1.0/me/messages/'+encodeURIComponent(id)+'?$select=id,subject,from,receivedDateTime,body',{headers:{Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text", IdType="ImmutableId"'}});if(!r.ok)continue;
+  const m=await r.json(),a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;out.push({id:m.id,subject:m.subject,from:a,received:m.receivedDateTime,text:(m.body&&m.body.content)||''})}
+ return out}
+
 async function getMail(id,nro,fecha,hora){if(!signedIn())return{err:'auth'};const tk=await token();if(!tk)return{err:'auth'};
  const H={Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text", IdType="ImmutableId"'},SEL='id,subject,from,receivedDateTime,body,webLink',B='https://graph.microsoft.com/v1.0/me/messages';
  const pack=m=>({id:m.id,subject:m.subject,from:m.from&&m.from.emailAddress&&m.from.emailAddress.address,received:m.receivedDateTime,text:(m.body&&m.body.content)||'',link:m.webLink});
@@ -207,5 +216,5 @@ async function cloudPut(obj,nm){try{const tk=await token();if(!tk)return{err:'au
   if(main){try{const j=await r.json();LS.setItem('cloud.h',h);if(j&&j.cTag)LS.setItem('cloud.tag',j.cTag);else LS.removeItem('cloud.tag')}catch(e){}}return{ok:true}}
  const r=await fetch(nm?CLOUD.replace('sift.json','sift-respaldo-'+nm+'.json'):CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:str});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
 async function myProfile(){try{return JSON.parse(LS.getItem('perfil.cta')||'null')}catch(e){return null}}
-window.SYNC={getMail,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+window.SYNC={getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();

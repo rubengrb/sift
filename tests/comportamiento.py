@@ -132,6 +132,7 @@ with sync_playwright() as p:
         chk('[pendientes] Sin categoría abre la lista de esos movimientos',pg.evaluate("document.querySelector('#pop .pt').textContent")=='Sin categoría' and pg.evaluate("document.querySelectorAll('#pop .mv').length")>0)
         pg.evaluate("document.querySelector('#pop .ph .cc-hb').click()");pg.wait_for_timeout(900)
         chk('[pendientes] Regresar vuelve al estado de tus datos',pg.evaluate("document.querySelector('#pop .pt').textContent")=='Estado de tus datos')
+    chk('[pendientes] "Otros gastos" no cuenta como pendiente',pg.evaluate("(()=>{const a=healthInfo();return !a.bad.includes('categorias')})()"))
     pg.evaluate("unrecSheet()");pg.wait_for_timeout(800)
     chk('[pendientes] Avisos sin reconocer abre su lista',pg.evaluate("document.querySelector('#pop .pt').textContent")=='Avisos sin reconocer')
     chk('[pendientes] Sin errores de JavaScript',not errs,errs[:2])
@@ -171,6 +172,25 @@ with sync_playwright() as p:
     pg.evaluate("[...document.querySelectorAll('#mt-goal .hb1k')].find(b=>/^Agregar/.test(b.textContent)).click()");pg.wait_for_timeout(200)
     chk('[metas] Crear meta y agregarle ahorro',pg.evaluate("MT.goals.length===1&&MT.goals[0].sav===100"))
     chk('[metas] Sin errores de JavaScript',not errs,errs[:2])
+    # 15) Metas: lo que tocas se queda bajo tu dedo y se abre/cierra con animación
+    try:
+        pg.evaluate("localStorage.setItem('gastos.metas',JSON.stringify({cats:{},goals:[]}));0");pg.reload();pg.wait_for_timeout(1600)
+        pg.click('#bn button[data-n=met]');pg.wait_for_timeout(700)
+        k=pg.evaluate("(()=>{const rs=[...document.querySelectorAll('#mt-cat .cc-r.mtr')].filter(r=>r.querySelector('.hb1k'));const r=rs[Math.min(4,rs.length-1)];r.scrollIntoView({block:'center'});return r.dataset.k})()");pg.wait_for_timeout(300)
+        y0=pg.evaluate("(k)=>document.querySelector('[data-k=\"'+k+'\"]').getBoundingClientRect().top",k)
+        an=pg.evaluate("(k)=>{document.querySelector('[data-k=\"'+k+'\"] .hb1k').click();return document.querySelector('[data-k=\"'+k+'\"]').getAnimations({subtree:true}).filter(a=>a.playState==='running').length}",k)
+        y1=pg.evaluate("(k)=>document.querySelector('[data-k=\"'+k+'\"]').getBoundingClientRect().top",k)
+        chk('[metas] Al poner un límite, la fila se queda donde la tocaste',abs(y1-y0)<=4,f'{y0} -> {y1}')
+        chk('[metas] El control del límite se abre con animación',an>0,an)
+        pg.wait_for_timeout(700)
+        chk('[metas] El control abierto queda a la vista',pg.evaluate("(k)=>{const r=document.querySelector('[data-k=\"'+k+'\"]').getBoundingClientRect();return r.bottom<=innerHeight}",k))
+        pg.evaluate("document.querySelector('[data-k=new] .chip').click()");pg.wait_for_timeout(600)
+        ok1=pg.evaluate("!!document.querySelector('[data-k=new] .mtn')&&document.querySelector('[data-k=new] .chip').textContent==='Cancelar'")
+        pg.evaluate("document.querySelector('[data-k=new] .chip').click()");pg.wait_for_timeout(600)
+        ok2=pg.evaluate("!document.querySelector('[data-k=new] .mtn')&&document.querySelector('[data-k=new] .chip').textContent==='Nueva meta'")
+        chk('[metas] Nueva meta se puede cancelar y se cierran las cajas',ok1 and ok2,[ok1,ok2])
+    except Exception as e:
+        chk('[metas] Comportamiento al tocar (fila fija, animación, cancelar)',False,str(e).split(chr(10))[0][:120])
     # 12) Respaldo: no se sube si solo cambió la hora de actualización
     k1=pg.evaluate("cloudKey()");pg.evaluate("D.ts='2099-01-01 00:00';D.actualizado='2099-01-01';0");k2=pg.evaluate("cloudKey()")
     chk('[respaldo] Refrescar sin cambios no vuelve a subir el respaldo',k1==k2)
@@ -189,6 +209,20 @@ with sync_playwright() as p:
     chk('[respaldo] Con cambios, primera vez en el día: guarda la versión anterior y luego sube',c.count('put:copia')==1 and c.count('put')==1 and c.index('put:copia')<c.index('put'),c)
     c=pg.evaluate(SIM,{'marked':True,'copied':True,'change':True,'same':False})
     chk('[respaldo] Con cambios, ya hubo copia hoy: solo sube los cambios',c.count('put:copia')==0 and c.count('put')==1,c)
+    # 14) Lectura de correos: modificados/restaurados y relectura semanal de 30 días
+    SIMU="""async(cfg)=>{const calls=[];SYNC.signedIn=()=>true;SYNC.clientId=()=>'x';window.fillNames=null;SYNC.cloudPut=async()=>({ok:true});SYNC.cloudGet=async()=>({same:true});
+      SYNC.fetchMails=async(since)=>{calls.push(['rec',since]);return []};SYNC.fetchModified=async(since,before)=>{calls.push(['mod',since,before]);return cfg.restored?[cfg.restored]:[]};
+      if(cfg.mod)localStorage.setItem('mail.mod',cfg.mod);else localStorage.removeItem('mail.mod');if(cfg.wk)localStorage.setItem('mail.wk',String(Date.now()));else localStorage.removeItem('mail.wk');
+      const b=document.getElementById('upd');delete b.dataset.busy;await updateNow(false);return [calls,localStorage.getItem('mail.mod'),localStorage.getItem('mail.wk')]}"""
+    r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True})
+    rec=[c for c in r[0] if c[0]=='rec'];mod=[c for c in r[0] if c[0]=='mod']
+    chk('[correos] Además de los nuevos, busca los correos modificados o restaurados desde la última revisión',len(rec)==1 and len(mod)==1 and mod[0][1]=='2026-12-01T00:00:00Z',r[0])
+    chk('[correos] Guarda la hora de la revisión para la próxima vez',bool(r[1]) and r[1]!='2026-12-01T00:00:00Z',r[1])
+    r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':False})
+    since=[c for c in r[0] if c[0]=='rec'][0][1]
+    import datetime as _dt
+    d=(_dt.datetime.utcnow()-_dt.datetime.strptime(since,'%Y-%m-%dT%H:%M:%SZ')).days
+    chk('[correos] Una vez por semana relee los últimos 30 días',29<=d<=31 and bool(r[2]),f'desde {since} ({d} días)')
     ctx.close()
     b.close()
 print('\n'.join('✔ '+x for x in OK))
