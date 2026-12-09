@@ -98,8 +98,12 @@ with sync_playwright() as p:
         pg.goto(URL);pg.wait_for_timeout(1600)
         pg.evaluate("openCfg(false)");pg.wait_for_timeout(900)
         pg.evaluate("document.querySelectorAll('#pop .fr .sch')[1].click()");pg.wait_for_timeout(900)
+        if modo_s=='borrar':
+            pg.evaluate("[...document.querySelectorAll('#pop button')].find(x=>x.textContent.includes('%s')).click()"%txt);pg.wait_for_timeout(900)
+            chk('[sesión] Borrar datos pide confirmar y dice cuántos movimientos se borran',pg.evaluate("/movimiento/.test((document.querySelector('#pov.on #pop.pask .note')||{}).textContent||'')"))
         with pg.expect_navigation():
-            pg.evaluate("[...document.querySelectorAll('#pop button')].find(x=>x.textContent.includes('%s')).click()"%txt)
+            if modo_s=='borrar': pg.evaluate("document.querySelector('#pov.on #pop.pask .pc1').click()")
+            else: pg.evaluate("[...document.querySelectorAll('#pop button')].find(x=>x.textContent.includes('%s')).click()"%txt)
         pg.wait_for_timeout(2000)
         tour=pg.evaluate("(document.querySelector('#lg')||{}).className||''").find('tour')>=0
         if modo_s=='borrar':
@@ -181,7 +185,9 @@ with sync_playwright() as p:
     l0=pg.evaluate("MT.cats[Object.keys(MT.cats)[0]]");pg.evaluate("document.querySelectorAll('#mt-cat .hb1e .step button')[1].click()");pg.wait_for_timeout(200)
     chk('[metas] El límite sube con +',pg.evaluate("MT.cats[Object.keys(MT.cats)[0]]")==l0+50)
     chk('[metas] Muestra asignado y libre del presupuesto','Asignado' in pg.evaluate("document.querySelector('#mt-cat').textContent"))
-    pg.evaluate("[...document.querySelectorAll('#mt-cat .hb1k')].find(b=>b.textContent=='Quitar límite').click()");pg.wait_for_timeout(200)
+    pg.evaluate("[...document.querySelectorAll('#mt-cat .hb1k')].find(b=>b.textContent=='Quitar límite').click()");pg.wait_for_timeout(800)
+    chk('[metas] Quitar límite pide confirmar y dice el monto',pg.evaluate("/Ya no te avisaré cuando pases S\\/ [\\d,]+\\.\\d\\d/.test((document.querySelector('#pov.on #pop.pask .note')||{}).textContent||'')"))
+    pg.evaluate("document.querySelector('#pov.on #pop.pask .pc1').click()");pg.wait_for_timeout(600)
     chk('[metas] Quitar límite lo elimina',pg.evaluate("Object.keys(MT.cats).length")==0)
     pg.evaluate("document.querySelector('#mt-goal .chip').click()");pg.wait_for_timeout(200)
     pg.fill('#mt-goal .mtn input:nth-child(1)','Prueba');pg.fill('#mt-goal .mtn input:nth-child(2)','1000')
@@ -562,6 +568,36 @@ with sync_playwright() as p:
     pg.evaluate("setTimeout(()=>[...document.querySelectorAll('#pov.on #pop .scd .sch')].find(x=>/Ajustes/.test(x.textContent)).click(),5)")
     gv=pg.evaluate("""()=>new Promise(res=>{const o=new Set(),t0=performance.now();const f=()=>{document.querySelectorAll('#pov > #pop').forEach(e=>{const c=getComputedStyle(e,'::before');if(c.display!=='none'&&c.content!=='none')o.add(e.className)});if(performance.now()-t0<600)requestAnimationFrame(f);else res([...o])};requestAnimationFrame(f)})""")
     chk('[hoja] Perfil → Ajustes sin barrita que aparece y desaparece',not gv,gv)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400)
+    # 41) Categorías: al volver de una categoría, la lista queda donde estabas; al entrar de nuevo, arriba
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("openCfg(false,'ajustes')");pg.wait_for_timeout(900)
+    _op="[...document.querySelectorAll('#pov.on #pop *')].filter(x=>x.onclick&&/^Categorías/.test(x.textContent.trim()))[0].click()"
+    pg.evaluate(_op);pg.wait_for_timeout(1000);pg.evaluate("document.querySelector('#pov.on #pop').scrollTop=600");pg.wait_for_timeout(300)
+    y0=pg.evaluate("document.querySelector('#pov.on #pop').scrollTop")
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(r=>/Transporte/.test(r.textContent)).click()");pg.wait_for_timeout(1000)
+    pg.evaluate("document.querySelector('#pov.on #pop .ph .cc-hb').click()");pg.wait_for_timeout(1000)
+    y1=pg.evaluate("document.querySelector('#pov.on #pop').scrollTop")
+    pg.evaluate("document.querySelector('#pov.on #pop .ph .cc-hb').click()");pg.wait_for_timeout(1000);pg.evaluate(_op);pg.wait_for_timeout(1000)
+    y2=pg.evaluate("document.querySelector('#pov.on #pop').scrollTop")
+    chk('[categorías] Volver deja la lista donde estabas',y0>100 and abs(y1-y0)<4,[y0,y1])
+    chk('[categorías] Entrar de nuevo empieza arriba',y2==0,y2)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400)
+    # 42) Confirmaciones: salir sin guardar, eliminar categoría, quitar regla
+    _OPC="[...document.querySelectorAll('#pov.on #pop *')].filter(x=>x.onclick&&/^Categorías/.test(x.textContent.trim()))[0].click()"
+    _T="(document.querySelector('#pov.on #pop .pt')||{}).textContent"
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("openCfg(false,'ajustes')");pg.wait_for_timeout(900);pg.evaluate(_OPC);pg.wait_for_timeout(1000)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(x=>/Nueva categoría/.test(x.textContent)).click()");pg.wait_for_timeout(900)
+    pg.fill('#pov.on #pop input.cc-i >> nth=0','Prueba confirm');pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('#pov.on #pop .ph .cc-hb').click()");pg.wait_for_timeout(900)
+    t1=pg.evaluate(_T);pg.evaluate("document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(900);t2=pg.evaluate(_T)
+    chk('[confirmar] Salir con cambios pregunta y "Seguir editando" conserva lo escrito',t1=='Cambios sin guardar' and t2=='Nueva categoría' and pg.evaluate("document.querySelector('#pov.on #pop input.cc-i').value")=='Prueba confirm',[t1,t2])
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-b')][0].click()");pg.wait_for_timeout(1000)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(r=>/Prueba confirm/.test(r.textContent)&&r.tagName==='BUTTON').click()");pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelector('#pov.on #pop .cc-del').click()");pg.wait_for_timeout(900)
+    t3=pg.evaluate(_T);pg.evaluate("document.querySelector('#pov.on #pop .pc2').click()");pg.wait_for_timeout(900);t4=pg.evaluate(_T)
+    chk('[confirmar] Eliminar categoría pregunta y Cancelar no borra',t3=='Eliminar «Prueba confirm»' and t4=='Editar categoría',[t3,t4])
+    pg.evaluate("document.querySelector('#pov.on #pop .cc-del').click()");pg.wait_for_timeout(900);pg.evaluate("document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(1200)
+    chk('[confirmar] "Sí, eliminar" borra y vuelve a Categorías',pg.evaluate(_T)=='Categorías' and not pg.evaluate("/Prueba confirm/.test(document.querySelector('#pov.on #pop').innerText)"))
     pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
