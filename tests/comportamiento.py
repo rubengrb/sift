@@ -177,6 +177,18 @@ with sync_playwright() as p:
     pg.evaluate("D.G[0][4]+=1;0");chk('[respaldo] Un cambio real sí se sube',pg.evaluate("cloudKey()")!=k1)
     pg.evaluate("D.G[0][4]-=1;0")
     chk('[respaldo] Si la nube ya tiene lo mismo (al volver a entrar), no se sube',pg.evaluate("(()=>{const b=cloudBlob();const c=JSON.parse(JSON.stringify(b));const r={};Object.keys(c).reverse().forEach(k=>r[k]=c[k]);r.ts='x';return keyOf(r)===cloudKey()})()"))
+    # 13) Copia diaria solo cuando se van a subir cambios
+    SIM="""async(cfg)=>{const calls=[];const cloud=JSON.parse(JSON.stringify(cloudBlob()));
+      SYNC.signedIn=()=>true;SYNC.cloudGet=async(o)=>{calls.push('get'+(o&&o.force?'F':''));return cfg.same?{same:true}:{data:JSON.parse(JSON.stringify(cloud))}};
+      SYNC.cloudPut=async(obj,nm)=>{calls.push('put'+(nm?':copia':''));return{ok:true}};window.__cloudOff=false;window.__np=0;
+      localStorage.setItem('cloud.k',cfg.marked?cloudKey():'x');if(cfg.copied)localStorage.setItem('bk.day',limaDay(new Date().toISOString()));else localStorage.removeItem('bk.day');
+      if(cfg.change)D.G[0][4]+=1;cloudPush(true);await new Promise(r=>setTimeout(r,600));if(cfg.change)D.G[0][4]-=1;return calls}"""
+    c=pg.evaluate(SIM,{'marked':True,'copied':False,'change':False,'same':True})
+    chk('[respaldo] Solo consultando: no copia ni sube nada',not any(x.startswith('put') for x in c) and 'getF' not in c,c)
+    c=pg.evaluate(SIM,{'marked':True,'copied':False,'change':True,'same':False})
+    chk('[respaldo] Con cambios, primera vez en el día: guarda la versión anterior y luego sube',c.count('put:copia')==1 and c.count('put')==1 and c.index('put:copia')<c.index('put'),c)
+    c=pg.evaluate(SIM,{'marked':True,'copied':True,'change':True,'same':False})
+    chk('[respaldo] Con cambios, ya hubo copia hoy: solo sube los cambios',c.count('put:copia')==0 and c.count('put')==1,c)
     ctx.close()
     b.close()
 print('\n'.join('✔ '+x for x in OK))
