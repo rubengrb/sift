@@ -138,7 +138,7 @@ async function login(){if(!okHost()){try{window.open(HOME,'_blank','noopener')}c
  const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
  LS.setItem('ms.ver',ver);LS.setItem('ms.state',st);
  location.replace(AUTH+'authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:redirect(),response_mode:'query',scope:SCOPE,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'select_account'}))}
-async function tokenReq(body){const r=await fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:clientId(),scope:SCOPE},body))});
+async function tokenReq(body){const r=await gf(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:clientId(),scope:SCOPE},body))});
  const j=await r.json();if(!r.ok){const er=new Error(j.error_description||j.error||'No se pudo iniciar sesión');er.code=j.error||'';throw er}
  try{if(j.id_token){const c=JSON.parse(decodeURIComponent(escape(atob(j.id_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));const o={nombre:(c.name||'').trim(),correo:(c.email||c.preferred_username||'').trim()};if(o.nombre||o.correo)LS.setItem('perfil.cta',JSON.stringify(o))}}catch(e){}
  try{if(j.scope)LS.setItem('ms.scope',j.scope)}catch(e){}
@@ -164,24 +164,41 @@ async function token(){let t=null;try{t=JSON.parse(LS.getItem('ms.tok')||'null')
 function logout(){['ms.tok','ms.ver','ms.state','cloud.tag','cloud.h','cloud.k'].forEach(k=>LS.removeItem(k))}
 const signedIn=()=>{try{const t=JSON.parse(LS.getItem('ms.tok')||'null');return !!(t&&(t.r||t.e>Date.now()))}catch(e){return false}};
 
-async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!tk)return null;
- let url='https://graph.microsoft.com/v1.0/me/messages?'+new URLSearchParams({'$filter':'receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'$orderby':'receivedDateTime asc','$top':'50','$select':'id,subject,from,receivedDateTime,body'}).toString().replace(/\+/g,'%20');
- const out=[];let n=0;
- while(url&&n<150){const r=await fetch(url,{headers:{Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text", IdType="ImmutableId"'}});
+/* Cada pedido a Outlook tiene tiempo límite: si la red se cuelga, se avisa en vez de quedarse cargando */
+const TOUT=30000;
+async function gf(url,opt){const c=new AbortController(),t=setTimeout(()=>c.abort(),window.__tout||TOUT);try{return await fetch(url,Object.assign({},opt||{},{signal:c.signal}))}catch(e){if(e&&e.name==='AbortError'){const er=new Error('Outlook no respondió a tiempo');er.code='timeout';throw er}throw e}finally{clearTimeout(t)}}
+const BODY_PREF='outlook.body-content-type="text", IdType="ImmutableId"',GRAPH='https://graph.microsoft.com/v1.0';
+const packMail=m=>({id:m.id,subject:m.subject,from:m.from&&m.from.emailAddress&&m.from.emailAddress.address,received:m.receivedDateTime,text:(m.body&&m.body.content)||''});
+/* Paso 1: lista liviana (solo remitente y fecha) para saber cuáles son del banco */
+async function listBank(filter,orderby,tk,onPage,beforeISO){let url=GRAPH+'/me/messages?'+new URLSearchParams({'$filter':filter,'$orderby':orderby,'$top':'500','$select':'id,from,receivedDateTime'}).toString().replace(/\+/g,'%20');
+ const ids=[];let n=0;
+ while(url&&n<60){const r=await gf(url,{headers:{Authorization:'Bearer '+tk,Prefer:'IdType="ImmutableId"'}});
   if(r.status===401){LS.removeItem('ms.tok');return null}
   if(!r.ok){let e='';try{e=(await r.json()).error.message}catch(x){}throw new Error('Outlook respondió '+r.status+(e?': '+e:''))}
-  const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a))out.push({id:m.id,subject:m.subject,from:a,received:m.receivedDateTime,text:(m.body&&m.body.content)||''})});
-  url=j['@odata.nextLink'];n++;if(onProg)onProg(out.length)}
- return out}
+  const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a)&&(!beforeISO||m.receivedDateTime<beforeISO))ids.push(m.id)});
+  url=j['@odata.nextLink'];n++;if(onPage)onPage(ids.length)}
+ return ids}
+/* Paso 2: el texto completo solo de los correos del banco, de 20 en 20 en un mismo pedido */
+async function bodies(ids,tk,onProg){const out=[];let pend=ids.slice(),round=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));
+ /* de 20 en 20 en un mismo pedido; los que Outlook pide esperar (exceso de pedidos) se vuelven a pedir en lote tras una pausa */
+ while(pend.length&&round<4){const again=[];let wait=0;
+  for(let i=0;i<pend.length;i+=20){const part=pend.slice(i,i+20);
+   const r=await gf(GRAPH+'/$batch',{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({requests:part.map((id,k)=>({id:String(k),method:'GET',url:'/me/messages/'+encodeURIComponent(id)+'?$select=id,subject,from,receivedDateTime,body',headers:{Prefer:BODY_PREF}}))})});
+   if(r.status===401){LS.removeItem('ms.tok');return null}
+   if(!r.ok){part.forEach(id=>again.push(id));wait=Math.max(wait,(+r.headers.get('Retry-After')||1)*1000)}
+   else{const j=await r.json(),got=new Map();(j.responses||[]).forEach(x=>got.set(+x.id,x));part.forEach((id,k)=>{const x=got.get(k);if(x&&x.status===200&&x.body)out.push(packMail(x.body));else if(x&&x.status===404)return;else{again.push(id);const ra=x&&x.headers&&(x.headers['Retry-After']||x.headers['retry-after']);wait=Math.max(wait,(+ra||1)*1000)}})}
+   if(onProg)onProg(out.length,ids.length)}
+  pend=again;round++;if(pend.length)await sl(Math.min(wait,8000))}
+ out.sort((a,b)=>a.received<b.received?-1:a.received>b.received?1:0);return out}
+
+async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!tk)return null;
+ const ids=await listBank('receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'receivedDateTime asc',tk,n=>onProg&&onProg(0,0,n));if(ids===null)return null;
+ if(onProg)onProg(0,0,ids.length);
+ return bodies(ids,tk,(d,t)=>onProg&&onProg(d,d,t))}
 
 async function fetchModified(sinceISO,beforeISO){const tk=await token();if(!tk)return null;
- let url='https://graph.microsoft.com/v1.0/me/messages?'+new URLSearchParams({'$filter':'lastModifiedDateTime ge '+sinceISO,'$orderby':'lastModifiedDateTime asc','$top':'50','$select':'id,from,receivedDateTime'}).toString().replace(/\+/g,'%20');
- const ids=[];let n=0;
- while(url&&n<20){const r=await fetch(url,{headers:{Authorization:'Bearer '+tk,Prefer:'IdType="ImmutableId"'}});if(r.status===401){LS.removeItem('ms.tok');return null}if(!r.ok)return [];
-  const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a)&&(!beforeISO||m.receivedDateTime<beforeISO))ids.push(m.id)});url=j['@odata.nextLink'];n++}
- const out=[];for(const id of ids.slice(0,40)){const r=await fetch('https://graph.microsoft.com/v1.0/me/messages/'+encodeURIComponent(id)+'?$select=id,subject,from,receivedDateTime,body',{headers:{Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text", IdType="ImmutableId"'}});if(!r.ok)continue;
-  const m=await r.json(),a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;out.push({id:m.id,subject:m.subject,from:a,received:m.receivedDateTime,text:(m.body&&m.body.content)||''})}
- return out}
+ const ids=await listBank('lastModifiedDateTime ge '+sinceISO,'lastModifiedDateTime asc',tk,null,beforeISO);if(ids===null)return null;
+ return bodies(ids.slice(0,40),tk)}
 
 async function getMail(id,nro,fecha,hora){if(!signedIn())return{err:'auth'};const tk=await token();if(!tk)return{err:'auth'};
  const H={Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text", IdType="ImmutableId"'},SEL='id,subject,from,receivedDateTime,body,webLink',B='https://graph.microsoft.com/v1.0/me/messages';

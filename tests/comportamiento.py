@@ -39,8 +39,18 @@ with sync_playwright() as p:
         if n0:
             pg.evaluate("document.querySelector('#pop .mv').click()");pg.wait_for_timeout(900)
             antes=pg.evaluate("(window.__ps||[]).length")
+            chk(f'[{modo}] La ventana de atrás queda oscurecida completa, encabezado incluido, con el fondo de siempre',pg.evaluate("(()=>{const o=document.querySelector('#pov #pop.shold'),d=document.querySelector('#pov>.shdim');if(!o||!d)return false;const a=o.getBoundingClientRect(),b=d.getBoundingClientRect(),hd=o.querySelector('.ph').getBoundingClientRect();const cov=Math.abs(a.top-b.top)<1&&Math.abs(a.left-b.left)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1;d.style.pointerEvents='auto';const top=document.elementFromPoint(hd.left+hd.width/2,hd.top+hd.height/2);d.style.pointerEvents='';return cov&&top===d&&getComputedStyle(d).backgroundColor==='rgba(17, 14, 40, 0.5)'})()"))
+            chk(f'[{modo}] Ventanas apiladas: la de atrás conserva su tamaño',pg.evaluate("(()=>{const o=document.querySelector('#pov #pop.shold');return !!o&&Math.abs(o.getBoundingClientRect().width-innerWidth)<2})()"))
             chk(f'[{modo}] Con el detalle abierto, la lista de atrás sigue visible',pg.evaluate("(()=>{const o=document.querySelector('#pov #pop.shold');if(!o)return false;const r=o.getBoundingClientRect(),c=getComputedStyle(o);return r.height>100&&c.display!=='none'&&+c.opacity>0.9})()"))
             chk(f'[{modo}] El detalle se abre encima de la lista (apilado)',antes>0,'no se apiló')
+            FADE="""()=>new Promise(res=>{const out=[],t0=performance.now();const f=()=>{const d=document.querySelector('#pov>.shdim'),o=document.getElementById('pov');out.push([d?parseFloat(getComputedStyle(d).backgroundColor.split(',')[3]):-1,parseFloat(getComputedStyle(o).backgroundColor.split(',')[3])]);if(performance.now()-t0<450)requestAnimationFrame(f);else res(out)};requestAnimationFrame(f)})"""
+            pg.evaluate("setTimeout(()=>closePop(),5)");fz=pg.evaluate(FADE);pg.wait_for_timeout(700)
+            mid=[a for a,o in fz if 0.05<a<0.45]
+            chk(f'[{modo}] Al cerrar el detalle, la capa oscura se desvanece suave (como las otras ventanas)',len(mid)>=2,fz[:8])
+            chk(f'[{modo}] Al cerrar el detalle, el fondo de afuera no parpadea',all(abs(o-0.5)<0.01 for a,o in fz),[o for a,o in fz][:10])
+            pg.evaluate("setTimeout(()=>document.querySelector('#pop .mv').click(),5)");fz=pg.evaluate(FADE);pg.wait_for_timeout(500)
+            mid=[a for a,o in fz if 0.05<a<0.45]
+            chk(f'[{modo}] Al abrir el detalle, la capa oscura aparece suave',len(mid)>=2 and fz[-1][0]>0.49,fz[:8])
             pg.evaluate("closePop()");pg.wait_for_timeout(1100)
             chk(f'[{modo}] Cerrar detalle vuelve a la lista (no cierra todo)',popOpen(pg) and pg.evaluate("document.querySelectorAll('#pop .mv').length")>0,'se cerró todo o no volvió a la lista')
             pg.evaluate("document.querySelectorAll('#pop .mv')[2].click()");pg.wait_for_timeout(900)
@@ -48,7 +58,8 @@ with sync_playwright() as p:
             rep=pg.evaluate("""()=>new Promise(res=>{const seen=new Set(),t0=performance.now();const f=()=>{const c=document.querySelector('#pov.on #pop');if(c&&c.querySelector('.mv'))c.getAnimations({subtree:true}).filter(a=>a.playState==='running'&&a.animationName&&!(a.effect.target.closest&&a.effect.target.closest('.vic-live'))).forEach(a=>seen.add((a.animationName||a.transitionProperty)+'@'+String(a.effect.target.className).slice(0,16)));if(performance.now()-t0<800)requestAnimationFrame(f);else res([...seen])};requestAnimationFrame(f)})""")
             chk(f'[{modo}] Al cerrar el detalle, la ventana de atrás no repite animaciones (sin parpadeo)',not rep,rep)
             pg.wait_for_timeout(300)
-            chk(f'[{modo}] Al volver, la lista queda normal (sin estilos temporales)',pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop');return document.querySelectorAll('#pov #pop').length===1&&!p.classList.contains('shold')&&!p.style.position})()"))
+            chk(f'[{modo}] Al volver, la ventana recupera su tamaño completo',pg.evaluate("Math.abs(document.querySelector('#pov.on #pop').getBoundingClientRect().width-innerWidth)<2"))
+            chk(f'[{modo}] Al volver, la lista queda normal (sin estilos temporales ni capa)',pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop');return document.querySelectorAll('#pov #pop').length===1&&!p.classList.contains('shold')&&!p.style.position&&!document.querySelector('#pov>.shdim')})()"))
             chk(f'[{modo}] Cierre apilado termina limpio',pg.evaluate("(()=>{const c=document.querySelector('#pop');return !!c&&!c._closing&&!c._anim})()"))
         else: chk(f'[{modo}] Lista de movimientos de la categoría',False,'la lista no tiene movimientos')
         pg.evaluate("closeAll()");pg.wait_for_timeout(700)
@@ -246,6 +257,113 @@ with sync_playwright() as p:
     import datetime as _dt
     d=(_dt.datetime.utcnow()-_dt.datetime.strptime(since,'%Y-%m-%dT%H:%M:%SZ')).days
     chk('[correos] Una vez por semana relee los últimos 30 días',29<=d<=31 and bool(r[2]),f'desde {since} ({d} días)')
+    # 16) Búsqueda de correos rápida: lista liviana y texto solo de los del banco, con tiempo límite y reanudación
+    pg.reload();pg.wait_for_timeout(1500)
+    r=pg.evaluate("""async()=>{localStorage.setItem('ms.tok',JSON.stringify({a:'t',r:'r',e:Date.now()+3600e3}));const log=[];const of=window.fetch;
+      const L=[['A','servicioalcliente@netinterbank.com.pe'],['B','news@tienda.com'],['C','promos@otra.com'],['D','servicioalcliente@netinterbank.com.pe'],['E','x@y.com']];
+      window.fetch=async(u,o)=>{u=String(u);if(u.includes('/$batch')){const q=JSON.parse(o.body).requests;log.push(['batch',q.length]);return new Response(JSON.stringify({responses:q.map(x=>({id:x.id,status:200,body:{id:decodeURIComponent(x.url.split('/')[3].split('?')[0]),subject:'s',from:{emailAddress:{address:'servicioalcliente@netinterbank.com.pe'}},receivedDateTime:'2026-12-01T10:00:00Z',body:{content:'texto'}}}))}),{status:200})}
+        if(u.includes('/me/messages?')){log.push(['list',decodeURIComponent(u).match(/select=([^&]*)/)[1]]);return new Response(JSON.stringify({value:L.map(([id,a])=>({id,from:{emailAddress:{address:a}},receivedDateTime:'2026-12-01T10:00:00Z'}))}),{status:200})}return of(u,o)};
+      try{const m=await SYNC.fetchMails('2026-12-01T00:00:00Z');return [log,m.map(x=>x.id)]}finally{window.fetch=of}}""")
+    lst=[x for x in r[0] if x[0]=='list'];bt=[x for x in r[0] if x[0]=='batch']
+    chk('[correos] Primero pide una lista liviana (sin el texto de los correos)',len(lst)==1 and 'body' not in lst[0][1],r[0])
+    chk('[correos] Solo descarga el texto de los correos del banco, en un mismo pedido',len(bt)==1 and bt[0][1]==2 and r[1]==['A','D'],r)
+    r=pg.evaluate("""async()=>{localStorage.setItem('ms.tok',JSON.stringify({a:'t',r:'r',e:Date.now()+3600e3}));const of=window.fetch;let nb=0;const sz=[];document.getElementById('upd').dataset.busy=1;
+      window.fetch=async(u,o)=>{u=String(u);if(u.includes('/$batch')){nb++;const q=JSON.parse(o.body).requests;sz.push(q.length);return new Response(JSON.stringify({responses:q.map((x,i)=>nb===1&&i%2?{id:x.id,status:429,headers:{'Retry-After':'0'}}:{id:x.id,status:200,body:{id:decodeURIComponent(x.url.split('/')[3].split('?')[0]),subject:'s',from:{emailAddress:{address:'servicioalcliente@netinterbank.com.pe'}},receivedDateTime:'2026-12-01T10:00:00Z',body:{content:'t'}}})}),{status:200})}
+        if(u.includes('/me/messages?'))return new Response(JSON.stringify({value:['A','B','C','D'].map(id=>({id,from:{emailAddress:{address:'servicioalcliente@netinterbank.com.pe'}},receivedDateTime:'2026-12-01T10:00:00Z'}))}),{status:200});return of(u,o)};
+      try{const m=await SYNC.fetchMails('2026-12-01T00:00:00Z');return [sz,m.map(x=>x.id).sort().join('')]}finally{window.fetch=of;delete document.getElementById('upd').dataset.busy}}""")
+    chk('[correos] Si Outlook pide esperar, reintenta en lote y no pierde correos',r==[[4,2],'ABCD'],r)
+    r=pg.evaluate("""async()=>{const of=window.fetch;window.__tout=300;window.fetch=(u,o)=>new Promise((res,rej)=>{if(o&&o.signal)o.signal.addEventListener('abort',()=>rej(Object.assign(new Error('a'),{name:'AbortError'})))});
+      const t0=performance.now();try{await SYNC.fetchMails('2026-12-01T00:00:00Z');return ['sin error',0]}catch(e){return [e.code,performance.now()-t0]}finally{window.fetch=of;window.__tout=0}}""")
+    chk('[correos] Si Outlook no responde, se detiene con aviso en vez de quedarse cargando',r[0]=='timeout' and r[1]<2000,r)
+    r=pg.evaluate("""async()=>{const calls=[];SYNC.signedIn=()=>true;SYNC.clientId=()=>'x';window.fillNames=null;SYNC.cloudPut=async()=>({ok:true});SYNC.cloudGet=async()=>({same:true});localStorage.removeItem('rec.mo');
+      let k=0;SYNC.fetchMails=async(a,cb,b)=>{calls.push(a);if(++k===3)throw new Error('corte');return []};SYNC.fetchModified=async()=>[];const bt=document.getElementById('upd');delete bt.dataset.busy;await updateNow(false,true);const mid=localStorage.getItem('rec.mo');
+      const c2=[];SYNC.fetchMails=async(a)=>{c2.push(a);return []};delete bt.dataset.busy;await updateNow(false,true);return [calls,mid,c2,localStorage.getItem('rec.mo')]}""")
+    chk('[correos] Si la relectura del año se corta, la próxima vez sigue donde quedó',r[1]=='2' and r[2] and r[2][0].startswith('2026-03-01') and r[3] is None,[r[1],r[2][:1],r[3]])
+    r=pg.evaluate("""async()=>{const st=[];const ps=PILL.step;PILL.step=(t,p)=>{st.push([t,p]);return ps.call(PILL,t,p)};SYNC.signedIn=()=>true;SYNC.clientId=()=>'x';window.fillNames=null;SYNC.cloudPut=async()=>({ok:true});SYNC.cloudGet=async()=>({same:true});
+      SYNC.fetchMails=async(a,cb)=>{cb(0,0,0);cb(0,0,40);for(let d=10;d<=40;d+=10)cb(d,d,40);return []};SYNC.fetchModified=async()=>[];const bt=document.getElementById('upd');delete bt.dataset.busy;await updateNow(true);PILL.step=ps;return st}""")
+    pc=[p for t,p in r if 'Leyendo' in t]
+    chk('[correos] La barra muestra el avance real mientras lee los correos',len(pc)>=4 and pc==sorted(pc) and pc[-1]>pc[0] and any('40 de 40' in t for t,p in r),r)
+    # 17) Movimientos entre mis cuentas: Limpiar en la misma fila
+    pg.evaluate("document.querySelector('#tabs button[data-t=mov]').click()");pg.wait_for_timeout(600)
+    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')][1].click()");pg.wait_for_timeout(400)
+    chk('[filtros] La fila "Ver:" queda solo con los enlaces (sin Limpiar)',pg.evaluate("!document.getElementById('mvclr')&&document.querySelector('#mvbar .lb').textContent==='Ver:'&&document.querySelectorAll('#mvbar button').length===2"))
+    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')][1].click()");pg.wait_for_timeout(300);pg.evaluate("document.getElementById('fclr').click()");pg.wait_for_timeout(400)
+    chk('[filtros] "Limpiar" del panel de filtros también quita "Entre mis cuentas"',pg.evaluate("window.__mvP===0&&document.querySelector('#mvs button.on').dataset.v==='g'"))
+    ys=[]
+    for t in ('met','mov','res','met'):
+        pg.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)");pg.wait_for_timeout(120)
+        pg.evaluate(f"document.querySelector('#bn button[data-n={t}]').click()");pg.wait_for_timeout(200);ys.append(pg.evaluate("scrollY"))
+    chk('[pestañas] Al cambiar de pestaña, se muestra desde arriba',all(y==0 for y in ys),ys)
+    # 18) Transiciones: pantalla A → B dentro de la ventana, Volver, pestañas y esqueleto solo si tarda
+    pg.evaluate("closeAll()");pg.wait_for_timeout(600)
+    SW="""()=>new Promise(res=>{const out=[],t0=performance.now();const f=()=>{const n=document.querySelector('#pov #pop:not(.swold)'),h=n&&n.querySelector('.ph');out.push([n?Math.round(new DOMMatrix(getComputedStyle(n).transform).m41):0,h?Math.round(new DOMMatrix(getComputedStyle(h).transform).m41):0,!!document.querySelector('#pov .swold')]);if(performance.now()-t0<550)requestAnimationFrame(f);else res(out)};requestAnimationFrame(f)})"""
+    AN="""()=>new Promise(res=>{const out=new Set(),t0=performance.now();const f=()=>{document.getAnimations().forEach(a=>{const t=a.effect&&a.effect.target;if(!t||!t.closest||!t.closest('#pov'))return;if(a.animationName==='popup'||a.animationName==='popkid'||a.animationName==='popdn')return;try{a.effect.getKeyframes().forEach(k=>{if(/translateX|scale\(/.test(k.transform||''))out.add(String(t.className).slice(0,20)+':'+k.transform)})}catch(e){}});if(performance.now()-t0<500)requestAnimationFrame(f);else res([...out])};requestAnimationFrame(f)})"""
+    pg.evaluate("window.__pg=false;openCfg(false,'perfil')");pg.wait_for_timeout(900)
+    pg.evaluate("setTimeout(()=>[...document.querySelectorAll('#pop button, #pop .sch')].find(b=>/Ajustes/.test(b.textContent)).click(),5)");r=pg.evaluate(AN);pg.wait_for_timeout(300)
+    chk('[ventanas] Perfil → Ajustes usa el comportamiento definido (sin deslizar de lado)',not r,r[:3])
+    pg.evaluate("setTimeout(()=>document.querySelector('#pop .ph .cc-hb').click(),5)");r=pg.evaluate(AN);pg.wait_for_timeout(300)
+    chk('[ventanas] Ajustes → Perfil (Volver) usa el comportamiento definido (sin deslizar de lado)',not r,r[:3])
+    pg.evaluate("closeAll()");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#bn button[data-n=pro]').click()");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#ct-box button.ccd').click()");pg.wait_for_timeout(900)
+    w0=pg.evaluate("document.querySelector('#pop').getBoundingClientRect().width")
+    pg.evaluate("setTimeout(()=>document.querySelector('#pop .mv').click(),5)");r=pg.evaluate(AN);pg.wait_for_timeout(300)
+    w1=pg.evaluate("(document.querySelector('#pov #pop.shold')||{getBoundingClientRect:()=>({width:-1})}).getBoundingClientRect().width")
+    chk('[ventanas] Cuentas: al abrir un movimiento, la ventana de atrás no se encoge',abs(w0-w1)<1 and not r,[w0,w1,r[:3]])
+    pg.evaluate("closeAll()");pg.wait_for_timeout(600)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(700)
+    BK="""()=>new Promise(res=>{const out=[],t0=performance.now();const f=()=>{const o=document.getElementById('pov');out.push(o?parseFloat((getComputedStyle(o).backgroundColor.split(',')[3]||'1')):-1);if(performance.now()-t0<450)requestAnimationFrame(f);else res(out)};requestAnimationFrame(f)})"""
+    pg.evaluate("setTimeout(()=>document.getElementById('prf').click(),5)");fz=pg.evaluate(BK);pg.wait_for_timeout(300)
+    chk('[ventanas] Al abrir una ventana, el fondo oscuro aparece suave',fz[0]<0.1 and any(0.1<a<0.45 for a in fz) and fz[-1]>0.49,fz[:8])
+    pg.evaluate("setTimeout(()=>closePop(),5)");fz=pg.evaluate(BK)
+    chk('[ventanas] Al cerrar una ventana, el fondo oscuro se desvanece suave',any(0.05<a<0.45 for a in fz) and fz[-1]<0.05,fz[:8])
+    pg.evaluate("closeAll()");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#bn button[data-n=res]').click()");pg.wait_for_timeout(500)
+    pg.evaluate("setTimeout(()=>document.querySelector('#bn button[data-n=met]').click(),5)")
+    fz=pg.evaluate("""()=>new Promise(res=>{const out=[],t0=performance.now();const f=()=>{const e=[...document.querySelector('#p-met').children].find(c=>c.offsetParent);out.push(Math.round(new DOMMatrix(getComputedStyle(e).transform).m41));if(performance.now()-t0<500)requestAnimationFrame(f);else res(out)};requestAnimationFrame(f)})""")
+    chk('[transición] Pestañas: el contenido entra desde el lado hacia donde vas',max(fz)>10 and fz[-1]==0,fz[:8])
+    r=pg.evaluate("""async()=>{const og=SYNC.getMail;const run=async ms=>{SYNC.getMail=()=>new Promise(r=>setTimeout(()=>r({err:'none'}),ms));const row=D.G.find(x=>x[11])||D.G[0];const pr=mailSheet(row,'g');let saw=false;const t0=performance.now();while(performance.now()-t0<ms+100){if(document.querySelector('#msc .sb2'))saw=true;await new Promise(r=>setTimeout(r,20))}await pr;const left=!!document.querySelector('#msc .sb2');closeMail();await new Promise(r=>setTimeout(r,300));return [saw,left]};try{return [await run(60),await run(700)]}finally{SYNC.getMail=og}}""")
+    chk('[transición] Si el correo llega rápido, no se muestra esqueleto',r[0]==[False,False],r)
+    chk('[transición] Si el correo tarda, se muestra el esqueleto y luego se quita',r[1]==[True,False],r)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(500)
+    r=pg.evaluate("""async()=>{const n=localStorage.getItem('perfil.nombre'),c=localStorage.getItem('perfil.cta');localStorage.removeItem('perfil.nombre');localStorage.removeItem('perfil.cta');openCfg(false);await new Promise(r=>setTimeout(r,800));const a=document.querySelector('#pop .avl'),res=[!!(a&&a.querySelector('svg')),a&&getComputedStyle(a).backgroundColor===getComputedStyle(document.getElementById('prf')).backgroundColor];if(n)localStorage.setItem('perfil.nombre',n);if(c)localStorage.setItem('perfil.cta',c);closeAll();return res}""")
+    chk('[perfil] Sin nombre, el avatar del Perfil muestra el ícono de usuario con el color de la paleta',r==[True,True],r)
+    # 19) Entrada del contenido en ventanas (filas que suben escalonadas) y filtros de Hoy
+    pg.evaluate("closeAll()");pg.wait_for_timeout(600)
+    KS="""()=>new Promise(res=>{const out=[],t0=performance.now();const op=e=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return v};const f=()=>{const n=document.querySelector('#pov.on #pop:not(.kold):not(.shold)'),o=document.querySelector('#pov .kold');if(n){const ks=kidsList(n).slice(0,3).map(k=>[op(k),new DOMMatrix(getComputedStyle(k).transform).m42,new DOMMatrix(getComputedStyle(k).transform).m41]);out.push([ks,o?Math.max(...[...o.children].map(op)):0])}if(performance.now()-t0<600)requestAnimationFrame(f);else res(out)};requestAnimationFrame(f)})"""
+    pg.evaluate("setTimeout(()=>document.getElementById('prf').click(),5)");fz=pg.evaluate(KS);pg.wait_for_timeout(300)
+    stag=any(len(k)>=2 and k[0][0]>0.5 and k[1][0]<0.5 for k,o in fz)
+    chk('[ventanas] Al abrir, las filas suben escalonadas (sin moverse de lado)',stag and any(any(x[1]>2 for x in k) for k,o in fz) and all(abs(x[2])<1 for k,o in fz for x in k) and all(x[0]>0.99 for x in fz[-1][0]),fz[:3])
+    pg.evaluate("setTimeout(()=>[...document.querySelectorAll('#pop button, #pop .sch')].find(b=>/Ajustes/.test(b.textContent)).click(),5)");fz=pg.evaluate(KS);pg.wait_for_timeout(300)
+    chk('[ventanas] Al cambiar de pantalla, el contenido anterior se va antes de que suban las filas nuevas',fz and not [x for x in fz if x[1]>0.05 and any(k[0]>0.05 for k in x[0])] and all(k[0]>0.99 for k in fz[-1][0]),[x for x in fz if x[1]>0.05 and any(k[0]>0.05 for k in x[0])][:2] or fz[:2])
+    chk('[ventanas] Al terminar el cambio de pantalla no quedan restos',pg.evaluate("document.querySelectorAll('#pov #pop').length===1&&!document.querySelector('.kold')"))
+    pg.evaluate("closeAll()");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#bn button[data-n=mov]').click()");pg.wait_for_timeout(400)
+    m0=pg.evaluate("months().slice(-3)[0]")
+    pg.evaluate(f"st.mes='{m0}';$('#fm').set('{m0}');refresh()");pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#bn button[data-n=res]').click()");pg.wait_for_timeout(600)
+    r=pg.evaluate("({chips:[...document.querySelectorAll('#fchips .ch')].map(c=>c.textContent),txt:document.getElementById('p-res').textContent,mes:st.mes})")
+    chk('[hoy] Hoy muestra el día de hoy aunque haya un mes elegido en otra pantalla',r['mes']==m0 and 'Te quedan para hoy' in r['txt'] and not r['chips'],[r['mes'],r['chips'],r['txt'][:60]])
+    pg.evaluate("document.getElementById('ftog').click()");pg.wait_for_timeout(500)
+    chk('[hoy] En Hoy, el panel de filtros no muestra Año ni Mes',pg.evaluate("['#fy','#fm'].every(s=>getComputedStyle(document.querySelector(s)).display==='none')&&['#fb','#fc'].every(s=>getComputedStyle(document.querySelector(s)).display!=='none')"))
+    pg.evaluate("fopen(false)");pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#bn button[data-n=mov]').click()");pg.wait_for_timeout(500)
+    chk('[hoy] En Movimientos el mes elegido se mantiene y se ve su filtro',pg.evaluate("st.mes")==m0 and pg.evaluate("[...document.querySelectorAll('#fchips .ch')].length>0"))
+    pg.evaluate("clearAll()");pg.wait_for_timeout(300)
+    # 20) Cuentas para decidir
+    pg.evaluate("closeAll()");pg.wait_for_timeout(500)
+    pg.evaluate("document.querySelector('#bn button[data-n=pro]').click()");pg.wait_for_timeout(800)
+    hs=pg.evaluate("[...document.querySelectorAll('#ct-box .sec h2')].map(x=>x.textContent)")
+    chk('[cuentas] Muestra qué cambió, por dónde pasa tu dinero, gasto por cuenta y cuentas sin uso',all(x in hs for x in ['Por dónde pasa tu dinero','Total del mes','Gasto por cuenta']) and hs.index('Total del mes')<hs.index('Gasto por cuenta'),hs)
+    r=pg.evaluate("""(()=>{const m=curM(),n=nodeu(D.G).filter(r=>r[0].startsWith(m)).reduce((a,r)=>a+r[4],0),P=D.P.filter(r=>r[0].startsWith(m)).reduce((a,r)=>a+r[3],0);const t=document.querySelector('#ct-box').innerText;return [t.includes(f2(n)),!P||t.includes(f2(P)+' entre tus cuentas')]})()""")
+    chk('[cuentas] Los totales de gasto y traspasos coinciden con los datos',r==[True,True],r)
+    r=pg.evaluate("""(()=>{const s=[...document.querySelectorAll('#ct-box .sec')].find(x=>x.querySelector('h2').textContent==='Cuentas que casi no usas');if(!s)return 'sin sección';const lim=new Date(Date.parse(D.actualizado+'T00:00:00Z')-90*864e5).toISOString().slice(0,10);const bad=[...s.querySelectorAll('.cc-n>span')].map(e=>e.textContent).filter(t=>{const dg=(t.match(/(\\d{4})$/)||[])[1];if(!dg)return true;return nodeu(D.G).some(r=>(r[7]||'').replace(/\\s+/g,'').match(new RegExp(dg+'\\\\D*$'))&&r[0]>=lim)});return bad})()""")
+    chk('[cuentas] "Cuentas que casi no usas" solo lista cuentas identificadas y sin gastos en 90 días',r==[] or r=='sin sección',r)
+    if pg.evaluate("!!document.querySelector('#ct-box .hb1k')"):
+        pg.evaluate("document.querySelector('#ct-box .hb1k').click()");pg.wait_for_timeout(800)
+        chk('[cuentas] "Ver movimientos" abre los movimientos de esa cuenta',pg.evaluate("!!document.querySelector('#pov.on #pop')"))
+        pg.evaluate("closeAll()");pg.wait_for_timeout(500)
+    chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
 print('\n'.join('✔ '+x for x in OK))
