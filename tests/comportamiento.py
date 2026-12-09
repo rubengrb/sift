@@ -175,6 +175,8 @@ with sync_playwright() as p:
     k1=pg.evaluate("cloudKey()");pg.evaluate("D.ts='2099-01-01 00:00';D.actualizado='2099-01-01';0");k2=pg.evaluate("cloudKey()")
     chk('[respaldo] Refrescar sin cambios no vuelve a subir el respaldo',k1==k2)
     pg.evaluate("D.G[0][4]+=1;0");chk('[respaldo] Un cambio real sí se sube',pg.evaluate("cloudKey()")!=k1)
+    pg.evaluate("D.G[0][4]-=1;0")
+    chk('[respaldo] Si la nube ya tiene lo mismo (al volver a entrar), no se sube',pg.evaluate("(()=>{const b=cloudBlob();const c=JSON.parse(JSON.stringify(b));const r={};Object.keys(c).reverse().forEach(k=>r[k]=c[k]);r.ts='x';return keyOf(r)===cloudKey()})()"))
     ctx.close()
     b.close()
 print('\n'.join('✔ '+x for x in OK))
