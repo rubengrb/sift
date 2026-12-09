@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="09/12 14:28";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="09/12 14:53";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -3370,14 +3370,17 @@ textarea {
 }
 
 .scd .btn,
-.scd .btn2 {
+.scd .btn2,
+#pop.pbk .btn,
+#pop.pbk .btn2 {
  border-radius: 12px;
  min-height: 42px;
  padding: 0 16px;
  font-size: 14px
 }
 
-.scd .btn2 {
+.scd .btn2,
+#pop.pbk .btn2 {
  border: 1px solid var(--line);
  background: var(--card);
  color: var(--fg);
@@ -6007,7 +6010,13 @@ body.ld .mv .ini {
 
 .hlt .hv {
  color: var(--mut);
- text-align: right
+ text-align: right;
+ white-space: nowrap
+}
+
+.hlt .hlr>span:first-child {
+ flex: 1;
+ min-width: 0
 }
 
 .hlt .hv.bad {
@@ -9403,11 +9412,48 @@ button.cc-r {
 }
 
 html body #pop.pout {
- border-top: 5px solid var(--bad) !important
+ border-top: 5px solid var(--c) !important
 }
 
 html body #pop.pout .pt {
  font-size: 24px
+}
+
+html body #pop.pout.pbk {
+ border-top: 0 !important
+}
+
+html body #pop.pbk .pt {
+ white-space: nowrap;
+ font-size: 22px
+}
+
+#pop.pbk .pcta {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ margin: 14px 0 0
+}
+
+#pop.pbk .pbi svg {
+ width: 20px;
+ height: 20px;
+ fill: none;
+ stroke: var(--c);
+ stroke-width: 2;
+ stroke-linecap: round;
+ stroke-linejoin: round;
+ display: block
+}
+
+#pop.pbk .row {
+ display: flex;
+ gap: 10px;
+ margin-top: 14px
+}
+
+#pop.pbk .row button {
+ flex: 1
 }
 
 #pop.pout .ph {
@@ -9419,8 +9465,8 @@ html body #pop.pout .pt {
  width: 40px;
  height: 40px;
  border-radius: 50%;
- background: var(--badb);
- color: var(--bad);
+ background: var(--c2);
+ color: var(--c);
  display: flex;
  align-items: center;
  justify-content: center;
@@ -9447,12 +9493,12 @@ html body #pop.pout .pt {
 }
 
 #pop.pout .pcf .pc1 {
- background: var(--bad);
- color: #fff
+ background: var(--c);
+ color: var(--on)
 }
 
 #pop.pout .pcf .pc2 {
- color: var(--bad)
+ color: var(--c)
 }
 
 .mv .cc-ck.off {
@@ -10487,7 +10533,7 @@ function healthSheet(){let ov=$('#pov');if(!ov){ov=h('div');ov.id='pov';document
  const co=i.co?(()=>{const d=new Date(i.co);const l=new Date(d.getTime()-5*36e5).toISOString();return f(l.slice(0,10)+' '+l.slice(11,16))})():'Sin guardar aún';
  pgTake(ov);ov.replaceChildren();ov.classList.add('sheet');const bx=h('div');bx.id='pop';bx.className='cfgp';bx.setAttribute('role','dialog');const cf=h('div','cf');
  const hd=h('div','ph'),tl=h('div');tl.append(h('div','pt','Estado de tus datos'));const x=h('button','px','✕');x.setAttribute('aria-label','Cerrar');x.onclick=closePop;hd.append(tl,x);
- const rows=[['Sesión de Outlook',i.sess?'Activa':'Vencida: vuelve a entrar',i.sess],['Último movimiento leído',f(i.last.replace(' ','T').replace('T',' ')),1],['Copia en OneDrive',co,!!i.co],['Movimientos leídos',i.tot.toLocaleString('es-PE'),1],['Descripciones',i.recOk?i.desc.toLocaleString('es-PE')+' leídas':'Relectura pendiente',i.recOk],['Avisos sin reconocer',String(i.un),!i.un]];if(i.pc.length)rows.push(['Envíos sin destino',i.pc.length.toLocaleString('es-PE')+' · '+fm(i.pc.reduce((x,r)=>x+r[3],0)),0]);
+ const rows=[['Sesión de Outlook',i.sess?'Activa':'Vencida: vuelve a entrar',i.sess],['Último movimiento leído',f(i.last.replace(' ','T').replace('T',' ')),1],['Copia en OneDrive',co,!!i.co],['Movimientos leídos',i.tot.toLocaleString('es-PE'),1],['Descripciones',i.recOk?i.desc.toLocaleString('es-PE')+' leídas':'Relectura pendiente',i.recOk],['Avisos sin reconocer',String(i.un),!i.un]];if(i.pc.length)rows.push(['Envíos sin destino',i.pc.length.toLocaleString('es-PE')+' · '+f2(i.pc.reduce((x,r)=>x+r[3],0)),0]);
  const ACT={'Sesión de Outlook':['Toca para volver a entrar',()=>{try{SYNC.login()}catch(e){}}],'Descripciones':['Toca para revisar todo desde enero',()=>{closeAll();try{updateNow(true,true)}catch(e){}}],'Avisos sin reconocer':['Formatos de banco que aún no sé leer · toca para verlos',()=>unrecSheet()],'Envíos sin destino':['Los tomé como tuyos · toca para confirmarlos',()=>rowsSheet('Envíos sin destino',[],'Envíos de Scotiabank a otro banco sin destino visible. Toca uno y confirma si es tuyo o si es un gasto.',()=>healthSheet(),i.pc)]};
  const ls=h('div','hlt');rows.forEach(r=>{const w=h('div','hlr');const v=h('span','hv'+(r[2]?'':' bad'),r[1]);const t=h('span',null,r[0]);w.append(t,v);const a=!r[2]&&ACT[r[0]];if(a){t.append(h('small','hls',a[0]));w.classList.add('tap');w.append(h('span','ajs-ch','›'));w.onclick=a[1]}ls.append(w)});
  if(i.bad.length)tl.append(h('div','note',i.bad.length+' por revisar'));
@@ -10644,7 +10690,7 @@ function openCfg(onboard,part){part=part==='ajustes'?'ajustes':'perfil';const _h
  if(!onboard&&SYNC.clientId()&&SYNC.signedIn()){const pm=card('🔑','Permisos','Lo que Sift puede hacer con tu cuenta de Outlook');const sc=(localStorage.getItem('ms.scope')||'').toLowerCase();const known=!!sc;const cta=(()=>{try{return JSON.parse(localStorage.getItem('perfil.cta')||'null')}catch(e){return null}})();const L=[['Leer tus avisos de bancos',sc.includes('mail.read')],['Guardar tu copia en OneDrive',sc.includes('files.readwrite.appfolder')],['Ver tu nombre y correo',sc.includes('profile')||sc.includes('openid')||!!(cta&&(cta.nombre||cta.correo))]];let miss=0;const IC=['<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>','<path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.2A3.4 3.4 0 0 1 17 18z"/>','<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>'];L.forEach(([t,ok],ix)=>{const r=h('div');r.style.cssText='display:flex;align-items:center;gap:12px;padding:10px 0';const m=h('span');m.innerHTML='<svg viewBox="0 0 24 24" style="width:16px;height:16px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[ix]+'</svg>';m.style.cssText='width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:var(--c2);color:var(--c)';const x=h('span',null,t);x.style.cssText='flex:1;font-size:14px';const col=!known?'var(--mut)':ok?'#1f7a52':'#c0392b';const st=h('span');st.style.cssText='display:flex;align-items:center;gap:6px;font-size:12.5px;color:'+col;st.innerHTML='<i style="width:7px;height:7px;border-radius:50%;background:'+col+';display:inline-block"></i>'+(!known?'Sin verificar':ok?'Activo':'Falta');if(known&&!ok)miss++;r.append(m,x,st);pm.append(r)});
   const nt=h('p','note',!known?'Aún no puedo verificarlos. Vuelve a conectar una vez para comprobarlos.':miss?'Falta algún permiso. Vuelve a conectar y acéptalo para activarlo.':'Todo en orden. Solo lectura de correos; nunca envía ni borra nada.');pm.append(nt);if(!known||miss){const rr=h('div','row');rr.append(btn('Volver a conectar',()=>{SYNC.login().catch(e=>note(em(e),1))},'btn'));pm.append(rr)}}
  if(!onboard&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){const ins=card('⬇','Instalar app','Ábrela como una app, desde tu pantalla de inicio');const ir=h('div','row');const ib=btn('Instalar Sift',async()=>{const p=window.__ip;if(p){p.prompt();try{await p.userChoice}catch(e){}window.__ip=null;ib.style.display='none';nt.textContent='Listo. Busca Sift en tu pantalla de inicio.'}else{nt.textContent='En Chrome, abre el menú ⋮ y elige Instalar aplicación. Si ya la instalaste antes, desinstálala primero desde Ajustes.'}},'btn');const nt=h('p','note','');ir.append(ib);ins.append(ir,nt);if(part==='ajustes'&&window.__ajRow){ins.remove();ib.className='ajs-go';ib.textContent='Instalar';cf.append(__ajRow('app','Instalar Sift','Ábrela desde tu inicio',ib),nt)}}
- if(!onboard){const od=(()=>{try{return !!(window.SYNC&&SYNC.signedIn()&&(localStorage.getItem('ms.scope')||'').toLowerCase().includes('files.readwrite.appfolder'))}catch(e){return false}})(),bk=card('⤓','Copia de seguridad',od?'Se guarda sola en OneDrive · también puedes exportarla':'Tu historial vive solo en este dispositivo');const r1=h('div','row');r1.append(btn('Exportar copia',exportCopy),btn('Importar copia',()=>fi.click()),fi);bk.append(r1)}
+ if(!onboard){const od=(()=>{try{return !!(window.SYNC&&SYNC.signedIn()&&(localStorage.getItem('ms.scope')||'').toLowerCase().includes('files.readwrite.appfolder'))}catch(e){return false}})(),bk=card('⤓','Copia de seguridad',od?'Se guarda sola en OneDrive · también puedes exportarla':'Tu historial vive solo en este dispositivo');/* Copia de seguridad: abre su ventana (sin franja, para no confundirla con Cerrar sesión) */bk._go=()=>window.bkSheet&&bkSheet(od,exportCopy,importCopy)}
  if(part!=='ajustes'&&D.unrec&&D.unrec.length){const un=card('!','Correos sin reconocer',D.unrec.length+' avisos con un formato nuevo');const ul=h('ul');D.unrec.slice(-12).reverse().forEach(u=>ul.append(h('li',null,u.banco+' · '+limaDay(u.recibido).split('-').reverse().join('/')+' · '+u.asunto)));un.append(ul)}
  if(!onboard){const ab=card('i','Sobre Sift','Tus gastos, sin anotar nada');ab.append(h('p','note','Salen de tus correos de Outlook (Scotiabank, Interbank, BCP, BBVA, Banco Falabella y Agora). Los movimientos en dólares se muestran aparte, sin convertir. Donde no hay comisión visible se asume S/ 0. La meta usa el gasto sin pago de deudas. Tus traspasos entre cuentas propias no se suman.'));if(part==='ajustes'&&window.__ajRow){ab.remove();const r=__ajRow('info','Sobre Sift','Cómo se calculan tus gastos',h('span','ajs-ch','›'));r.style.borderBottom='0';__ajExp(r,h('div','ajs-more',ab.querySelector('p').textContent));cf.append(r)}}
  bx.append(hd,cf);ov.appendChild(bx);ov.classList.add('on');if(!_h0&&!pgOn()){bx.classList.add('opening');setTimeout(()=>bx.classList.remove('opening'),700)}pgOr(bx,_h0)}
@@ -10808,7 +10854,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="09/12 14:28";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="09/12 14:53";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -10874,6 +10920,17 @@ function outSheet(out){let ov=$('#pov');if(!ov){ov=h('div');ov.id='pov';document
  const hd=h('div','ph'),ri=h('span','pri'),tl=h('div'),x=h('button','px','✕');ri.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>';tl.append(h('div','pt','Cerrar sesión'));x.type='button';x.setAttribute('aria-label','Cerrar');x.onclick=closePop;hd.append(ri,tl,x);
  const cf=h('div','pcf'),y=h('button','pc1','Salir y conservarlos'),n=h('button','pc2','Salir y borrarlos de aquí');y.type=n.type='button';y.onclick=()=>out(false);n.onclick=()=>out(true);cf.append(y,n);
  bx.append(hd,h('p','note','¿Qué hacemos con tus datos en este dispositivo? Tu copia en OneDrive no se toca: al volver a entrar, tus datos regresan.'),cf);ov.appendChild(bx);shKeep(ov);if(ov.classList.contains('on'))kidsIn(bx,0);ov.classList.add('on');x.focus()}window.outSheet=outSheet;
+function bkSheet(od,exp,imp){let ov=$('#pov');if(!ov){ov=h('div');ov.id='pov';document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)closePop()}}
+ {const cur=document.querySelector('#pov.on #pop');if(cur&&ov.classList.contains('sheet')){const pg=ov.classList.contains('pgm'),st0=cur.scrollTop;(window.__ps=window.__ps||[]).push({n:cur,st:st0,pg,keep:!pg});if(!pg){const rc=cur.getBoundingClientRect(),cs=getComputedStyle(cur);window.__shk={n:cur,r:rc,bg:cs.backgroundColor,br:cs.borderRadius,pd:cs.padding,st:st0}}if(pg){let bg=document.getElementById('pgbg');if(!bg){bg=document.createElement('div');bg.id='pgbg';document.body.appendChild(bg)}bg.replaceChildren(cur);bg.classList.add('on');cur.scrollTop=st0;document.documentElement.classList.remove('pgtop')}}ov.classList.remove('pgm')}
+ ov.classList.remove('sheet');ov.replaceChildren();const bx=h('div');bx.id='pop';bx.className='pout pbk';bx.setAttribute('role','dialog');bx.setAttribute('aria-modal','true');
+ const hd=h('div','ph'),ri=h('span','pri'),tl=h('div'),x=h('button','px','✕');ri.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>';tl.append(h('div','pt','Copia de seguridad'));x.type='button';x.setAttribute('aria-label','Cerrar');x.onclick=closePop;hd.append(ri,tl,x);
+ const body=h('div'),fi=h('input');fi.type='file';fi.accept='.json,application/json';fi.style.display='none';
+ const B=(t,f,c)=>{const b=h('button',c,t);b.type='button';b.onclick=f;return b},grow=fn=>{const h0=bx.getBoundingClientRect().height;fn();if(window.growFrom)growFrom(bx,h0)};
+ const main=()=>{const st=h('div','pcta'),ci=h('i','pbi');ci.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.2A3.4 3.4 0 0 1 17 18z"/></svg>';st.append(ci,h('span',null,od?'Se guarda sola en OneDrive':'Tu historial vive solo en este dispositivo'));
+  const r=h('div','row');r.append(B('Exportar copia',exp,'btn'),B('Importar copia',()=>{fi.value='';fi.click()},'btn2'));body.replaceChildren(st,r,h('p','note','Importar reemplaza los datos de este dispositivo.'))};
+ /* antes de importar, confirma (mismos controles del detalle: botón principal y enlace) */
+ fi.onchange=()=>{const f=fi.files[0];if(!f)return;grow(()=>{const cf=h('div','pcf'),y=B('Sí, reemplazar',()=>imp(f),'pc1'),n=B('Cancelar',()=>grow(main),'pc2');cf.append(y,n);body.replaceChildren(h('p','note','¿Reemplazar los datos de este dispositivo por los del archivo '+f.name+'?'),cf)})};
+ main();bx.append(hd,body,fi);ov.appendChild(bx);shKeep(ov);if(ov.classList.contains('on'))kidsIn(bx,0);ov.classList.add('on');x.focus()}window.bkSheet=bkSheet;
 function shell(title,back){const _h0=(document.querySelector('#pov.on #pop')||{getBoundingClientRect:()=>({height:0})}).getBoundingClientRect().height;let ov=$('#pov');if(!ov){ov=h('div');ov.id='pov';document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)closePop()}}
  pgTake(ov);ov.replaceChildren();ov.classList.add('sheet');const bx=E('div');bx.id='pop';bx.className='cfgp';bx.setAttribute('role','dialog');bx.setAttribute('aria-modal','true');const cf=E('div','cf');
  const hd=E('div','ph');if(back){const b=E('button','cc-hb','‹');b.type='button';b.setAttribute('aria-label','Volver');b.onclick=back;hd.append(b)}const tl=E('div');tl.append(E('div','pt',title));const x=E('button','px','✕');x.setAttribute('aria-label','Cerrar');x.onclick=closePop;hd.append(tl,x);

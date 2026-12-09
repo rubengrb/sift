@@ -73,7 +73,8 @@ with sync_playwright() as p:
                 chk(f'[{modo}] "Cerrar sesión" abre su ventana de aviso',pg.evaluate("!!document.querySelector('#pov.on #pop.pout')"))
                 pg.evaluate("closePop()");pg.wait_for_timeout(1000)
             elif ok:
-                r=pg.evaluate(VISIBLE,'.fr.open + *, .fr.open');chk(f'[{modo}] Expandir "{nom}" se desplaza al contenido',r=='ok',r)
+                chk(f'[{modo}] "Copia de seguridad" abre su ventana sin franja',pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop.pbk');return !!p&&getComputedStyle(p).borderTopWidth==='0px'&&/Exportar copia/.test(p.innerText)})()"))
+                pg.evaluate("closePop()");pg.wait_for_timeout(1000)
         pg.evaluate("closeAll()");pg.wait_for_timeout(700)
         # 4) Cambio de color sin parpadeo ni repetición de animación
         pg.evaluate("openCfg(false,'ajustes')");pg.wait_for_timeout(900)
@@ -523,6 +524,25 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#pov.on #pop.pout .px').click()");pg.wait_for_timeout(900)
     chk('[perfil] Cerrar la ventana de Cerrar sesión vuelve a Perfil',pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent")=='Perfil')
     pg.evaluate("SYNC.clientId=__sy[0];SYNC.signedIn=__sy[1];closeAll()");pg.wait_for_timeout(400)
+    # 36) Copia de seguridad: importar pide confirmar antes de reemplazar; Cancelar no toca los datos
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("openCfg(false,'perfil')");pg.wait_for_timeout(900)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .scd .sch')].find(x=>/Copia de seguridad/.test(x.textContent)).click()");pg.wait_for_timeout(900)
+    import tempfile,os
+    tf=os.path.join(tempfile.gettempdir(),'copia-prueba.json');open(tf,'w').write('{"G":[],"P":[]}')
+    n0=pg.evaluate("D.G.length")
+    with pg.expect_file_chooser() as fc: pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(x=>x.textContent==='Importar copia').click()")
+    fc.value.set_files(tf);pg.wait_for_timeout(800)
+    cq=pg.evaluate("[/Reemplazar los datos/.test(document.querySelector('#pov.on #pop').innerText),!!document.querySelector('#pov.on #pop .pc1')]")
+    chk('[copia] Importar pide confirmar antes de reemplazar',cq[0] and cq[1],cq)
+    pg.evaluate("document.querySelector('#pov.on #pop .pc2').click()");pg.wait_for_timeout(700)
+    chk('[copia] Cancelar vuelve a las opciones sin tocar los datos',pg.evaluate("/Exportar copia/.test(document.querySelector('#pov.on #pop').innerText)") and pg.evaluate("D.G.length")==n0)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400)
+    # 37) Estado de tus datos: los valores caben en una línea y el monto lleva céntimos
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("healthSheet()");pg.wait_for_timeout(900)
+    hv=pg.evaluate("[...document.querySelectorAll('#pov.on #pop .hlr .hv')].map(v=>[v.textContent,v.getClientRects().length===1&&v.getBoundingClientRect().height<parseFloat(getComputedStyle(v).fontSize)*1.9])")
+    chk('[estado] Cada valor cabe en una sola línea',all(x[1] for x in hv),hv)
+    chk('[estado] El monto de Envíos sin destino lleva céntimos',any(__import__('re').search(r'S/ [\d,]+\.\d\d$',x[0]) for x in hv),hv)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
