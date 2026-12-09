@@ -488,6 +488,17 @@ with sync_playwright() as p:
         mid=len(set(tops))
         chk('[cuentas] Al alternar Gastos y Entre mis cuentas, la ventana cambia de altura suave',tops[0]==tops[-1] or mid>=4,tops[:10])
     pg.evaluate("closeAll()");pg.wait_for_timeout(400)
+    # 33) Envíos sin destino: confirmar vuelve a la lista (no cierra todo); el último vuelve a Estado de tus datos
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("healthSheet()");pg.wait_for_timeout(800)
+    pg.evaluate("(()=>{const seen=new Set(),R=D.P.filter(r=>{if(!r[5])return false;const k=key(r[0],r[1],r[2],r[3]);if(seen.has(k))return false;seen.add(k);return true}).slice(0,2);rowsSheet('Envíos sin destino',[],'nota',()=>healthSheet(),R)})()");pg.wait_for_timeout(900)
+    res=[]
+    for btn in ('pc1','pc2'):
+        pg.evaluate("document.querySelector('#pov.on #pop .mvg>*').click()");pg.wait_for_timeout(900)
+        pg.evaluate(f"document.querySelector('#pop .{btn}').click()");pg.wait_for_timeout(1500)
+        res.append(pg.evaluate("[!!document.querySelector('#pov.on'),(document.querySelector('#pov.on #pop .ph')||{}).textContent||'',document.querySelectorAll('#pov.on #pop .mvg>*').length]"))
+    chk('[envíos] Al confirmar uno vuelve a la lista sin ese envío',res[0][0] and 'Envíos sin destino' in res[0][1] and res[0][2]==1,res)
+    chk('[envíos] Al confirmar el último vuelve a Estado de tus datos',res[1][0] and 'Estado de tus datos' in res[1][1],res)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
