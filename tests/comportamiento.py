@@ -256,13 +256,13 @@ with sync_playwright() as p:
     # 14) Lectura de correos: modificados/restaurados y relectura semanal de 30 días
     SIMU="""async(cfg)=>{const calls=[];SYNC.signedIn=()=>true;SYNC.clientId=()=>'x';window.fillNames=null;SYNC.cloudPut=async()=>({ok:true});SYNC.cloudGet=async()=>({same:true});
       SYNC.fetchMails=async(since)=>{calls.push(['rec',since]);return []};SYNC.fetchModified=async(since,before)=>{calls.push(['mod',since,before]);return cfg.restored?[cfg.restored]:[]};
-      if(cfg.fix)localStorage.removeItem('rr.y26');else localStorage.setItem('rr.y26','1');if(cfg.mod)localStorage.setItem('mail.mod',cfg.mod);else localStorage.removeItem('mail.mod');if(cfg.wk)localStorage.setItem('mail.wk',String(Date.now()));else localStorage.removeItem('mail.wk');
+      if(cfg.fix)localStorage.removeItem('rr.y26b');else localStorage.setItem('rr.y26b','1');if(cfg.mod)localStorage.setItem('mail.mod',cfg.mod);else localStorage.removeItem('mail.mod');if(cfg.wk)localStorage.setItem('mail.wk',String(Date.now()));else localStorage.removeItem('mail.wk');
       const b=document.getElementById('upd');delete b.dataset.busy;await updateNow(false);return [calls,localStorage.getItem('mail.mod'),localStorage.getItem('mail.wk')]}"""
     r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True})
     rec=[c for c in r[0] if c[0]=='rec'];mod=[c for c in r[0] if c[0]=='mod']
     chk('[correos] Además de los nuevos, busca los correos modificados o restaurados desde la última revisión',len(rec)==1 and len(mod)==1 and mod[0][1]=='2026-12-01T00:00:00Z',r[0])
     r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True,'fix':True});r2=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True})
-    chk('[correos] Relee una sola vez todos los correos del año (enero a hoy) y luego vuelve a lo normal',any(c[0]=='rec' and c[1].startswith('2026-01-01') for c in r[0]) and len([c for c in r[0] if c[0]=='rec'])>=12 and len([c for c in r2[0] if c[0]=='rec'])==1 and pg.evaluate("localStorage.getItem('rr.y26')")=='1',[len(r[0]),len(r2[0])])
+    chk('[correos] Relee una sola vez todos los correos del año (enero a hoy) y luego vuelve a lo normal',any(c[0]=='rec' and c[1].startswith('2026-01-01') for c in r[0]) and len([c for c in r[0] if c[0]=='rec'])>=12 and len([c for c in r2[0] if c[0]=='rec'])==1 and pg.evaluate("localStorage.getItem('rr.y26b')")=='1',[len(r[0]),len(r2[0])])
     chk('[correos] Guarda la hora de la revisión para la próxima vez',bool(r[1]) and r[1]!='2026-12-01T00:00:00Z',r[1])
     r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':False})
     since=[c for c in r[0] if c[0]=='rec'][0][1]
@@ -617,9 +617,9 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#pov.on #pop .pcs .pc1').click()");pg.wait_for_timeout(900);pg.evaluate("document.querySelector('#pov.on #pop.pask .pc1').click()");pg.wait_for_timeout(1200)
     chk('[ocultar] Mantener presionado y "Ocultar (N)" oculta en lote',pg.evaluate("D.unrec.length")==0 and pg.evaluate("D.hid.ids.length")==4,pg.evaluate("D.hid.ids.map(x=>x.id)"))
     pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("openCfg(false,'ajustes')");pg.wait_for_timeout(900)
-    rh=pg.evaluate("([...document.querySelectorAll('#pov.on #pop .ajs-row')].find(r=>/Avisos ocultos/.test(r.textContent))||{}).innerText||''")
-    chk('[ocultar] Ajustes muestra Avisos ocultos con su conteo','4 correos' in rh and '1 tipo' in rh,rh)
-    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .ajs-row')].find(r=>/Avisos ocultos/.test(r.textContent)).click()");pg.wait_for_timeout(1000)
+    rh=pg.evaluate("([...document.querySelectorAll('#pov.on #pop .ajs-row')].find(r=>/Correos que no son movimientos/.test(r.textContent))||{}).innerText||''")
+    chk('[ocultar] Ajustes muestra Correos que no son movimientos con su conteo','4 ocultos' in rh and '1 tipo' in rh,rh)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .ajs-row')].find(r=>/Correos que no son movimientos/.test(r.textContent)).click()");pg.wait_for_timeout(1000)
     pg.evaluate("document.querySelectorAll('#pov.on #pop button.cc-r')[0].click()");pg.wait_for_timeout(300);pg.evaluate("window.__xo.fn()");pg.wait_for_timeout(900)
     chk('[ocultar] "Volver a mostrar" lo devuelve a Avisos sin reconocer',pg.evaluate("D.unrec.length")==1 and pg.evaluate("D.hid.ids.length")==3)
     pg.evaluate("window.mailSheet=window.__m0;D.unrec=[];D.hid={ids:[],pats:[]};save();closeAll()");pg.wait_for_timeout(400)
@@ -789,6 +789,28 @@ with sync_playwright() as p:
         pg.mouse.move(x,y);pg.mouse.down();pg.wait_for_timeout(650);pg.mouse.up();pg.wait_for_timeout(400)
         r=pg.evaluate("(()=>{const L=[...document.querySelectorAll('#pop .mvg .mv .cc-ck')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().left);return [L.length,Math.max(...L)-Math.min(...L)]})()")
         chk('[envíos] Al seleccionar, los círculos quedan alineados en una sola columna',r[0]>1 and r[1]<1.01,r)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    r=pg.evaluate("""(()=>{const A=t=>SYNC.parseMail({from:'no-reply@operaciones.agora.pe',subject:'Realizaste una operación',text:t,id:'z',received:'2026-12-07T20:31:46Z'});const a=A('Operación realizada: Recarga celular Monto S/ 3.00 Celular 932951354 Empresa telf del peru Fecha y Hora 07/12/2026 - 15:31 Nro. de Operación 1').row,b=A('Operación realizada: Transferencia a cuentas Monto S/ 5.00 Origen Tarjeta de Débito Sip Destino Yoisy Tiani Shupingahua Romero Tarjeta de Débito Sip Fecha y Hora 06/12/2026 - 15:46 Comisión Gratis Nro. de Operación 372122327').row;
+      const B=s=>!!SYNC.parseMail({from:'notificaciones@notificacionesbcp.com.pe',subject:s,text:'x',id:'y',received:'2026-11-19T00:00:00Z'}).skip;
+      return [a.categoria,a.monto,b.tipo,b.destino,B('Constancia de desafiliación: Recepción de transferencias interbancarias por celular'),B('Constancia de afiliación: Recepción de transferencias interbancarias por celular'),B('Constancia de recepción de Yapeo a celular BCP - Servicio de Notificaciones BCP')]})()""")
+    chk('[avisos] Agora Recarga celular y Transferencia a cuentas se leen; avisos de BCP sin monto se descartan',r==['Telefonía e internet',3,'gasto','Yoisy Tiani Shupingahua Romero',True,True,True],r)
+    r=pg.evaluate("""(()=>{const bp=JSON.stringify(D.P),bg=JSON.stringify(D.G),bc=JSON.stringify(D.conf||{});
+      D.P.push(['2026-10-19','15:48','Scotiabank',85.7,'Jo*** An*** Ri*** Pe***',1,'Cuenta Sueldo ***7341','784.465.192.9703']);D.conf=D.conf||{};D.conf[key('2026-10-19','15:48','Scotiabank',85.7)]='n';applyConf();
+      const g=D.G.find(x=>x[8]==='784.465.192.9703');D.G.push(['2026-10-20','10:00','Scotiabank','Transferencias a terceros',10,'Sin nombre','','Ma*** Lo***','x1',0]);applyConf();const h=D.G.find(x=>x[8]==='x1');
+      const out=[g&&g[5],g&&g[7],h[5],h[7]];D.P=JSON.parse(bp);D.G=JSON.parse(bg);D.conf=JSON.parse(bc);return out})()""")
+    chk('[envíos] "No son míos" guarda el nombre como destino (no como origen) y repara los ya guardados',r==['Jo*** An*** Ri*** Pe***','Cuenta Sueldo ***7341','Ma*** Lo***',None],r)
+    # Ponerle nombre a un destinatario enmascarado
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    r=pg.evaluate("""(()=>{window.__bk2=[JSON.stringify(D.G),JSON.stringify(D.alias||{})];D.G.push(['2026-10-19','15:48','Scotiabank','Transferencias a terceros',85.7,'Jo*** An*** Ri*** Pe***','','Cuenta Sueldo ***7341','al1',0],['2026-10-21','10:00','Scotiabank','Transferencias a terceros',20,'Jo*** An*** Ri*** Pe***','','Cuenta Sueldo ***7341','al2',0]);const q=D.G.find(x=>x[8]==='al1');popup(q,'g');return !!document.querySelector('#pop .pb2 .pnm')&&document.querySelector('#pop .pb2 .pnm').textContent})()""");pg.wait_for_timeout(700)
+    chk('[nombre] El detalle ofrece "Ponerle nombre" a un destinatario enmascarado',r=='Ponerle nombre',r)
+    pg.evaluate("document.querySelector('#pop .pb2 .pnm').click()");pg.wait_for_timeout(800)
+    pg.evaluate("(()=>{const i=document.querySelector('#pov.on #pop.pask input');i.value='Jorge Antonio Ríos Pérez';document.querySelector('#pov.on #pop.pask .pc1').click()})()");pg.wait_for_timeout(900)
+    r=pg.evaluate("""(()=>{const a=D.G.filter(x=>x[8]==='al1'||x[8]==='al2').map(x=>x[5]);const al=D.alias['Jo*** An*** Ri*** Pe***'];mergeMails([]);return [a,al]})()""")
+    chk('[nombre] Guardar el nombre lo aplica a todos los movimientos con ese destinatario',r==[['Jorge Antonio Ríos Pérez','Jorge Antonio Ríos Pérez'],'Jorge Antonio Ríos Pérez'],r)
+    pg.evaluate("closeAll();D.G=JSON.parse(window.__bk2[0]);D.alias=JSON.parse(window.__bk2[1]);save()");pg.wait_for_timeout(400)
+    # Correos que la app descarta quedan a la vista
+    r=pg.evaluate("""(()=>{const b=JSON.stringify(D.desc||[]);D.desc=[];mergeMails([{id:'ds1',subject:'Constancia de afiliación: Recepción de transferencias interbancarias por celular',from:'notificaciones@notificacionesbcp.com.pe',received:'2026-11-19T15:00:00Z',text:'x'}]);const d=(D.desc||[]).map(x=>[x.banco,x.motivo]);hidSheet();const t=document.querySelector('#pov.on #pop').innerText;D.desc=JSON.parse(b);return [d,/los que la app descartó · 1/i.test(t),/Aviso de afiliación, sin monto/.test(t)]})()""");pg.wait_for_timeout(500)
+    chk('[descartados] Los correos que la app descarta se guardan con su motivo y se ven en Ajustes',r==[[['BCP','Aviso de afiliación, sin monto']],True,True],r)
     pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()

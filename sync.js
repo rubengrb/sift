@@ -33,6 +33,8 @@ function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if
  if(/^Transferencia a otro banco/i.test(op)){const d=(first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'').replace(/\s+\d[\d-]{8,}\d\s*$/,'').trim(),or=first(/Origen\s+(.+?)\s+Destino/,t)||'';const it=/ITF\s+(Gratis|S\/\s*[\d.,]+)/.exec(t);if(it&&it[1]!=='Gratis')base.comision=(base.comision||0)+(parseFloat(it[1].replace(/[^\d.]/g,''))||0);
   if(OWN.test(d)){const bk=(/\b(interbank|bcp|bbva|scotiabank|falabella|agora)\b/i.exec(d)||[])[1];return mk(Object.assign(base,{tipo:'propia',origen:or,destino:bk?{interbank:'Interbank',bcp:'BCP',bbva:'BBVA',scotiabank:'Scotiabank',falabella:'Banco Falabella',agora:'Agora'}[bk.toLowerCase()]:'Otro banco'}))}
   {const bk=(/\s+(interbank|bcp|bbva|scotiabank|falabella|banbif|pichincha|caja\s+\S+|mibanco)\s*$/i.exec(d)||[]);return mk(Object.assign(base,{tipo:'gasto',origen:or,destino:bk[0]?d.slice(0,-bk[0].length).trim():d,categoria:'Transferencias a terceros',medio:bk[1]?bk[1].replace(/\b\w/g,c=>c.toUpperCase()).replace(/^(Bcp|Bbva)$/,x=>x.toUpperCase()):'Otro banco'}))}}
+ if(/^Recarga celular/i.test(op)){const cel=first(/Celular\s+(\d{6,})/,t)||'',em=(first(/Empresa\s+(.+?)\s+Fecha y Hora/,t)||'').trim();return mk(Object.assign(base,{tipo:'gasto',destino:(em?em.replace(/\b\w/g,c=>c.toUpperCase()):'Recarga')+(cel?' · '+cel:''),categoria:'Telefonía e internet',medio:'Recarga'}))}
+ if(/^Transferencia a cuentas/i.test(op)){const d0=(first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'').replace(/\s+(Tarjeta|Cuenta)\b.*$/i,'').trim(),or=first(/Origen\s+(.+?)\s+Destino/,t)||'';if(d0&&OWN.test(d0))return mk(Object.assign(base,{tipo:'propia',origen:or,destino:'Agora'}));return mk(Object.assign(base,{tipo:'gasto',destino:d0||'Sin nombre',categoria:'Transferencias a terceros',medio:'Agora'}))}
  if(/^Enviar a celular/i.test(op)){let me=first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'Sin indicar';if(/^entidad financiera$/i.test(me))me='Entidad financiera';
   const ea=first(/Enviado a\s+(.+?)\s+\*/,t)||first(/Enviado a\s+(.+?)\s+Destino/,t)||'';/* a tu propio Yape o cuenta: es entre tus cuentas */if(ea&&OWN.test(ea))return mk(Object.assign(base,{tipo:'propia',destino:me}));
   return mk(Object.assign(base,{tipo:'gasto',destino:ea,categoria:'Transferencias a terceros',medio:me}))}
@@ -142,6 +144,7 @@ function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)i
 /* m: {subject, from, received, text}  →  {row} | {skip} | {unrec} */
 function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
+ /* avisos de afiliación/desafiliación y dinero recibido: no son gastos */if(/constancia de (des)?afiliaci[oó]n|recepci[oó]n de yapeo|^constancia de recepci[oó]n/i.test(s))return{skip:1};
  let r=null;try{r=PARSE[bank](s,t,m.received)}catch(e){r=null}
  if(r&&r.skip)return{skip:1};
  if(r&&/(?:Monto y moneda|Monto(?: enviado| transferido| pagado| de transferencia)?|Importe transferido|Total del consumo)\s*:?\s*(?:US\$|\$)/i.test(t))r.moneda='USD';
@@ -263,5 +266,5 @@ async function cloudPut(obj,nm){try{const tk=await token();if(!tk)return{err:'au
  const r=await fetch(nm?CLOUD.replace('sift.json','sift-respaldo-'+nm+'.json'):CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:str});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
 async function myProfile(){try{return JSON.parse(LS.getItem('perfil.cta')||'null')}catch(e){return null}}
 /* vuelve a leer correos puntuales (avisos sin reconocer) cuando mejora la lectura */async function fetchByIds(ids){if(!ids||!ids.length)return [];const tk=await token();if(!tk)return null;return bodies(ids,tk)}
-window.SYNC={fetchByIds,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+window.SYNC={bankOf,fetchByIds,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();
