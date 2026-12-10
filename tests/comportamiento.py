@@ -297,9 +297,9 @@ with sync_playwright() as p:
     chk('[correos] La barra muestra el avance real mientras lee los correos',len(pc)>=4 and pc==sorted(pc) and pc[-1]>pc[0] and any('40 de 40' in t for t,p in r),r)
     # 17) Movimientos entre mis cuentas: Limpiar en la misma fila
     pg.evaluate("document.querySelector('#tabs button[data-t=mov]').click()");pg.wait_for_timeout(600)
-    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')][1].click()");pg.wait_for_timeout(400)
-    chk('[filtros] La fila queda solo con Gastos y Entre mis cuentas (sin "Ver:" ni Limpiar)',pg.evaluate("!document.getElementById('mvclr')&&!document.querySelector('#mvbar .lb')&&!/Ver:/.test(document.getElementById('mvbar').textContent)&&document.querySelectorAll('#mvbar button').length===2"))
-    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')][1].click()");pg.wait_for_timeout(300);pg.evaluate("document.getElementById('fclr').click()");pg.wait_for_timeout(400)
+    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')].find(b=>b.textContent==='Entre mis cuentas').click()");pg.wait_for_timeout(400)
+    chk('[filtros] La fila queda solo con Gastos, Ingresos y Entre mis cuentas (sin "Ver:" ni Limpiar)',pg.evaluate("!document.getElementById('mvclr')&&!document.querySelector('#mvbar .lb')&&!/Ver:/.test(document.getElementById('mvbar').textContent)&&document.querySelectorAll('#mvbar button').length===3"))
+    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')].find(b=>b.textContent==='Entre mis cuentas').click()");pg.wait_for_timeout(300);pg.evaluate("document.getElementById('fclr').click()");pg.wait_for_timeout(400)
     chk('[filtros] "Limpiar" del panel de filtros también quita "Entre mis cuentas"',pg.evaluate("window.__mvP===0&&document.querySelector('#mvs button.on').dataset.v==='g'"))
     ys=[]
     for t in ('met','mov','res','met'):
@@ -793,8 +793,8 @@ with sync_playwright() as p:
     pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     r=pg.evaluate("""(()=>{const A=t=>SYNC.parseMail({from:'no-reply@operaciones.agora.pe',subject:'Realizaste una operación',text:t,id:'z',received:'2026-12-07T20:31:46Z'});const a=A('Operación realizada: Recarga celular Monto S/ 3.00 Celular 932951354 Empresa telf del peru Fecha y Hora 07/12/2026 - 15:31 Nro. de Operación 1').row,b=A('Operación realizada: Transferencia a cuentas Monto S/ 5.00 Origen Tarjeta de Débito Sip Destino Yoisy Tiani Shupingahua Romero Tarjeta de Débito Sip Fecha y Hora 06/12/2026 - 15:46 Comisión Gratis Nro. de Operación 372122327').row;
       const B=s=>!!SYNC.parseMail({from:'notificaciones@notificacionesbcp.com.pe',subject:s,text:'x',id:'y',received:'2026-11-19T00:00:00Z'}).skip;
-      return [a.categoria,a.monto,b.tipo,b.destino,B('Constancia de desafiliación: Recepción de transferencias interbancarias por celular'),B('Constancia de afiliación: Recepción de transferencias interbancarias por celular'),B('Constancia de recepción de Yapeo a celular BCP - Servicio de Notificaciones BCP')]})()""")
-    chk('[avisos] Agora Recarga celular y Transferencia a cuentas se leen; avisos de BCP sin monto se descartan',r==['Telefonía e internet',3,'gasto','Yoisy Tiani Shupingahua Romero',True,True,True],r)
+      return [a.categoria,a.monto,b.tipo,b.destino,B('Constancia de desafiliación: Recepción de transferencias interbancarias por celular'),B('Constancia de afiliación: Recepción de transferencias interbancarias por celular'),!SYNC.parseMail({from:'notificaciones@notificacionesbcp.com.pe',subject:'Constancia de recepción de Yapeo a celular BCP - Servicio de Notificaciones BCP',text:'x',id:'y',received:'2026-11-19T00:00:00Z'}).row]})()""")
+    chk('[avisos] Agora Recarga celular y Transferencia a cuentas se leen; avisos de BCP sin monto no se registran',r==['Telefonía e internet',3,'gasto','Yoisy Tiani Shupingahua Romero',True,True,True],r)
     r=pg.evaluate("""(()=>{const bp=JSON.stringify(D.P),bg=JSON.stringify(D.G),bc=JSON.stringify(D.conf||{});
       D.P.push(['2026-10-19','15:48','Scotiabank',85.7,'Jo*** An*** Ri*** Pe***',1,'Cuenta Sueldo ***7341','784.465.192.9703']);D.conf=D.conf||{};D.conf[key('2026-10-19','15:48','Scotiabank',85.7)]='n';applyConf();
       const g=D.G.find(x=>x[8]==='784.465.192.9703');D.G.push(['2026-10-20','10:00','Scotiabank','Transferencias a terceros',10,'Sin nombre','','Ma*** Lo***','x1',0]);applyConf();const h=D.G.find(x=>x[8]==='x1');
@@ -844,6 +844,73 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#pov.on #pop .pc2').click()");pg.wait_for_timeout(700)
     _t2=pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent");pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     chk('[estado] Volver a leer todo el año pide confirmación',[_h,_t,_t2]==[1,'¿Volver a leer todo el año?','Estado de tus datos'],[_h,_t,_t2])
+    # Ingresos: el Yape recibido de otra persona se guarda como ingreso; el tuyo no; nunca suma a gastos
+    _r=pg.evaluate("""()=>{const T=(n,de)=>({id:'inc'+n,from:'notificaciones@notificacionesbcp.com.pe',subject:'Constancia de recepción de Yapeo a celular BCP - Servicio de Notificaciones BCP',received:'2026-02-14T20:2'+n+':00Z',text:'Hola Ruben Guillermo, Recibiste un yapeo de S/ 26.0'+n+' de '+de+'. Monto Monto recibido S/ 26.0'+n+' Datos de la operación Operación realizada Yapeo a celular Fecha y hora 14 de febrero de 2026 - 03:2'+n+' PM Enviado por '+de+' ¿No reconoces esta operación?'});
+      const g0=D.G.length,p0=D.P.length,i0=(D.I||[]).length;const r=mergeMails([T(1,'Ayrac Moreno Dick Fernando'),T(2,'Rubén Guillermo Ramos Bernardo')]);
+      const again=mergeMails([T(1,'Ayrac Moreno Dick Fernando')]);return [D.G.length-g0,D.P.length-p0,D.I.length-i0,r.nI.length,again.nI.length,D.I[D.I.length-1][4],D.I[D.I.length-1][5]]}""")
+    chk('[ingresos] Yape recibido de otra persona va a ingresos, el tuyo no y no se duplica',_r==[0,0,1,1,0,'Ayrac Moreno Dick Fernando','Yape y Plin recibidos'],_r)
+    pg.evaluate("()=>{closeAll();show('mov')}");pg.wait_for_timeout(700)
+    pg.evaluate("()=>[...document.querySelectorAll('#mvbar button')].find(b=>b.textContent==='Ingresos').click()");pg.wait_for_timeout(700)
+    pg.evaluate("()=>{st.mes='2026-02';st.sel='2026-02-14';refresh()}");pg.wait_for_timeout(900)
+    _v=pg.evaluate("()=>[!!document.querySelector('#mvbar .chip.on')&&document.querySelector('#mvbar .chip.on').textContent,[...document.querySelectorAll('#dayd .mv')].some(x=>/Ayrac/.test(x.textContent)),!!document.querySelector('#dayd .dtot')&&/Ingresos/.test(document.querySelector('#dayd .dtot').textContent)]")
+    chk('[ingresos] La vista Ingresos muestra el ingreso del día',_v==['Ingresos',True,True],_v)
+    pg.evaluate("()=>[...document.querySelectorAll('#dayd .mv')].find(x=>/Ayrac/.test(x.textContent)).click()");pg.wait_for_timeout(800)
+    _b=pg.evaluate("()=>[...document.querySelectorAll('#pov.on #pop .pcf button')].map(b=>b.className+':'+b.textContent)")
+    chk('[ingresos] El detalle tiene Cambiar tipo (primario) y Es entre mis cuentas (secundario)',_b==['pc1:Cambiar tipo','pc3:Es entre mis cuentas'],_b)
+    pg.evaluate("()=>document.querySelector('#pov.on #pop .pcf .pc3').click()");pg.wait_for_timeout(700)
+    _t=pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent")
+    pg.evaluate("()=>document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(900)
+    _q=pg.evaluate("""()=>{const has=()=>(D.I||[]).some(r=>r[4]==='Ayrac Moreno Dick Fernando');const a=has();mergeMails([{id:'inc1',from:'notificaciones@notificacionesbcp.com.pe',subject:'Constancia de recepción de Yapeo a celular BCP',received:'2026-02-14T20:21:00Z',text:'Monto recibido S/ 26.01 Fecha y hora 14 de febrero de 2026 - 03:21 PM Enviado por Ayrac Moreno Dick Fernando ¿No reconoces'}]);return [a,has()]}""")
+    chk('[ingresos] "Es entre mis cuentas" pide confirmación, lo quita y no vuelve al releer',_t=='Es entre mis cuentas' and _q==[False,False],[_t,_q])
+    pg.evaluate("()=>{D.I=(D.I||[]).filter(x=>x[4]!=='Empleador Prueba');window.__mvP=0;st.mes='';save();closeAll();refresh()}");pg.wait_for_timeout(500)
+    # Registro rápido: el + abre su menú, registra un gasto en efectivo y un ingreso, y los manuales se editan y eliminan
+    pg.evaluate("()=>{closeAll();show('res')}");pg.wait_for_timeout(500)
+    _f=pg.evaluate("()=>{const f=document.getElementById('fab');if(!f)return null;const r=f.getBoundingClientRect(),cs=getComputedStyle(f);return [Math.round(r.width),Math.round(r.height),cs.borderRadius]}")
+    pg.evaluate("()=>document.getElementById('fab').click()");pg.wait_for_timeout(600)
+    _m=pg.evaluate("()=>[document.getElementById('fabm').classList.contains('on'),[...document.querySelectorAll('#fabm button span')].map(s=>s.textContent),!!document.querySelector('#fabm button svg')]")
+    chk('[registro] El + es redondo y abre Registrar ingreso / Registrar gasto con íconos',_f and _f[0]==_f[1] and _f[2]=='50%' and _m==[True,['Registrar ingreso','Registrar gasto'],True],[_f,_m])
+    pg.evaluate("()=>document.querySelectorAll('#fabm button')[1].click()");pg.wait_for_timeout(800)
+    pg.fill('#pov.on #pop .qa','18.50');pg.fill('#pov.on #pop input.cc-i >> nth=0','Pollería Prueba')
+    _c=pg.evaluate("()=>[document.querySelector('#pov.on #pop .pt').textContent,document.querySelectorAll('#pov.on #pop .qk')[0].querySelectorAll('button:not(.qm) svg').length>=3,!!document.querySelector('#pov.on #pop .qk .qm')]")
+    pg.evaluate("()=>{document.querySelector('#pov.on #pop .qk .qm').click()}");pg.wait_for_timeout(500)
+    _x=pg.evaluate("()=>document.querySelector('#pov.on #pop .qx').classList.contains('on')&&document.querySelectorAll('#pov.on #pop .qx .qk button').length>0")
+    pg.evaluate("()=>{const b=[...document.querySelectorAll('#pov.on #pop .qx .qk button')].find(b=>/Comida/.test(b.textContent));b&&b.click()}");pg.wait_for_timeout(300)
+    pg.evaluate("()=>document.querySelector('#pov.on #pop .pcf .pc1').click()");pg.wait_for_timeout(900)
+    _g=pg.evaluate("()=>{const r=D.G.find(x=>x[5]==='Pollería Prueba');return r?[r[2],r[3],r[4],/^man:/.test(r[11])]:null}")
+    chk('[registro] Registrar gasto: opciones con ícono, "Más" despliega el resto y se guarda en efectivo',_c==['Registrar gasto',True,True] and _x and _g==['Efectivo','Comida y ocio',18.5,True],[_c,_x,_g])
+    pg.evaluate("()=>{const r=D.G.find(x=>x[5]==='Pollería Prueba');popup(r,'g')}");pg.wait_for_timeout(800)
+    _a=pg.evaluate("()=>[[...document.querySelectorAll('#pov.on #pop .pcf button')].map(b=>b.className+':'+b.textContent),!document.querySelector('#pov.on #pop .ph .px.mb')]")
+    pg.evaluate("()=>document.querySelector('#pov.on #pop .pcf .pc3').click()");pg.wait_for_timeout(700)
+    pg.evaluate("()=>document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(900)
+    _d=pg.evaluate("()=>D.G.some(x=>x[5]==='Pollería Prueba')")
+    chk('[registro] Un gasto registrado a mano tiene Editar y Eliminar (con confirmación)',_a==[['pc1:Editar','pc3:Eliminar'],True] and _d is False,[_a,_d])
+    pg.evaluate("()=>{closeAll();quickForm('i')}");pg.wait_for_timeout(800)
+    pg.fill('#pov.on #pop .qa','4500');pg.fill('#pov.on #pop input.cc-i >> nth=0','Empresa Prueba')
+    pg.evaluate("()=>document.querySelector('#pov.on #pop .pcf .pc1').click()");pg.wait_for_timeout(900)
+    _i=pg.evaluate("()=>{const r=(D.I||[]).find(x=>x[4]==='Empresa Prueba');return r?[r[3],r[5],r[10]]:null}")
+    chk('[registro] Registrar ingreso lo guarda como Sueldo',_i==[4500,'Sueldo',1],_i)
+    _ls=pg.evaluate("()=>{try{return (JSON.parse(localStorage.getItem('gastos.v1')).I||[]).some(x=>x[4]==='Empresa Prueba')}catch(e){return false}}")
+    chk('[registro] Lo registrado queda guardado en el teléfono (sobrevive al recargar)',_ls,_ls)
+    pg.evaluate("()=>{closeAll();quickForm('g')}");pg.wait_for_timeout(700)
+    _v=[]
+    for t in ['12a.5b','1,5','00012.345','-20']:
+        pg.fill('#pov.on #pop .qa','');pg.type('#pov.on #pop .qa',t,delay=5);_v.append(pg.input_value('#pov.on #pop .qa'))
+    chk('[registro] El monto solo acepta números, un decimal y hasta 2 decimales mientras escribes',_v==['12.5','1.5','12.34','20'],_v)
+    pg.evaluate("()=>closeAll()");pg.wait_for_timeout(300)
+    pg.evaluate("()=>{quickForm('i')}");pg.wait_for_timeout(700)
+    pg.evaluate("()=>[...document.querySelectorAll('#pov.on #pop .qk button')].find(b=>/Otra fecha/.test(b.textContent)).click()");pg.wait_for_timeout(500)
+    _o=pg.evaluate("()=>{const B=[...document.querySelectorAll('.qcalp .cal button:not(.e)')];if(B.length<9)return null;return B[8].getBoundingClientRect().left-B[7].getBoundingClientRect().right}")
+    chk('[registro] Los días del calendario no se montan unos sobre otros',_o is not None and _o>=2,_o)
+    pg.evaluate("()=>{document.querySelector('.qcov')&&document.querySelector('.qcov').click();closeAll()}");pg.wait_for_timeout(300)
+    pg.evaluate("()=>{D.I=(D.I||[]).filter(x=>x[4]!=='Empresa Prueba');save();closeAll();refresh()}");pg.wait_for_timeout(400)
+    # Sin nombre: se le puede poner nombre a mano desde el detalle
+    _n=pg.evaluate("""()=>{const r=D.G.find(x=>x[5]==='Sin nombre');if(!r)return 'no-hay';popup(r,'g');return 'ok'}""");pg.wait_for_timeout(700)
+    if _n=='ok':
+        pg.evaluate("()=>[...document.querySelectorAll('#pov.on #pop .pb2 .pnm')].find(b=>b.textContent==='Ponerle nombre').click()");pg.wait_for_timeout(700)
+        pg.fill('#pov.on #pop input.cc-i','Nombre Prueba');pg.evaluate("()=>document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(900)
+        _n=pg.evaluate("()=>{const r=D.G.find(x=>x[5]==='Nombre Prueba');if(!r)return 'no-guardo';r[5]='Sin nombre';save();return (JSON.parse(localStorage.getItem('gastos.v1')).G||[]).some(x=>x[5]==='Sin nombre')?'ok':'no-guardo-local'}")
+    pg.evaluate("()=>closeAll()");pg.wait_for_timeout(300)
+    chk('[nombres] Un movimiento Sin nombre se puede nombrar desde su detalle',_n in('ok','no-hay'),_n)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
