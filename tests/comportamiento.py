@@ -297,10 +297,10 @@ with sync_playwright() as p:
     chk('[correos] La barra muestra el avance real mientras lee los correos',len(pc)>=4 and pc==sorted(pc) and pc[-1]>pc[0] and any('40 de 40' in t for t,p in r),r)
     # 17) Movimientos entre mis cuentas: Limpiar en la misma fila
     pg.evaluate("document.querySelector('#tabs button[data-t=mov]').click()");pg.wait_for_timeout(600)
-    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')].find(b=>b.textContent==='Entre mis cuentas').click()");pg.wait_for_timeout(400)
-    chk('[filtros] La fila queda solo con Gastos, Ingresos y Entre mis cuentas (sin "Ver:" ni Limpiar)',pg.evaluate("!document.getElementById('mvclr')&&!document.querySelector('#mvbar .lb')&&!/Ver:/.test(document.getElementById('mvbar').textContent)&&document.querySelectorAll('#mvbar button').length===3"))
-    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')].find(b=>b.textContent==='Entre mis cuentas').click()");pg.wait_for_timeout(300);pg.evaluate("document.getElementById('fclr').click()");pg.wait_for_timeout(400)
-    chk('[filtros] "Limpiar" del panel de filtros también quita "Entre mis cuentas"',pg.evaluate("window.__mvP===0&&document.querySelector('#mvs button.on').dataset.v==='g'"))
+    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')].find(b=>b.textContent==='Cuentas propias').click()");pg.wait_for_timeout(400)
+    chk('[filtros] La fila queda solo con Gastos, Ingresos y Cuentas propias (sin "Ver:" ni Limpiar)',pg.evaluate("!document.getElementById('mvclr')&&!document.querySelector('#mvbar .lb')&&!/Ver:/.test(document.getElementById('mvbar').textContent)&&document.querySelectorAll('#mvbar button').length===3"))
+    pg.evaluate("[...document.querySelectorAll('#mvbar .chip')].find(b=>b.textContent==='Cuentas propias').click()");pg.wait_for_timeout(300);pg.evaluate("document.getElementById('fclr').click()");pg.wait_for_timeout(400)
+    chk('[filtros] "Limpiar" del panel de filtros también quita "Cuentas propias"',pg.evaluate("window.__mvP===0&&document.querySelector('#mvs button.on').dataset.v==='g'"))
     ys=[]
     for t in ('met','mov','res','met'):
         pg.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)");pg.wait_for_timeout(120)
@@ -422,12 +422,12 @@ with sync_playwright() as p:
     pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     r=pg.evaluate("""(()=>{const row=D.G.find(r=>r[10]&&r[10].length>2);if(!row)return 'sin nota';const el=card(row,'g');const inList=el.textContent.includes(row[10]);popup(row,'g');const inDet=document.querySelector('#pov.on #pop').textContent.includes(row[10]);closeAll();return [inList,inDet]})()""")
     chk('[movimientos] La nota no aparece en la lista y sí en el detalle',r==[False,True] or r=='sin nota',r)
-    # 26) Ventana de un banco: enlaces Gastos · Entre mis cuentas
+    # 26) Ventana de un banco: enlaces Gastos · Cuentas propias
     pg.evaluate("clearAll()");pg.wait_for_timeout(300);pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     pg.evaluate("document.querySelector('#bn button[data-n=pro]').click()");pg.wait_for_timeout(700)
     pg.evaluate("""(()=>{const m=curM(),bk=[...document.querySelectorAll('#ct-box .ccg .ccd')].find(c=>D.P.some(r=>r[0].startsWith(m)&&r[2]===c.querySelector('.bk').textContent));(bk||document.querySelector('#ct-box .ccg .ccd')).click()})()""");pg.wait_for_timeout(900)
     r=pg.evaluate("""(()=>{const b=[...document.querySelectorAll('#pop .sb .chip')];if(!b.length)return 'sin enlaces';const w=innerWidth,vis=()=>[...document.querySelectorAll('#pop .mv')].filter(x=>x.offsetParent);const a=[b.map(x=>x.textContent).join('|'),!document.querySelector('#pop .sb .lb'),vis().every(x=>x.getBoundingClientRect().right<=w+1)];b[1].click();a.push(b[1].classList.contains('on')&&vis().length>0&&!/no cuentan/.test(document.querySelector('#pop p.note').textContent));return a})()""")
-    chk('[cuentas] La ventana del banco tiene los enlaces Gastos y Entre mis cuentas, sin "Ver:", y alterna la lista',r==['Gastos|Entre mis cuentas',True,True,True],r)
+    chk('[cuentas] La ventana del banco tiene los enlaces Gastos y Cuentas propias, sin "Ver:", y alterna la lista',r==['Gastos|Cuentas propias',True,True,True],r)
     pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     # 27) Hoy con filtro de banco o categoría: toda la pantalla respeta el filtro
     pg.evaluate("clearAll()");pg.wait_for_timeout(300);pg.evaluate("closeAll()");pg.wait_for_timeout(300)
@@ -490,7 +490,7 @@ with sync_playwright() as p:
         r2=pg.evaluate("[[...document.querySelectorAll('#hoy .h7 button')].slice(0,6).some(b=>b.textContent.trim()!=='—'),!!document.querySelector('#hoy .avt7')]")
         pg.evaluate("fopen(false)");pg.wait_for_timeout(300);pg.evaluate("clearAll()");pg.wait_for_timeout(300)
         chk('[hoy] Con filtro y "El día" solo se ve la barra de hoy y sin promedio; con "Últimos 7 días" vuelven',r==[True,True,True] and r2==[True,True],[r,r2])
-    # 32) Ventana del banco: alternar Gastos / Entre mis cuentas cambia de altura suave
+    # 32) Ventana del banco: alternar Gastos / Cuentas propias cambia de altura suave
     pg.evaluate("clearAll()");pg.wait_for_timeout(300);pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('#bn button[data-n=pro]').click()");pg.wait_for_timeout(700)
     pg.evaluate("""(()=>{const m=curM(),bk=[...document.querySelectorAll('#ct-box .ccg .ccd')].find(c=>D.P.some(r=>r[0].startsWith(m)&&r[2]===c.querySelector('.bk').textContent));(bk||document.querySelector('#ct-box .ccg .ccd')).click()})()""");pg.wait_for_timeout(900)
@@ -498,7 +498,7 @@ with sync_playwright() as p:
         pg.evaluate("setTimeout(()=>document.querySelectorAll('#pop .sb .chip')[1].click(),5)")
         tops=pg.evaluate("""()=>new Promise(res=>{const o=[],t0=performance.now();const f=()=>{o.push(Math.round(document.querySelector('#pov.on #pop').getBoundingClientRect().top));if(performance.now()-t0<450)requestAnimationFrame(f);else res(o)};requestAnimationFrame(f)})""")
         mid=len(set(tops))
-        chk('[cuentas] Al alternar Gastos y Entre mis cuentas, la ventana cambia de altura suave',tops[0]==tops[-1] or mid>=4,tops[:10])
+        chk('[cuentas] Al alternar Gastos y Cuentas propias, la ventana cambia de altura suave',tops[0]==tops[-1] or mid>=4,tops[:10])
     pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     # 33) Envíos sin destino: confirmar vuelve a la lista (no cierra todo); el último vuelve a Estado de tus datos
     pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("healthSheet()");pg.wait_for_timeout(800)
@@ -661,11 +661,11 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/reg1.png')
     pg.evaluate("document.querySelector('#msc .mxb .pc1').click()");pg.wait_for_timeout(1000)
     st=pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop.pask');return p?[p.querySelector('.pt').textContent,p.querySelector('.note').textContent,[...p.querySelectorAll('.rgo')].map(b=>b.querySelector('b').textContent+(b.classList.contains('on')?'*':''))]:null})()")
-    chk('[registrar] La ventana trae monto y fecha del correo y sugiere Entre mis cuentas',bool(st) and st[0]=='Registrar movimiento' and 'S/ 812.34' in st[1] and '21/10/2026 19:35' in st[1] and st[2]==['Entre mis cuentas*','Gasto'],st)
+    chk('[registrar] La ventana trae monto y fecha del correo y sugiere Cuentas propias',bool(st) and st[0]=='Registrar movimiento' and 'S/ 812.34' in st[1] and '21/10/2026 19:35' in st[1] and st[2]==['Cuentas propias*','Gasto'],st)
     pg.screenshot(path='/tmp/reg2.png')
     pg.evaluate("document.querySelector('#pov.on #pop.pask .pc1').click()");pg.wait_for_timeout(1300)
     r=pg.evaluate("(()=>{const q=D.P.find(x=>x[8]==='r1');return [D.P.length-window.__np,q?[q[0],q[1],q[2],q[3],q[4],q[7]]:null,D.unrec.length]})()")
-    chk('[registrar] Queda en Entre mis cuentas y sale de Avisos sin reconocer',r[0]==1 and r[1]==['2026-10-21','19:35','Agora',812.34,'Interbank','325213567'] and r[2]==0,r)
+    chk('[registrar] Queda en Cuentas propias y sale de Avisos sin reconocer',r[0]==1 and r[1]==['2026-10-21','19:35','Agora',812.34,'Interbank','325213567'] and r[2]==0,r)
     r=pg.evaluate("(()=>{D.unrec.push({id:'r1',banco:'Agora',asunto:'Realizaste una operación',recibido:'2026-10-22T00:35:10Z'});mergeMails([]);const a=D.unrec.length;const n=D.P.length;mergeMails([{id:'r1',subject:'Realizaste una operación',from:'no-reply@operaciones.agora.pe',received:'2026-10-22T00:35:10Z',text:'Operación realizada: Transferencia a otro banco Monto S/ 812.34 Origen Cuenta Ahorramás Soles Destino Rubén Guillermo Ramos Bernardo interbank 003-898-013400783979-45 Fecha y Hora 21/10/2026 - 19:35 ITF Gratis Nro. de Operación 325213567'}]);return [a,D.P.length-n]})()")
     chk('[registrar] No vuelve a la lista ni se duplica cuando la app lo lee',r==[0,0],r)
     r=pg.evaluate("(()=>{const q=D.P.find(x=>x[3]===800&&x[0]==='2026-10-21'&&x[1]==='19:35'&&x[2]==='Agora');if(!q)return 'sin dato';const old=q[8];q[8]=undefined;regInfo&&0;const I={monto:800,fecha:'2026-10-21',hora:'19:35',banco:'Agora',destino:'',nro:null,origen:null,own:true,id:'r2'};const u={id:'r2',banco:'Agora',asunto:'X',recibido:'2026-10-22T00:35:10Z'};D.unrec=[u];askReg(u,I);return 'ok'})()");pg.wait_for_timeout(700)
@@ -699,9 +699,9 @@ with sync_playwright() as p:
       D.P=D.P.filter(x=>x[7]!=='784.465.198.1148');D.G=D.G.filter(x=>x[8]!=='784.465.198.1148');D.G.push(['2026-05-11','14:27','Scotiabank','Transferencias a terceros',20,'Sin nombre','',null,'784.465.198.1148',0]);
       mergeMails([{id:'rp1',subject:'Constancia de operación - Transferencia a otro banco',from:'bancadigital@scotiabank.com.pe',received:'2026-05-11T19:27:00Z',text:base+'Ra*** Be*** Ru*** Gu*** 055-024-001024292238-42 BANCO RIPLEY S.A. Muchas gracias.'}]);
       const p=D.P.find(x=>x[7]==='784.465.198.1148'),g=D.G.find(x=>x[8]==='784.465.198.1148');const o=[p?[p[4],p[5]]:null,!!g];D.P=JSON.parse(bk[0]);D.G=JSON.parse(bk[1]);return o})()""")
-    chk('[releer] "Ra*** Be*** Ru*** Gu***" a Banco Ripley pasa de gasto a Entre mis cuentas con destino Banco Ripley',r==[['Banco Ripley',0],False],r)
+    chk('[releer] "Ra*** Be*** Ru*** Gu***" a Banco Ripley pasa de gasto a Cuentas propias con destino Banco Ripley',r==[['Banco Ripley',0],False],r)
     r=pg.evaluate("""(()=>{const P=n=>SYNC.parseMail({from:'no-reply@operaciones.agora.pe',subject:'Realizaste una operación',text:'Operación realizada: Enviar a celular Monto S/ 4.00 Enviado a '+n+' Destino Yape Fecha y Hora 09/12/2026 - 19:55 Nro. de Operación 1',id:'y',received:'2026-12-10T00:55:00Z'}).row;const a=P('Ajalmar David Manuyama *** ***381'),b=P('Rubén Guillermo Ramos Bernardo *** ***123');return [a.tipo,a.medio,a.destino,b.tipo,b.destino]})()""")
-    chk('[agora] Yape a otra persona es gasto con medio Yape; a tu propio Yape es Entre mis cuentas',r==['gasto','Yape','Ajalmar David Manuyama','propia','Yape'],r)
+    chk('[agora] Yape a otra persona es gasto con medio Yape; a tu propio Yape es Cuentas propias',r==['gasto','Yape','Ajalmar David Manuyama','propia','Yape'],r)
     # Análisis: mantener presionado y sumar (un bloque a la vez, suma exacta)
     pg.evaluate("closeAll()");pg.evaluate("show('mes')");pg.wait_for_timeout(900)
     def _xy(sel,i):
