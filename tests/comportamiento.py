@@ -781,6 +781,15 @@ with sync_playwright() as p:
     pg.evaluate("show('mov')");pg.wait_for_timeout(600)
     r=pg.evaluate("(()=>{const e=document.querySelector('#cal button.sel');return e?getComputedStyle(e).boxShadow:null})()")
     chk('[movimientos] El día elegido lleva el borde por dentro (no se ve más grande)',r is None or 'inset' in r,r)
+    # Envíos sin destino: con la selección activa, los círculos quedan alineados
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    pg.evaluate("rowsSheet('Envíos sin destino',[],'',null,D.P.filter(r=>r[5]).slice(0,8))");pg.wait_for_timeout(900)
+    if pg.evaluate("document.querySelectorAll('#pop .mvg .mv').length")>2:
+        x,y=pg.evaluate("(()=>{const r=document.querySelector('#pop .mvg .mv').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+        pg.mouse.move(x,y);pg.mouse.down();pg.wait_for_timeout(650);pg.mouse.up();pg.wait_for_timeout(400)
+        r=pg.evaluate("(()=>{const L=[...document.querySelectorAll('#pop .mvg .mv .cc-ck')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().left);return [L.length,Math.max(...L)-Math.min(...L)]})()")
+        chk('[envíos] Al seleccionar, los círculos quedan alineados en una sola columna',r[0]>1 and r[1]<1.01,r)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
