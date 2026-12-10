@@ -837,6 +837,13 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#pov.on #pop .cc-del').click()");pg.wait_for_timeout(700)
     pg.evaluate("document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(900);pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     chk('[categorías] La propia abre sus movimientos, edita y vuelve',[_a,_b,_c]==[['Prueba mov',True],'Editar categoría','Prueba mov'],[_a,_b,_c])
+    # Estado de tus datos: "Volver a leer todo el año" pide confirmación y Cancelar no relee
+    pg.evaluate("()=>{closeAll();healthSheet()}");pg.wait_for_timeout(700)
+    _h=pg.evaluate("()=>{const b=[...document.querySelectorAll('#pov.on #pop button')].find(x=>x.textContent==='Volver a leer todo el año');if(!b)return null;b.click();return 1}");pg.wait_for_timeout(700)
+    _t=pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent")
+    pg.evaluate("document.querySelector('#pov.on #pop .pc2').click()");pg.wait_for_timeout(700)
+    _t2=pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent");pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    chk('[estado] Volver a leer todo el año pide confirmación',[_h,_t,_t2]==[1,'¿Volver a leer todo el año?','Estado de tus datos'],[_h,_t,_t2])
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
