@@ -144,6 +144,7 @@ function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)i
 /* m: {subject, from, received, text}  →  {row} | {skip} | {unrec} */
 function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
+ /* correos publicitarios del banco (campañas, sorteos): traen montos en la letra chica pero no son movimientos */if(/ley n.{0,3}\s*28493|t[eé]rminos y condiciones de la campa|si no deseas recibir estos correos|participa por/i.test(t)&&!/n[uú]mero de operaci[oó]n|nro\.? de operaci[oó]n|c[oó]digo de operaci[oó]n/i.test(t))return{skip:1};
  /* avisos de afiliación/desafiliación y dinero recibido: no son gastos */if(/constancia de (des)?afiliaci[oó]n|recepci[oó]n de yapeo|^constancia de recepci[oó]n/i.test(s))return{skip:1};
  let r=null;try{r=PARSE[bank](s,t,m.received)}catch(e){r=null}
  if(r&&r.skip)return{skip:1};
