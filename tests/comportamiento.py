@@ -256,11 +256,13 @@ with sync_playwright() as p:
     # 14) Lectura de correos: modificados/restaurados y relectura semanal de 30 días
     SIMU="""async(cfg)=>{const calls=[];SYNC.signedIn=()=>true;SYNC.clientId=()=>'x';window.fillNames=null;SYNC.cloudPut=async()=>({ok:true});SYNC.cloudGet=async()=>({same:true});
       SYNC.fetchMails=async(since)=>{calls.push(['rec',since]);return []};SYNC.fetchModified=async(since,before)=>{calls.push(['mod',since,before]);return cfg.restored?[cfg.restored]:[]};
-      if(cfg.mod)localStorage.setItem('mail.mod',cfg.mod);else localStorage.removeItem('mail.mod');if(cfg.wk)localStorage.setItem('mail.wk',String(Date.now()));else localStorage.removeItem('mail.wk');
+      if(cfg.fix)localStorage.removeItem('fix.sc1');else localStorage.setItem('fix.sc1','1');if(cfg.mod)localStorage.setItem('mail.mod',cfg.mod);else localStorage.removeItem('mail.mod');if(cfg.wk)localStorage.setItem('mail.wk',String(Date.now()));else localStorage.removeItem('mail.wk');
       const b=document.getElementById('upd');delete b.dataset.busy;await updateNow(false);return [calls,localStorage.getItem('mail.mod'),localStorage.getItem('mail.wk')]}"""
     r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True})
     rec=[c for c in r[0] if c[0]=='rec'];mod=[c for c in r[0] if c[0]=='mod']
     chk('[correos] Además de los nuevos, busca los correos modificados o restaurados desde la última revisión',len(rec)==1 and len(mod)==1 and mod[0][1]=='2026-12-01T00:00:00Z',r[0])
+    r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True,'fix':True});r2=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True})
+    chk('[correos] Relee una sola vez los meses con traspasos de Scotiabank sin destino',len([c for c in r[0] if c[0]=='rec'])>1 and len([c for c in r2[0] if c[0]=='rec'])==1 and pg.evaluate("localStorage.getItem('fix.sc1')")=='1',[len(r[0]),len(r2[0])])
     chk('[correos] Guarda la hora de la revisión para la próxima vez',bool(r[1]) and r[1]!='2026-12-01T00:00:00Z',r[1])
     r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':False})
     since=[c for c in r[0] if c[0]=='rec'][0][1]
@@ -671,6 +673,22 @@ with sync_playwright() as p:
         r=pg.evaluate("(()=>{const n=D.P.filter(x=>x[3]===800&&x[0]==='2026-10-21'&&x[1]==='19:35').length;D.unrec.push({id:'r2',banco:'Agora',asunto:'X',recibido:'2026-10-22T00:35:10Z'});mergeMails([]);return [n,D.unrec.length,!!D.P.find(x=>x[8]==='r2')]})()")
     chk('[registrar] Si ya estaba registrado no lo duplica y no vuelve a la lista',r=='sin dato' or r==[1,0,True],r)
     pg.evaluate("SYNC.getMail=window.__g0;D.P=D.P.filter(x=>x[8]!=='r1'&&x[8]!=='r2');D.unrec=[];save();closeAll()");pg.wait_for_timeout(400)
+    # Scotiabank a otro banco a tu nombre: queda tuyo con destino Agora (y solo esa operación)
+    r=pg.evaluate("""(()=>{const bk=JSON.stringify(D.P);const T='Hola Ruben, Esta es la constancia de tu transferencia: 03 jun., 04:20 pm Transferencia a otro banco Número de operación 784.465.197.3025 Cuenta de origen: Cuenta Sueldo *** ***7341 Monto enviado: S/ 500.00 Total cargado: S/ 500.00 Cuenta de destino: Ru*** Gu*** Ra*** Be*** 094-001-410000965450-54 Sip/Agora/Oh! Descripción de la operación: AGORA RUBEN Muchas gracias.';
+      const had=D.P.some(x=>x[7]==='784.465.197.3025');if(!had)D.P.push(['2026-06-03','16:20','Scotiabank',500,'',1,'Cuenta Sueldo ***7341','784.465.197.3025'],['2026-06-03','16:20','Scotiabank',500,'',1,'Cuenta Sueldo ***7341','784.465.197.3037']);
+      mergeMails([{id:'sc1',subject:'Constancia de operación - Transferencia a otro banco',from:'bancadigital@scotiabank.com.pe',received:'2026-06-03T21:20:30Z',text:T}]);
+      const a=D.P.find(x=>x[7]==='784.465.197.3025'),b=D.P.find(x=>x[7]==='784.465.197.3037');const out=[a[4],a[5],b?b[4]:'-',b?b[5]:'-'];D.P=JSON.parse(bk);return out})()""")
+    chk('[scotiabank] Traspaso a otro banco a tu nombre queda con destino Agora y sin "por confirmar"',r==['Agora',0,'',1],r)
+    # La frase de cada pantalla va al inicio del contenido (no en la cabecera)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300);fr={}
+    for tb in ['res','mov','mes','pro','met','pro','res']:
+        pg.evaluate(f"show('{tb}')");pg.wait_for_timeout(500)
+        fr[tb]=pg.evaluate("(()=>{const l=document.getElementById('lead');if(!l)return null;const pn=document.querySelector('.pan.on');return [pn.contains(l),!document.querySelector('.sum').contains(l),l.textContent]})()")
+    chk('[cabecera] La frase de la pantalla está en el contenido en todas las pestañas',all(v and v[0] and v[1] and v[2] for v in fr.values()),fr)
+    # Aviso de límite en Hoy: debajo de la tarjeta principal, sin línea divisoria
+    pg.evaluate("closeAll()");pg.evaluate("show('res')");pg.wait_for_timeout(500)
+    r=pg.evaluate("""(()=>{const m=D.actualizado.slice(0,7),R=nodeu(D.G).filter(r=>r[0].startsWith(m));const k=R.length?R[0][3]:null;if(!k)return 'sin datos';const c0=MT.cats[k];MT.cats[k]=Math.max(1,R.filter(r=>r[3]===k).reduce((x,r)=>x+r[4],0)*1.05);alertas();const a=document.getElementById('alr'),hb=document.querySelector('#hoy .hb1');const res=[!!a&&a.style.display!=='none',!!hb&&hb.nextElementSibling===a,getComputedStyle(a).borderBottomWidth];if(c0==null)delete MT.cats[k];else MT.cats[k]=c0;alertas();return res})()""")
+    chk('[hoy] El aviso de límite queda debajo de la tarjeta principal y sin línea',r=='sin datos' or r==[True,True,'0px'],r)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()

@@ -19,7 +19,7 @@ function cat(s){s=String(s||'').toLowerCase();
  if(/kfc|chicken|cevicher|restaur|pizza|tai loy|chifa|izi\*|bembos|burger|quebotana|pollo|cafe|coffee|starbucks|cinerama|rex|plaza/.test(s))return'Comida y ocio';
  if(/falabella|ecommerce|tizza|carteras|compra|dp |pvea|tienda|saga|ripley|mercado/.test(s))return'Compras';
  return'Otros'}
-const OWN=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos bernardo|^ru\*+/i;
+const OWN=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos bernardo|^ru\*+/i;const bkName=v=>{v=String(v||'');return /agora|\bsip\b|\boh!?/i.test(v)?'Agora':/interbank/i.test(v)?'Interbank':/\bbcp\b|cr[eé]dito/i.test(v)?'BCP':/bbva/i.test(v)?'BBVA':/scotia/i.test(v)?'Scotiabank':/falabella/i.test(v)?'Banco Falabella':''};
 const mk=(o)=>Object.assign({origen:null,nro:null,comision:0,porConfirmar:0},o);
 const first=(re,t)=>{const m=re.exec(t);return m?m[1].trim():null};
 const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite|recordatorio|tus movimientos con/i;
@@ -79,7 +79,9 @@ function scotia(s,t,rcv){
  if(/Transferencia Plin/i.test(s)){const dest=first(/Enviado a:\s*(.+?)\s+\*\*\*\s+\*\*\*/,t)||first(/Enviado a:\s*(.+?)\s+(?:Descripci[oó]n:|Con Plin|Muchas|Nota:|https?:)/,t)||'';
   if(/^rub[eé]n/i.test(dest))return mk(Object.assign(base,{tipo:'propia',destino:dest}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',destino:dest,medio:first(/Destino:\s*(.+?)\s+(Comisión|Enviado a)/,t)||'Sin indicar'}))}
- if(/otro banco/i.test(s))return mk(Object.assign(base,{tipo:'propia',porConfirmar:1,destino:(first(/Cuenta de destino:\s*(.+?)(?:\s+\d{3}-|\s+Muchas)/,t)||'Otro banco').slice(0,60)}));
+ if(/otro banco/i.test(s)){const cd=first(/Cuenta de destino:\s*(.+?)\s+(?:Descripci[oó]n|Muchas gracias|Aviso de Confidencialidad|Nota:)/,t)||first(/Cuenta de destino:\s*(.+?)(?:\s+\d{3}-|\s+Muchas)/,t)||'',nm=cd.replace(/\s+\d{3}-[\d-]+.*$/,'').trim(),bt=(/\d{3}-[\d-]+\s+(.+)$/.exec(cd)||[])[1]||'',bk=bkName(bt);
+  /* a tu nombre (completo o enmascarado): es tuya, con el banco de destino */if(nm&&OWN.test(nm))return mk(Object.assign(base,{tipo:'propia',porConfirmar:0,destino:bk||'Otro banco'}));
+  return mk(Object.assign(base,{tipo:'propia',porConfirmar:1,destino:(nm||'Otro banco').slice(0,60)}))}
  if(/entre mis cuentas/i.test(s))return mk(Object.assign(base,{tipo:'propia',destino:first(/Cuenta de destino:\s*(.+?)\s+Muchas/,t)||'Tus cuentas'}));
  return null}
 
