@@ -689,6 +689,10 @@ with sync_playwright() as p:
     pg.evaluate("closeAll()");pg.evaluate("show('res')");pg.wait_for_timeout(500)
     r=pg.evaluate("""(()=>{const m=D.actualizado.slice(0,7),R=nodeu(D.G).filter(r=>r[0].startsWith(m));const k=R.length?R[0][3]:null;if(!k)return 'sin datos';const c0=MT.cats[k];MT.cats[k]=Math.max(1,R.filter(r=>r[3]===k).reduce((x,r)=>x+r[4],0)*1.05);alertas();const a=document.getElementById('alr'),hb=document.querySelector('#hoy .hb1');const res=[!!a&&a.style.display!=='none',!!hb&&hb.nextElementSibling===a,getComputedStyle(a).borderBottomWidth];if(c0==null)delete MT.cats[k];else MT.cats[k]=c0;alertas();return res})()""")
     chk('[hoy] El aviso de límite queda debajo de la tarjeta principal y sin línea',r=='sin datos' or r==[True,True,'0px'],r)
+    r=pg.evaluate("""async()=>{const m=D.actualizado.slice(0,7),R=nodeu(D.G).filter(r=>r[0].startsWith(m));const k=R.length?R[0][3]:null;if(!k)return 'sin datos';const c0=MT.cats[k];MT.cats[k]=Math.max(1,R.filter(r=>r[3]===k).reduce((x,r)=>x+r[4],0)*1.05);
+      document.getElementById('hoy').replaceChildren();alertas();const before=[...document.querySelectorAll('#alr')].filter(e=>e.isConnected).length;hoyView();await new Promise(r=>setTimeout(r,300));
+      const a=document.getElementById('alr'),hb=document.querySelector('#hoy .hb1');const res=[before,!!hb&&hb.nextElementSibling===a,document.querySelectorAll('#alr').length];if(c0==null)delete MT.cats[k];else MT.cats[k]=c0;alertas();return res}""")
+    chk('[hoy] Si el aviso se calcula antes de dibujar la tarjeta, igual queda debajo (nunca arriba)',r=='sin datos' or r==[0,True,1],r)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
