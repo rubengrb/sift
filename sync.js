@@ -30,6 +30,9 @@ function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if
  const cm=/Comisión\s+(Gratis|S\/\s*[\d.,]+)/.exec(t),com=cm&&cm[1]!=='Gratis'?parseFloat(cm[1].replace(/[^\d.]/g,''))||0:0;
  const base={banco:'Agora',monto,fecha,hora,nro,comision:com};
  if(/^Transferencia a mis cuentas/i.test(op))return mk(Object.assign(base,{tipo:'propia',destino:first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'',origen:first(/Origen\s+(.+?)\s+Destino/,t)}));
+ if(/^Transferencia a otro banco/i.test(op)){const d=(first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'').replace(/\s+\d[\d-]{8,}\d\s*$/,'').trim(),or=first(/Origen\s+(.+?)\s+Destino/,t)||'';const it=/ITF\s+(Gratis|S\/\s*[\d.,]+)/.exec(t);if(it&&it[1]!=='Gratis')base.comision=(base.comision||0)+(parseFloat(it[1].replace(/[^\d.]/g,''))||0);
+  if(OWN.test(d)){const bk=(/\b(interbank|bcp|bbva|scotiabank|falabella|agora)\b/i.exec(d)||[])[1];return mk(Object.assign(base,{tipo:'propia',origen:or,destino:bk?{interbank:'Interbank',bcp:'BCP',bbva:'BBVA',scotiabank:'Scotiabank',falabella:'Banco Falabella',agora:'Agora'}[bk.toLowerCase()]:'Otro banco'}))}
+  {const bk=(/\s+(interbank|bcp|bbva|scotiabank|falabella|banbif|pichincha|caja\s+\S+|mibanco)\s*$/i.exec(d)||[]);return mk(Object.assign(base,{tipo:'gasto',origen:or,destino:bk[0]?d.slice(0,-bk[0].length).trim():d,categoria:'Transferencias a terceros',medio:bk[1]?bk[1].replace(/\b\w/g,c=>c.toUpperCase()).replace(/^(Bcp|Bbva)$/,x=>x.toUpperCase()):'Otro banco'}))}}
  if(/^Enviar a celular/i.test(op)){let me=first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'Sin indicar';if(/^entidad financiera$/i.test(me))me='Entidad financiera';
   return mk(Object.assign(base,{tipo:'gasto',destino:first(/Enviado a\s+(.+?)\s+\*/,t)||first(/Enviado a\s+(.+?)\s+Destino/,t)||'',categoria:'Transferencias a terceros',medio:me}))}
  if(/^Pago (a comercios|de servicios)/i.test(op)){const e=first(/Empresa\s+(.+?)\s+Fecha y Hora/,t)||'';return mk(Object.assign(base,{tipo:'gasto',destino:e,categoria:cat(e)}))}
@@ -140,7 +143,7 @@ function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=
  if(r&&r.skip)return{skip:1};
  if(r&&/(?:Monto y moneda|Monto(?: enviado| transferido| pagado| de transferencia)?|Importe transferido|Total del consumo)\s*:?\s*(?:US\$|\$)/i.test(t))r.moneda='USD';
  if(r&&(!(r.monto>0)||!r.fecha||(r.tipo==='gasto'&&!r.destino)))return{unrec:{id:m.id,banco:bank,asunto:s+' (datos incompletos)',recibido:m.received}};
- if(r){const mg=first(/\bMensaje\s+(?!Canal\b)(.{1,200}?)\s+Canal\b/,t)||first(/\b(?:Descripci[oó]n|Motivo)\s*:?\s+(?!Con Plin|Muchas gracias|Nota\b|Canal\b)(.{1,200}?)\s+(?:Con Plin|Muchas gracias|Nota:|Canal\b|$)/,t);if(mg)r.mensaje=mg;return{row:r}}
+ if(r){const mg=first(/\bMensaje\s+(?!Canal\b)(.{1,200}?)\s+Canal\b/,t)||first(/\b(?:Descripci[oó]n(?: de la operaci[oó]n)?|Motivo)\s*:?\s+(?!Con Plin|Muchas gracias|Nota\b|Canal\b)(.{1,200}?)\s+(?:Con Plin|Muchas gracias|Nota:|Canal\b|Aviso de Confidencialidad|Notice of Confidentiality|$)/,t);if(mg)r.mensaje=mg;return{row:r}}
  if(/constancia|operación|consumo|movimientos|transferencia|retiro|pago/i.test(s))return{unrec:{id:m.id,banco:bank,asunto:s,recibido:m.received}};
  return{skip:1}}
 
