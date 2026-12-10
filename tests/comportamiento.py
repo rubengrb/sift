@@ -256,13 +256,13 @@ with sync_playwright() as p:
     # 14) Lectura de correos: modificados/restaurados y relectura semanal de 30 días
     SIMU="""async(cfg)=>{const calls=[];SYNC.signedIn=()=>true;SYNC.clientId=()=>'x';window.fillNames=null;SYNC.cloudPut=async()=>({ok:true});SYNC.cloudGet=async()=>({same:true});
       SYNC.fetchMails=async(since)=>{calls.push(['rec',since]);return []};SYNC.fetchModified=async(since,before)=>{calls.push(['mod',since,before]);return cfg.restored?[cfg.restored]:[]};
-      if(cfg.fix)localStorage.removeItem('fix.sc1');else localStorage.setItem('fix.sc1','1');if(cfg.mod)localStorage.setItem('mail.mod',cfg.mod);else localStorage.removeItem('mail.mod');if(cfg.wk)localStorage.setItem('mail.wk',String(Date.now()));else localStorage.removeItem('mail.wk');
+      if(cfg.fix)localStorage.removeItem('rr.y26');else localStorage.setItem('rr.y26','1');if(cfg.mod)localStorage.setItem('mail.mod',cfg.mod);else localStorage.removeItem('mail.mod');if(cfg.wk)localStorage.setItem('mail.wk',String(Date.now()));else localStorage.removeItem('mail.wk');
       const b=document.getElementById('upd');delete b.dataset.busy;await updateNow(false);return [calls,localStorage.getItem('mail.mod'),localStorage.getItem('mail.wk')]}"""
     r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True})
     rec=[c for c in r[0] if c[0]=='rec'];mod=[c for c in r[0] if c[0]=='mod']
     chk('[correos] Además de los nuevos, busca los correos modificados o restaurados desde la última revisión',len(rec)==1 and len(mod)==1 and mod[0][1]=='2026-12-01T00:00:00Z',r[0])
     r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True,'fix':True});r2=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':True})
-    chk('[correos] Relee una sola vez los meses con traspasos de Scotiabank sin destino',len([c for c in r[0] if c[0]=='rec'])>1 and len([c for c in r2[0] if c[0]=='rec'])==1 and pg.evaluate("localStorage.getItem('fix.sc1')")=='1',[len(r[0]),len(r2[0])])
+    chk('[correos] Relee una sola vez todos los correos del año (enero a hoy) y luego vuelve a lo normal',any(c[0]=='rec' and c[1].startswith('2026-01-01') for c in r[0]) and len([c for c in r[0] if c[0]=='rec'])>=12 and len([c for c in r2[0] if c[0]=='rec'])==1 and pg.evaluate("localStorage.getItem('rr.y26')")=='1',[len(r[0]),len(r2[0])])
     chk('[correos] Guarda la hora de la revisión para la próxima vez',bool(r[1]) and r[1]!='2026-12-01T00:00:00Z',r[1])
     r=pg.evaluate(SIMU,{'mod':'2026-12-01T00:00:00Z','wk':False})
     since=[c for c in r[0] if c[0]=='rec'][0][1]
@@ -693,6 +693,14 @@ with sync_playwright() as p:
       document.getElementById('hoy').replaceChildren();alertas();const before=[...document.querySelectorAll('#alr')].filter(e=>e.isConnected).length;hoyView();await new Promise(r=>setTimeout(r,300));
       const a=document.getElementById('alr'),hb=document.querySelector('#hoy .hb1');const res=[before,!!hb&&hb.nextElementSibling===a,document.querySelectorAll('#alr').length];if(c0==null)delete MT.cats[k];else MT.cats[k]=c0;alertas();return res}""")
     chk('[hoy] Si el aviso se calcula antes de dibujar la tarjeta, igual queda debajo (nunca arriba)',r=='sin datos' or r==[0,True,1],r)
+    # Releer: nombre enmascarado en otro orden, banco que no está en la lista, y gasto que en realidad fue a tu cuenta
+    r=pg.evaluate("""(()=>{const bk=[JSON.stringify(D.P),JSON.stringify(D.G)];const base='Hola Ruben, Esta es la constancia de tu transferencia: 11 may., 02:27 pm Transferencia a otro banco Número de operación 784.465.198.1148 Cuenta de origen: Cuenta Sueldo *** ***7341 Monto enviado: S/ 20.00 Total cargado: S/ 20.00 Cuenta de destino: ';
+      D.P=D.P.filter(x=>x[7]!=='784.465.198.1148');D.G=D.G.filter(x=>x[8]!=='784.465.198.1148');D.G.push(['2026-05-11','14:27','Scotiabank','Transferencias a terceros',20,'Sin nombre','',null,'784.465.198.1148',0]);
+      mergeMails([{id:'rp1',subject:'Constancia de operación - Transferencia a otro banco',from:'bancadigital@scotiabank.com.pe',received:'2026-05-11T19:27:00Z',text:base+'Ra*** Be*** Ru*** Gu*** 055-024-001024292238-42 BANCO RIPLEY S.A. Muchas gracias.'}]);
+      const p=D.P.find(x=>x[7]==='784.465.198.1148'),g=D.G.find(x=>x[8]==='784.465.198.1148');const o=[p?[p[4],p[5]]:null,!!g];D.P=JSON.parse(bk[0]);D.G=JSON.parse(bk[1]);return o})()""")
+    chk('[releer] "Ra*** Be*** Ru*** Gu***" a Banco Ripley pasa de gasto a Entre mis cuentas con destino Banco Ripley',r==[['Banco Ripley',0],False],r)
+    r=pg.evaluate("""(()=>{const P=n=>SYNC.parseMail({from:'no-reply@operaciones.agora.pe',subject:'Realizaste una operación',text:'Operación realizada: Enviar a celular Monto S/ 4.00 Enviado a '+n+' Destino Yape Fecha y Hora 09/12/2026 - 19:55 Nro. de Operación 1',id:'y',received:'2026-12-10T00:55:00Z'}).row;const a=P('Ajalmar David Manuyama *** ***381'),b=P('Rubén Guillermo Ramos Bernardo *** ***123');return [a.tipo,a.medio,a.destino,b.tipo,b.destino]})()""")
+    chk('[agora] Yape a otra persona es gasto con medio Yape; a tu propio Yape es Entre mis cuentas',r==['gasto','Yape','Ajalmar David Manuyama','propia','Yape'],r)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
