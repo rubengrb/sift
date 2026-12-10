@@ -296,7 +296,7 @@ with sync_playwright() as p:
     # 17) Movimientos entre mis cuentas: Limpiar en la misma fila
     pg.evaluate("document.querySelector('#tabs button[data-t=mov]').click()");pg.wait_for_timeout(600)
     pg.evaluate("[...document.querySelectorAll('#mvbar .chip')][1].click()");pg.wait_for_timeout(400)
-    chk('[filtros] La fila "Ver:" queda solo con los enlaces (sin Limpiar)',pg.evaluate("!document.getElementById('mvclr')&&document.querySelector('#mvbar .lb').textContent==='Ver:'&&document.querySelectorAll('#mvbar button').length===2"))
+    chk('[filtros] La fila queda solo con Gastos y Entre mis cuentas (sin "Ver:" ni Limpiar)',pg.evaluate("!document.getElementById('mvclr')&&!document.querySelector('#mvbar .lb')&&!/Ver:/.test(document.getElementById('mvbar').textContent)&&document.querySelectorAll('#mvbar button').length===2"))
     pg.evaluate("[...document.querySelectorAll('#mvbar .chip')][1].click()");pg.wait_for_timeout(300);pg.evaluate("document.getElementById('fclr').click()");pg.wait_for_timeout(400)
     chk('[filtros] "Limpiar" del panel de filtros también quita "Entre mis cuentas"',pg.evaluate("window.__mvP===0&&document.querySelector('#mvs button.on').dataset.v==='g'"))
     ys=[]
