@@ -674,6 +674,14 @@ with sync_playwright() as p:
         r=pg.evaluate("(()=>{const n=D.P.filter(x=>x[3]===800&&x[0]==='2026-10-21'&&x[1]==='19:35').length;D.unrec.push({id:'r2',banco:'Agora',asunto:'X',recibido:'2026-10-22T00:35:10Z'});mergeMails([]);return [n,D.unrec.length,!!D.P.find(x=>x[8]==='r2')]})()")
     chk('[registrar] Si ya estaba registrado no lo duplica y no vuelve a la lista',r=='sin dato' or r==[1,0,True],r)
     pg.evaluate("SYNC.getMail=window.__g0;D.P=D.P.filter(x=>x[8]!=='r1'&&x[8]!=='r2');D.unrec=[];save();closeAll()");pg.wait_for_timeout(400)
+    # Sin "Registrar movimiento" disponible (p.ej. un consumo de tarjeta ya registrado): quedan solo Ocultar aviso y Abrir en Outlook, uno primario y el otro secundario (nunca los dos iguales)
+    pg.evaluate("""window.__g0=SYNC.getMail;D.hid={ids:[],pats:[]};D.unrec=[{id:'r3',banco:'Interbank',asunto:'Consumo con tarjeta',recibido:'2026-05-10T17:44:00Z'}];
+      SYNC.getMail=async()=>({mail:{received:'2026-05-10T17:44:00Z',subject:'Consumo con tarjeta',text:'Ruben, realizaste un consumo sin datos reconocibles de monto ni fecha.',link:'https://outlook.live.com/x'}})""")
+    pg.evaluate("healthSheet()");pg.wait_for_timeout(600);pg.evaluate("unrecSheet()");pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelector('#pov.on #pop .cc-r').click()");pg.wait_for_timeout(900)
+    lk2=pg.evaluate("[...document.querySelectorAll('#msc .mxb button, #msc > .mtx > a, #msc a')].map(b=>b.className+':'+b.textContent)")
+    chk('[registrar] Sin "Registrar movimiento": Ocultar aviso y Abrir en Outlook quedan uno primario y otro secundario',lk2==['pc1:Ocultar aviso','pc3:Abrir en Outlook'],lk2)
+    pg.evaluate("try{closeMail()}catch(e){};SYNC.getMail=window.__g0;D.unrec=[];save();closeAll()");pg.wait_for_timeout(400)
     # Scotiabank a otro banco a tu nombre: queda tuyo con destino Agora (y solo esa operación)
     r=pg.evaluate("""(()=>{const bk=JSON.stringify(D.P);const T='Hola Ruben, Esta es la constancia de tu transferencia: 03 jun., 04:20 pm Transferencia a otro banco Número de operación 784.465.197.3025 Cuenta de origen: Cuenta Sueldo *** ***7341 Monto enviado: S/ 500.00 Total cargado: S/ 500.00 Cuenta de destino: Ru*** Gu*** Ra*** Be*** 094-001-410000965450-54 Sip/Agora/Oh! Descripción de la operación: AGORA RUBEN Muchas gracias.';
       const had=D.P.some(x=>x[7]==='784.465.197.3025');if(!had)D.P.push(['2026-06-03','16:20','Scotiabank',500,'',1,'Cuenta Sueldo ***7341','784.465.197.3025'],['2026-06-03','16:20','Scotiabank',500,'',1,'Cuenta Sueldo ***7341','784.465.197.3037']);
@@ -870,7 +878,7 @@ with sync_playwright() as p:
     _f=pg.evaluate("()=>{const f=document.getElementById('fab');if(!f)return null;const r=f.getBoundingClientRect(),cs=getComputedStyle(f);return [Math.round(r.width),Math.round(r.height),cs.borderRadius]}")
     pg.evaluate("()=>document.getElementById('fab').click()");pg.wait_for_timeout(600)
     _m=pg.evaluate("()=>[document.getElementById('fabm').classList.contains('on'),[...document.querySelectorAll('#fabm button span')].map(s=>s.textContent),!!document.querySelector('#fabm button svg')]")
-    chk('[registro] El + es redondo y abre Registrar ingreso / Registrar gasto con íconos',_f and _f[0]==_f[1] and _f[2]=='50%' and _m==[True,['Registrar ingreso','Registrar gasto'],True],[_f,_m])
+    chk('[registro] El + es redondo y abre Registrar ingreso / Registrar gasto / Escanear comprobante con íconos',_f and _f[0]==_f[1] and _f[2]=='50%' and _m==[True,['Registrar ingreso','Registrar gasto','Escanear comprobante'],True],[_f,_m])
     pg.evaluate("()=>document.querySelectorAll('#fabm button')[1].click()");pg.wait_for_timeout(800)
     pg.fill('#pov.on #pop .qa','18.50');pg.fill('#pov.on #pop input.cc-i >> nth=0','Pollería Prueba')
     _c=pg.evaluate("()=>[document.querySelector('#pov.on #pop .pt').textContent,document.querySelectorAll('#pov.on #pop .qk')[0].querySelectorAll('button:not(.qm) svg').length>=3,!!document.querySelector('#pov.on #pop .qk .qm')]")
@@ -893,6 +901,17 @@ with sync_playwright() as p:
     chk('[registro] Registrar ingreso lo guarda como Sueldo',_i==[4500,'Sueldo',1],_i)
     _ls=pg.evaluate("()=>{try{return (JSON.parse(localStorage.getItem('gastos.v1')).I||[]).some(x=>x[4]==='Empresa Prueba')}catch(e){return false}}")
     chk('[registro] Lo registrado queda guardado en el teléfono (sobrevive al recargar)',_ls,_ls)
+    pg.evaluate("()=>{closeAll();window.BarcodeDetector=class{constructor(o){}async detect(v){return [{rawValue:'20123456789|03|B001|00000123|4.50|24.50|10/12/2026|1|12345678'}]}};navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=2;c.height=2;return c.captureStream?c.captureStream():new MediaStream()}}")
+    pg.evaluate("()=>scanReceipt()");pg.wait_for_timeout(900)
+    _sc=pg.evaluate("()=>[(document.querySelector('#pov.on #pop .pt')||{}).textContent,(document.querySelector('#pov.on #pop .qa')||{}).value]")
+    chk('[registro] Escanear comprobante: lee el QR y llega a Registrar gasto con el monto listo',_sc==['Registrar gasto','24.50'],_sc)
+    pg.evaluate("()=>closeAll()");pg.wait_for_timeout(300)
+    pg.evaluate("()=>delete window.BarcodeDetector");pg.evaluate("()=>scanReceipt()");pg.wait_for_timeout(300)
+    _sf=pg.evaluate("()=>(document.querySelector('#pov.on #pop p.note')||{}).textContent")
+    pg.wait_for_timeout(1500)
+    _sf2=pg.evaluate("()=>[(document.querySelector('#pov.on #pop .pt')||{}).textContent,(document.querySelector('#pov.on #pop .qa')||{}).value]")
+    chk('[registro] Escanear comprobante: si el navegador no puede leer QR, avisa y pasa al formulario manual',bool(_sf) and 'no puede leer' in _sf and _sf2==['Registrar gasto',''],[_sf,_sf2])
+    pg.evaluate("()=>closeAll()");pg.wait_for_timeout(300)
     pg.evaluate("()=>{closeAll();quickForm('g')}");pg.wait_for_timeout(700)
     _v=[]
     for t in ['12a.5b','1,5','00012.345','-20']:
