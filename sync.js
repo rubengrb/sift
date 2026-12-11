@@ -98,7 +98,8 @@ function bcp(s,t){
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:first(/Destino\s+(.+?)\s+Desde/,t)||'Sin indicar'}))}
  if(/Transferencia a Otros Bancos/i.test(s)){const monto=amt(first(/Monto enviado\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(monto==null)return null;const dest=first(/Enviado a\s+(.+?)\s+\*{4}/,t)||'';
   const base={banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+(?:Mensaje|Canal)/,t),destino:dest,comision:parseFloat((first(/Comisión\s+S\/\s*([\d.]+)/,t)||'0'))||0};
-  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  /* a tu nombre en otro banco: llega a ese banco (p. ej. Scotiabank Peru S.a.a → Scotiabank) */const bd=(first(/Banco destino\s+(.+?)\s+(?:Moneda|Tipo de env)/,t)||'').trim();
+  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'},bd?{destino:bkName(bd)}:{}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
  if(/Entre mis Cuentas/i.test(s)){const monto=amt(first(/Monto transferido\s+(S\/\s*[\d,.]+)/,t));if(monto==null)return null;
   return mk({tipo:'propia',banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+Enviado a/,t),destino:first(/Enviado a\s+(.+?)\s+Canal/,t)||'Tus cuentas'})}
@@ -115,8 +116,9 @@ function bbva(s,t){
  if(/Transf\. Interbancaria|Transf\. a ctas\. propias/i.test(s)){const monto=amt(first(/Importe transferido\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const fh=/Fecha y hora de la operación\s+(\d{1,2}) ([a-zñáé]+),? (\d{4}),? (\d{1,2}):(\d\d)/i.exec(t);if(monto==null||!fh||!mon(fh[2]))return null;
   const dest=first(/Nombre del beneficiario\s+(.+?)(?:\s+Esta cuenta|\s+Recuerda|$)/,t)||'';
   const base={banco:'BBVA',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/Número de operación\s+(\d+)/,t),origen:first(/Cuenta de origen\s+(.+?)\s+Cuenta de destino/,t),destino:dest||first(/Banco de destino\s+(.+?)\s+Nombre/,t)||'',comision:parseFloat((first(/Comisi[oó]n(?: otra plaza)?\s+S\/\s*([\d.]+)/,t)||'0'))||0};
-  if(/ctas\. propias/i.test(s)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
+  /* banco que recibe (p. ej. BANCO DE CRÉDITO DEL PERÚ → BCP; BANCO INTERAMERICANO DE FINANZ → BanBif) */const bd=(first(/Banco de destino\s+(.+?)\s+Nombre/,t)||'').trim();
+  /* a tu nombre en otro banco: es tuya, y llega a ese banco (no a tu nombre) */if(/ctas\. propias/i.test(s)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'},!/ctas\. propias/i.test(s)&&bd?{destino:bkName(bd)}:{}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkName(bd)||(bd?bd.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):'Entidad financiera')}))}
  if(/transferencia PLIN/i.test(s)){const monto=amt(first(/Plineaste\s+(S\/\s*[\d,.]+)/,t));const fh=/Fecha y hora:\s*(\d{1,2}) de ([a-zñáé]+),? (\d{4}) (\d{1,2}):(\d\d)/i.exec(t);if(monto==null||!fh||!mon(fh[2]))return null;
   return mk({tipo:'gasto',banco:'BBVA',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/Número de operación:\s*(\S+)/,t),destino:first(/Plineaste\s+S\/\s*[\d,.]+\s+a\s+(.+?)\s+Detalles/,t)||'',categoria:'Transferencias a terceros',medio:first(/Destino:\s*(.+?)\s+ITF/,t)||'Sin indicar',comision:parseFloat((first(/ITF:\s*S\/\s*([\d.]+)/,t)||'0'))||0})}
  return null}
@@ -143,7 +145,7 @@ function falabella(s,t){
 const PARSE={Agora:agora,Interbank:interbank,Scotiabank:scotia,BCP:bcp,BBVA:bbva,'Banco Falabella':falabella};
 function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)if(addr.endsWith(k))return BANKS[k];return null}
 /* m: {subject, from, received, text}  →  {row} | {skip} | {unrec} */
-function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
+function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|cid:[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
  /* correos publicitarios del banco (campañas, sorteos): traen montos en la letra chica pero no son movimientos */if(/ley n.{0,3}\s*28493|t[eé]rminos y condiciones de la campa|si no deseas recibir estos correos|participa por/i.test(t)&&!/n[uú]mero de operaci[oó]n|nro\.? de operaci[oó]n|c[oó]digo de operaci[oó]n/i.test(t))return{skip:1};
  /* dinero recibido por Yape en el BCP: es un ingreso, salvo que lo envíes tú mismo (ya figura como traspaso desde tu otra cuenta) */if(bank==='BCP'&&/recepci[oó]n de yapeo/i.test(s)){const monto=amt(first(/Monto recibido\s+(S\/\s*[\d,.]+)/,t)),fh=/Fecha y hora\s+(\d{1,2}) de ([a-záéíóú]+) de (\d{4})\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(t),de=(first(/Enviado por\s+(.+?)\s+(?:¿No reconoces|Comun[ií]cate|Juntos somos)/,t)||first(/Recibiste un yapeo de S\/\s*[\d,.]+ de (.+?)\.\s/,t)||'').trim();if(monto==null||!fh||!mon(fh[2]))return{unrec:{id:m.id,banco:bank,asunto:s+' (datos incompletos)',recibido:m.received}};if(de&&OWN.test(de))return{skip:1};return{row:{tipo:'ingreso',banco:'BCP',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),destino:de||'Sin nombre',categoria:'Yape y Plin recibidos',medio:'Yape',nro:first(/N[uú]mero de operaci[oó]n\s+(\d+)/,t),origen:null}}}
