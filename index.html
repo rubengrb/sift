@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="11/12 07:42";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="11/12 08:00";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -10593,12 +10593,12 @@ const st={yr:'',qs:'mes',ord:{k:'f',d:-1},med:'',mes:'',banco:'',cat:'',deu:true
 try{const m=+localStorage.getItem('meta');if(m>0)st.meta=m}catch(e){}
 const sum=R=>R.reduce((a,r)=>a+r[4],0),nodeu=R=>R.filter(r=>r[3]!=='Pago de deudas');
 const _cm={t:0,v:''};function scopeOk(d){if(st.qs==='day')return d===(st.sel||D.actualizado);if(st.qs==='mes'){const n=performance.now();if(n-_cm.t>40){_cm.v=curM();_cm.t=n}return d.startsWith(_cm.v)}return true}
-const _tx=new WeakMap(),rowTx=r=>{const g=r[3]+'\u0001'+r[5]+'\u0001'+(r[10]||''),c=_tx.get(r);if(c&&c.g===g)return c.t;const t=qn(lab(r[3])+' '+r[5]+' '+r[2]+' '+r[4]+(r[10]?' '+r[10]:''));_tx.set(r,{g,t});return t};
+const _tx=new WeakMap(),rowTx=r=>{const g=r[3]+'\u0001'+r[5]+'\u0001'+(r[10]||'')+'\u0001'+(r[8]||''),c=_tx.get(r);if(c&&c.g===g)return c.t;const t=qn(lab(r[3])+' '+r[5]+' '+r[2]+' '+r[4]+(r[10]?' '+r[10]:'')+(r[8]?' '+r[8]:''));_tx.set(r,{g,t});return t};
 const qn=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');const qNow=()=>{const e=document.getElementById('q');return e?qn(e.value).trim():''};
 const scopeFn=()=>{if(st.qs==='day'){const dd=st.sel||D.actualizado;return d=>d===dd}if(st.qs==='mes'){const M=curM();return d=>d.startsWith(M)}return()=>true};
 const mkSrch=()=>{if(document.body.dataset.t==='mov')return null;const q=qNow();if(!q)return null;const sc=scopeFn();return r=>sc(r[0])&&rowTx(r).includes(q)};
-function srchI(r){const q=qNow();return !q||(scopeOk(r[0])&&qn(r[2]+' '+r[4]+' '+r[5]+' '+r[6]+' '+r[3]+' '+(r[9]||'')).includes(q))}
-function srchP(r){const q=qNow();return !q||(scopeOk(r[0])&&qn(r[2]+' '+r[4]+' '+r[6]+' '+r[3]).includes(q))}
+function srchI(r){const q=qNow();return !q||(scopeOk(r[0])&&qn(r[2]+' '+r[4]+' '+r[5]+' '+r[6]+' '+r[3]+' '+(r[9]||'')+' '+(r[7]||'')).includes(q))}
+function srchP(r){const q=qNow();return !q||(scopeOk(r[0])&&qn(r[2]+' '+r[4]+' '+r[6]+' '+r[3]+' '+(r[7]||'')).includes(q))}
 function F(o={}){const sp=mkSrch();return D.G.filter(r=>(st.deu||r[3]!=='Pago de deudas')&&(!st.yr||r[0].startsWith(st.yr))&&(!sp||sp(r))&&(!st.banco||r[2]===st.banco)&&(!st.cat||r[3]===st.cat)&&(!st.med||r[6]===st.med)&&(o.month===false||!st.mes||r[0].startsWith(st.mes)))}
 const months=()=>[...new Set(D.G.map(r=>r[0].slice(0,7)))].filter(m=>!st.yr||m.startsWith(st.yr)).sort();
 const years=()=>[...new Set(D.G.map(r=>r[0].slice(0,4)))].sort();
@@ -10742,6 +10742,7 @@ const MLS=MLAB.slice().sort((a,b)=>b.length-a.length),MSTOP=/^(aviso de confiden
 function mailParse(t0){const t=mailClean(t0);let P=mailParse1(t);if(P)return P;
  const L=t.split('\n').map(x=>x.trim()).filter(Boolean),rows=[];let cur=null,title='';
  for(const l of L){if(MSTOP.test(l)&&rows.length)break;if(/^_+$|^(montos|datos de la operaci[oó]n|detalles? de la operaci[oó]n|detalles? de tu \w+|detalle)$/i.test(l)){cur=null;continue}const m=/^operaci[oó]n realizada:?\s*([^\s:].*)$/i.exec(l);if(m){title=m[1];continue}
+  if(cur&&!cur[1].length&&l.length<70&&!/^[¿¡]/.test(l)){cur[1].push(l);continue}
   const lw=l.toLowerCase();let hit=null;for(const k of MLS){if(lw===k||(lw.startsWith(k)&&/^[\s:]/.test(l.slice(k.length)))){hit=k;break}}
   if(hit){const v=l.slice(hit.length).replace(/^[\s:]+/,'').trim();cur=[l.slice(0,hit.length).replace(/:$/,''),v?[v]:[]];rows.push(cur);continue}
   if(cur&&cur[1].length<3&&l.length<70&&!/^[¿¡]/.test(l))cur[1].push(l);else cur=null}
@@ -11425,7 +11426,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="11/12 07:42";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="11/12 08:00";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>

@@ -50,15 +50,15 @@ function interbank(s,t){
   if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia',destino:bkName(bd)||bd||'Tus cuentas'}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bd||'Sin indicar'}))}
  if(/^Constancia de (pago|recarga)/i.test(s)){
-  const fh=/Fecha y hora\s+(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto\s+(.+?)(?:\s+Realiza|$)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
-  const e=first(/Empresa\s+(.+?)\s+(?:Recibo|Tel[eé]fono|Datos|Moneda y monto)/,t)||first(/Comercio\s+(.+?)\s+Moneda y monto/,t)||'';
-  /* pago con tarjeta (QR o POS): el origen viene en "Medio de pago" */const mp=first(/Medio de pago\s+(.+?)\s+Comercio/,t);
-  return mk({tipo:'gasto',banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación\s+(\d+)/,t),origen:first(/Cuenta cargo\s+(.+?)\s+Empresa/,t)||(mp?mp.replace(/\s*\d{4,6}\*+(\d{4})$/,' ****$1'):null),destino:e.replace(/^(.+?)\s+\1$/i,'$1'),categoria:/recarga/i.test(s)?'Telefonía e internet':cat(e)})}
+  const fh=/(?:Fecha y hora:?\s+)?\b(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto:?\s+(.+?)(?:\s+Realiza|$)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
+  const e=first(/Empresa:?\s+(.+?)\s+(?:Recibo|Tel[eé]fono|Datos|Moneda y monto)/,t)||first(/Comercio:?\s+(.+?)\s+Moneda y monto/,t)||'';
+  /* pago con tarjeta (QR o POS): el origen viene en "Medio de pago" */const mp=first(/Medio de pago:?\s+(.+?)\s+Comercio/,t);
+  return mk({tipo:'gasto',banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación:?\s+(\d+)/,t),origen:first(/Cuenta cargo:?\s+(.+?)\s+Empresa/,t)||(mp?mp.replace(/\s*\d{4,6}\*+(\d{4})$/,' ****$1'):null),destino:e.replace(/^(.+?)\s+\1$/i,'$1'),categoria:/recarga/i.test(s)?'Telefonía e internet':cat(e)})}
  if(/^Constancia de transferencia/i.test(s)){
-  const fh=/Fecha y hora\s+(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto\s+(.+?)(?:\s+Realiza|$)/,t)||first(/Monto y moneda\s+(.+?)\s+Comisi/,t));if(!fh||monto==null||!mon(fh[2]))return null;
-  const dest=first(/Cuenta destino\s+(.+?)\s+(?:Tipo de operaci|Moneda y monto|Monto y moneda)/,t)||'';
-  const base={banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación\s+(\d+)/,t),origen:first(/Cuenta (?:a )?cargo\s+(.+?)\s+Cuenta destino/,t),destino:dest.replace(/\s+\d{8,}.*$/,'').replace(/\s+Soles\s*$/,'')};
-  if(/^Cuenta (Simple|Sueldo|Ahorro|Corriente|Digital)/i.test(dest)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  const fh=/(?:Fecha y hora:?\s+)?\b(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto:?\s+(.+?)(?:\s+Realiza|$)/,t)||first(/Monto y moneda:?\s+(.+?)\s+Comisi/,t));if(!fh||monto==null||!mon(fh[2]))return null;
+  const dest=first(/Cuenta destino:?\s+(.+?)\s+(?:Tipo de operaci|Moneda y monto|Monto y moneda)/,t)||'';
+  const base={banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación:?\s+(\d+)/,t),origen:first(/Cuenta (?:a )?cargo:?\s+(.+?)\s+Cuenta destino/,t),destino:dest.replace(/\s+\d{8,}.*$/,'').replace(/\s+Soles\s*$/,'')};
+  if(/^(Cuenta\s+)?(Simple|Sueldo|Ahorro|Corriente|Digital|Millonaria)\b/i.test(dest)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
  return null}
 
