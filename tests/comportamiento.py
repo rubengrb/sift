@@ -793,6 +793,20 @@ with sync_playwright() as p:
     r=pg.evaluate("(()=>{const e=document.querySelector('#ml .mlr.on');if(!e)return null;const sh=getComputedStyle(e).boxShadow,tmp=document.createElement('i');tmp.style.color='var(--c)';document.body.appendChild(tmp);const c=getComputedStyle(tmp).color;tmp.remove();return [sh.includes(c),sh]})()")
     chk('[meses] El mes elegido lleva el borde del color de la paleta',r is not None and r[0],r)
     pg.evaluate("st.mes='';refresh()");pg.wait_for_timeout(300)
+    # Análisis: "El día" y "El mes" del filtro deben filtrar de una vez, sin escribir nada en el buscador
+    pg.evaluate("closeAll();show('mes');document.querySelector('#ftog').click()");pg.wait_for_timeout(500)
+    pg.evaluate("document.querySelector('#qs button[data-s=day]').click()");pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#fok2').click()");pg.wait_for_timeout(500)
+    r=pg.evaluate("""(()=>{const esperado=sum(F({month:false}).filter(x=>x[0]===D.actualizado));return [/Hoy/.test(document.querySelector('#mh-l').textContent),document.querySelector('#mh-n').textContent===f2(esperado),!!document.querySelector('#fchips button.ch')&&/Hoy/.test(document.querySelector('#fchips').textContent)]})()""")
+    chk('[análisis] "El día" filtra Análisis al día de hoy sin escribir nada en el buscador',r==[True,True,True],r)
+    r=pg.evaluate("(()=>{document.querySelector('#fchips button.ch').click();return [st.qs,/Todo el año/.test(document.querySelector('#mh-l').textContent)]})()");pg.wait_for_timeout(400)
+    chk('[análisis] Quitar el chip "Hoy" vuelve a Todo el año y resincroniza el selector',r==['all',True],r)
+    pg.evaluate("document.querySelector('#ftog').click()");pg.wait_for_timeout(400)
+    pg.evaluate("document.querySelector('#qs button[data-s=mes]').click()");pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#fok2').click()");pg.wait_for_timeout(500)
+    r=pg.evaluate("[st.mes===curM(),document.querySelector('#mh-l').textContent===mlabel(curM())]")
+    chk('[análisis] "El mes" del filtro pasa a ver solo el mes en curso',r==[True,True],r)
+    pg.evaluate("closeAll();st.mes='';st.qs='all';refresh()");pg.wait_for_timeout(300)
     pg.evaluate("show('mov')");pg.wait_for_timeout(600)
     r=pg.evaluate("(()=>{const e=document.querySelector('#cal button.sel');return e?getComputedStyle(e).boxShadow:null})()")
     chk('[movimientos] El día elegido lleva el borde por dentro (no se ve más grande)',r is None or 'inset' in r,r)
@@ -829,6 +843,9 @@ with sync_playwright() as p:
     pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     r=pg.evaluate("""(()=>{const b=JSON.stringify(D.desc||[]);D.desc=[];const T='Hola, Ruben Cambia tus dólares hoy y participa por: ¡La devolución de tu operación más alta en dólares! Cuenta Digital: TREA referencial. Para una cuenta con saldo promedio mensual de S/ 1000 sin movimientos. TÉRMINOS Y CONDICIONES DE LA CAMPAÑA: Promoción válida... Información enviada de conformidad con la legislación sobre correo electrónico comercial no solicitado – SPAM según Ley N° 28493.';const p=SYNC.parseMail({from:'bancadigital@scotiabank.com.pe',subject:'Ruben, cambia tus dólares y gana',text:T,id:'pr1',received:'2026-08-19T18:02:00Z'});mergeMails([{from:'bancadigital@scotiabank.com.pe',subject:'Ruben, cambia tus dólares y gana',text:T,id:'pr1',received:'2026-08-19T18:02:00Z'}]);const d=(D.desc||[]).map(x=>x.motivo);D.desc=JSON.parse(b);return [!!p.skip,d]})()""")
     chk('[avisos] Correos publicitarios del banco se descartan como "Publicidad del banco"',r==[True,['Publicidad del banco']],r)
+    # Modo Calle (activar/desactivar): aviso de seguridad, no es un movimiento, no debe caer en "sin reconocer"
+    r=pg.evaluate("""(()=>{const b=JSON.stringify(D.desc||[]);D.desc=[];const T='Hola Ruben, A continuación te enviamos el detalle de tu desactivación de Modo Calle Constancia de desactivación Modo Calle 09 Set 2026 1:43 AM Listo, se desactivó con éxito tu Modo Calle en tu Interbank APP. Si no reconoces esta operación, puedes llamar a banca telefónica al (01) 311-9000.';const p=SYNC.parseMail({from:'servicioalcliente@netinterbank.com.pe',subject:'Constancia de desactivación Modo Calle',text:T,id:'mc1',received:'2026-09-09T06:43:00Z'});mergeMails([{from:'servicioalcliente@netinterbank.com.pe',subject:'Constancia de desactivación Modo Calle',text:T,id:'mc1',received:'2026-09-09T06:43:00Z'}]);const un=D.unrec.some(u=>u.id==='mc1'),d=(D.desc||[]).map(x=>x.motivo);D.desc=JSON.parse(b);return [!!p.skip,un,d]})()""")
+    chk('[avisos] Activar/desactivar Modo Calle se descarta como "Aviso de seguridad o configuración", no queda sin reconocer',r==[True,False,['Aviso de seguridad o configuración']],r)
     pg.evaluate("closeAll();openCfg(false,'ajustes')");pg.wait_for_timeout(800)
     r=pg.evaluate("[...document.querySelectorAll('#pov.on #pop .ajs-row')].map(x=>x.querySelector('b,.ajs-t')?x.innerText.split('\\n')[0]:'')")
     chk('[ajustes] Un solo acceso a Estado de tus datos (sin Actualizar ni Revisar repetidos)','Estado de tus datos' in r and not any('Revisar' in x for x in r) and 'Datos' not in r,r)
@@ -853,6 +870,16 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#pov.on #pop .cc-del').click()");pg.wait_for_timeout(700)
     pg.evaluate("document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(900);pg.evaluate("closeAll()");pg.wait_for_timeout(400)
     chk('[categorías] La propia abre sus movimientos, edita y vuelve',[_a,_b,_c]==[['Prueba mov',True],'Editar categoría','Prueba mov'],[_a,_b,_c])
+    # Regla aprendida: al abrirla, corrige la categoría de cualquier movimiento rezagado que no la tenga
+    pg.evaluate("""(()=>{window.__bkR=JSON.stringify(D.G);
+ D.G.push(['2026-09-03','10:00','Scotiabank','Comida y ocio',23,'Prueba Regla Test','Yape',null,'rt1',0,'','rt1']);
+ D.G.push(['2026-09-04','11:00','Scotiabank','Transferencias a terceros',15,'Prueba Regla Test','Yape',null,'rt2',0,'','rt2']);
+ window.__setRule('prueba regla test','Comida y ocio')})()""");pg.wait_for_timeout(300)
+    pg.evaluate("closeAll();openCats()");pg.wait_for_timeout(800)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/prueba regla test/i.test(b.textContent)).click()");pg.wait_for_timeout(600)
+    r=pg.evaluate("(()=>{const cats=D.G.filter(x=>x[8]==='rt1'||x[8]==='rt2').map(x=>x[3]);const pill=(document.querySelector('#pill .pt')||{}).textContent||'';return [cats,pill]})()")
+    chk('[categorías] Al abrir una regla aprendida, corrige la categoría de sus movimientos rezagados',r[0]==['Comida y ocio','Comida y ocio'] and 'Comida y ocio' in r[1],r)
+    pg.evaluate("closeAll();D.G=JSON.parse(window.__bkR);window.__setRule('prueba regla test',null)");pg.wait_for_timeout(300)
     # Estado de tus datos: "Volver a leer todo el año" pide confirmación y Cancelar no relee
     pg.evaluate("()=>{closeAll();healthSheet()}");pg.wait_for_timeout(700)
     _h=pg.evaluate("()=>{const b=[...document.querySelectorAll('#pov.on #pop button')].find(x=>x.textContent==='Volver a leer todo el año');if(!b)return null;b.click();return 1}");pg.wait_for_timeout(700)
