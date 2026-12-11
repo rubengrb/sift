@@ -22,7 +22,7 @@ function cat(s){s=String(s||'').toLowerCase();
 const OWN=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos[\s-]+bernardo|^ru\*+|^(?=.*\bru\*)\s*(?:(?:ru|gu|ra|be)\*+\s*){2,4}$/i;const bkName=v=>{v=String(v||'').trim();if(!v)return '';if(/agora|\bsip\b|\boh!?(\b|$)/i.test(v))return 'Agora';const K=[[/interbank/i,'Interbank'],[/\bbcp\b|cr[eé]dito del per/i,'BCP'],[/bbva|continental/i,'BBVA'],[/scotia/i,'Scotiabank'],[/falabella/i,'Banco Falabella'],[/ripley/i,'Banco Ripley'],[/pichincha/i,'Banco Pichincha'],[/banbif|interamericano/i,'BanBif'],[/mibanco/i,'Mibanco'],[/naci[oó]n/i,'Banco de la Nación'],[/gnb/i,'Banco GNB']];for(const[r,n]of K)if(r.test(v))return n;/* banco que no está en la lista: el nombre del correo, sin S.A. y con mayúscula inicial */return v.replace(/\s*S\.?\s*A\.?\s*A?\.?$/i,'').replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).slice(0,40)};
 const mk=(o)=>Object.assign({origen:null,nro:null,comision:0,porConfirmar:0},o);
 const first=(re,t)=>{const m=re.exec(t);return m?m[1].trim():null};
-const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite|recordatorio|tus movimientos con|bloque/i;
+const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|contrase|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite|recordatorio|tus movimientos con|bloque/i;
 
 function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if(!op)return null;
  const monto=amt(first(/Monto\s+(S\/\s*[\d,.]+)/,t));const fh=/Fecha y Hora\s+(\d\d)\/(\d\d)\/(\d{4})\s*-\s*(\d\d:\d\d)/.exec(t);if(monto==null||!fh)return null;
@@ -74,6 +74,8 @@ function scotia(s,t,rcv){
  const fecha=limaYear(rcv)+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora=hm(fh[3],fh[4],fh[5]);const nro=first(/Número de operación\s+([\d.]+)/,t);
  if(/Pago de servicio/i.test(t)&&/Monto pagado:/.test(t)){const m=amt(first(/Monto pagado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Empresa o institución:\s*(.+?)\s+Servicio:/,t)||'';
   return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:first(/Pagado con:\s*(.+?)\s+\*+/,t),destino:e,categoria:cat(e)})}
+ if(/Recarga de celular/i.test(t)&&/Monto de recarga:/.test(t)){const m=amt(first(/Monto de recarga:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const op=first(/Operador:\s*(.+?)\s+N[uú]mero de celular/,t)||'',cel=first(/N[uú]mero de celular:\s*(\d+)/,t)||'';
+  return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:first(/Pagado con:\s*(.+?)\s+\*+/,t),destino:(op||'Recarga celular')+(cel?' · '+cel:''),categoria:'Telefonía e internet'})}
  if(/Pago con QR/i.test(t)&&/Pagaste a:/.test(t)){const m=amt(first(/Monto:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Pagaste a:\s*(.+?)(?:\s+Muchas|$)/,t)||'';const tj=first(/Pagaste con:\s*(.+?)\s+\*+\s*\*+\s*\*+\s*\*+\s*(\d{4})/,t);const n4=/\*{4}\s*(\d{4})\s+Monto:/.exec(t);
   return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:tj?tj+(n4?' ****'+n4[1]:''):'Tarjeta de Débito',destino:e,categoria:cat(e)})}
  let origen=first(/Cuenta de origen:\s*(.+?)\s+Monto enviado:/,t);if(origen)origen=origen.replace(/\*+\s*\*+/,'***');
