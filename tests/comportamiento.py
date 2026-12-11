@@ -710,6 +710,12 @@ with sync_playwright() as p:
     chk('[releer] "Ra*** Be*** Ru*** Gu***" a Banco Ripley pasa de gasto a Cuentas propias con destino Banco Ripley',r==[['Banco Ripley',0],False],r)
     r=pg.evaluate("""(()=>{const P=n=>SYNC.parseMail({from:'no-reply@operaciones.agora.pe',subject:'Realizaste una operación',text:'Operación realizada: Enviar a celular Monto S/ 4.00 Enviado a '+n+' Destino Yape Fecha y Hora 09/12/2026 - 19:55 Nro. de Operación 1',id:'y',received:'2026-12-10T00:55:00Z'}).row;const a=P('Ajalmar David Manuyama *** ***381'),b=P('Rubén Guillermo Ramos Bernardo *** ***123');return [a.tipo,a.medio,a.destino,b.tipo,b.destino]})()""")
     chk('[agora] Yape a otra persona es gasto con medio Yape; a tu propio Yape es Cuentas propias',r==['gasto','Yape','Ajalmar David Manuyama','propia','Yape'],r)
+    # Interbank: consumo con tarjeta (campos Tarjeta/Comercio/Monto/Fecha/Hora separados); "BIM-<nombre>" es un envío a una persona, no una compra
+    r=pg.evaluate("""(()=>SYNC.parseMail({from:'servicioalcliente@netinterbank.com.pe',subject:'Ruben, realizaste un consumo con tu Tarjeta Interbank Visa Débito Clásica',
+      text:'Ruben, realizaste un consumo con tu Tarjeta Interbank Visa Débito Clásica Conoce el detalle: Tarjeta: ****7148 Comercio: BIM-DORIS MARGARITA RON Monto: S/. 10.00 Fecha: 05/05/2026 Hora: 02:03 PM',
+      id:'cx1',received:'2026-05-05T19:03:00Z'}).row)()""")
+    chk('[interbank] Consumo con tarjeta "BIM-<nombre>" se registra como gasto (Transferencias a terceros), no como aviso sin reconocer',
+        r=={'origen':'Tarjeta ****7148','nro':None,'comision':0,'porConfirmar':0,'banco':'Interbank','monto':10,'fecha':'2026-05-05','hora':'14:03','tipo':'gasto','destino':'DORIS MARGARITA RON','categoria':'Transferencias a terceros','medio':'BIM'},r)
     # Análisis: mantener presionado y sumar (un bloque a la vez, suma exacta)
     pg.evaluate("closeAll()");pg.evaluate("show('mes')");pg.wait_for_timeout(900)
     def _xy(sel,i):
