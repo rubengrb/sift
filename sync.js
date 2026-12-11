@@ -7,7 +7,7 @@ const pad=n=>String(n).padStart(2,'0');
 const mon=s=>MON[String(s).toLowerCase().replace(/\./g,'')];
 function hm(h,m,ap){h=+h;if(ap){ap=ap.toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0}return pad(h)+':'+m}
 const norm=t=>String(t||'').replace(/[\u200b\u00ad]/g,'').replace(/\s+/g,' ').trim();
-function amt(s,usd){const m=/(US\$|\$|S\/)\s*([\d,]+(?:\.\d+)?)/.exec(s||'');if(!m)return null;let v=parseFloat(m[2].replace(/,/g,''));return v}
+function amt(s,usd){const m=/(US\$|\$|S\/\.?)\s*([\d,]+(?:\.\d+)?)/.exec(s||'');if(!m)return null;let v=parseFloat(m[2].replace(/,/g,''));return v}
 const limaYear=iso=>new Date(new Date(iso).getTime()-5*3600e3).getUTCFullYear();
 function cat(s){s=String(s||'').toLowerCase();
  if(/cooperativa|kashio/.test(s))return'Pago de deudas';
@@ -19,7 +19,19 @@ function cat(s){s=String(s||'').toLowerCase();
  if(/kfc|chicken|cevicher|restaur|pizza|tai loy|chifa|izi\*|bembos|burger|quebotana|pollo|cafe|coffee|starbucks|cinerama|rex|plaza/.test(s))return'Comida y ocio';
  if(/falabella|ecommerce|tizza|carteras|compra|dp |pvea|tienda|saga|ripley|mercado/.test(s))return'Compras';
  return'Otros'}
-const OWN=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos[\s-]+bernardo|^ru\*+|^(?=.*\bru\*)\s*(?:(?:ru|gu|ra|be)\*+\s*){2,4}$/i;const bkName=v=>{v=String(v||'').trim();if(!v)return '';if(/agora|\bsip\b|\boh!?(\b|$)/i.test(v))return 'Agora';const K=[[/interbank/i,'Interbank'],[/\bbcp\b|cr[eé]dito del per/i,'BCP'],[/bbva|continental/i,'BBVA'],[/scotia/i,'Scotiabank'],[/falabella/i,'Banco Falabella'],[/ripley/i,'Banco Ripley'],[/pichincha/i,'Banco Pichincha'],[/banbif|interamericano/i,'BanBif'],[/mibanco/i,'Mibanco'],[/naci[oó]n/i,'Banco de la Nación'],[/gnb/i,'Banco GNB']];for(const[r,n]of K)if(r.test(v))return n;/* banco que no está en la lista: el nombre del correo, sin S.A. y con mayúscula inicial */return v.replace(/\s*S\.?\s*A\.?\s*A?\.?$/i,'').replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).slice(0,40)};
+/* "soy yo mismo" (traspaso entre tus cuentas, no gasto ni ingreso): se arma a partir del nombre de quien inició sesión, para que funcione con cualquier usuario, no solo con un nombre fijo */
+const OWN_DEFAULT=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos[\s-]+bernardo|^ru\*+|^(?=.*\bru\*)\s*(?:(?:ru|gu|ra|be)\*+\s*){2,4}$/i;
+function buildOwnRe(nombre){const W=String(nombre||'').normalize('NFC').trim().split(/\s+/).filter(Boolean);if(W.length<2)return null;
+ const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),first=W[0],last=W[W.length-1],secondLast=W.length>2?W[W.length-2]:'';
+ const alt=['^\\s*'+esc(first)+'\\b'];/* el nombre, solo o seguido de lo que sea */
+ if(secondLast&&last)alt.push(esc(secondLast)+'[\\s-]+'+esc(last));/* los apellidos juntos, sin el nombre */
+ const inits=W.map(w=>esc(w.slice(0,2)));alt.push('^'+inits[0]+'\\*+');/* nombre enmascarado solo: "Ru***" */
+ if(inits.length>1)alt.push('^(?=.*\\b'+inits[0]+'\\*)\\s*(?:(?:'+inits.join('|')+')\\*+\\s*){2,4}$');/* nombre completo enmascarado, en cualquier orden */
+ try{return new RegExp(alt.join('|'),'i')}catch(e){return null}}
+let __ownCache=null,__ownKey;
+const OWN={test(s){let n='';try{n=(JSON.parse(localStorage.getItem('perfil.cta')||'null')||{}).nombre||''}catch(e){}
+  if(n!==__ownKey){__ownKey=n;__ownCache=(n&&buildOwnRe(n))||OWN_DEFAULT}
+  return __ownCache.test(s)}};const bkName=v=>{v=String(v||'').trim();if(!v)return '';if(/agora|\bsip\b|\boh!?(\b|$)/i.test(v))return 'Agora';const K=[[/interbank/i,'Interbank'],[/\bbcp\b|cr[eé]dito del per/i,'BCP'],[/bbva|continental/i,'BBVA'],[/scotia/i,'Scotiabank'],[/falabella/i,'Banco Falabella'],[/ripley/i,'Banco Ripley'],[/pichincha/i,'Banco Pichincha'],[/banbif|interamericano/i,'BanBif'],[/mibanco/i,'Mibanco'],[/naci[oó]n/i,'Banco de la Nación'],[/gnb/i,'Banco GNB']];for(const[r,n]of K)if(r.test(v))return n;/* banco que no está en la lista: el nombre del correo, sin S.A. y con mayúscula inicial */return v.replace(/\s*S\.?\s*A\.?\s*A?\.?$/i,'').replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).slice(0,40)};
 const mk=(o)=>Object.assign({origen:null,nro:null,comision:0,porConfirmar:0},o);
 const first=(re,t)=>{const m=re.exec(t);return m?m[1].trim():null};
 const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|contrase|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite|recordatorio|tus movimientos con|bloque/i;
@@ -44,6 +56,15 @@ function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if
  return null}
 
 function interbank(s,t){
+ /* "Ruben, realizaste un consumo con tu Tarjeta ...": consumo con tarjeta de débito/crédito, con Tarjeta/Comercio/Monto/Fecha/Hora como campos separados */
+ if(/realizaste un consumo con tu tarjeta/i.test(s)){
+  const tj=first(/Tarjeta:?\s+(\*+\d+)/,t),com=(first(/Comercio:?\s+(.+?)\s+Monto:/,t)||'').trim(),monto=amt(first(/Monto:?\s+(S\/\.?\s*[\d,.]+|US\$\s*[\d,.]+)/,t));
+  const fd=/Fecha:?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t),hr=/Hora:?\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);
+  if(monto==null||!fd||!hr||!com)return null;
+  const bim=/^BIM-(.+)$/i.exec(com),nombre=(bim?bim[1]:com).trim(),base={banco:'Interbank',monto,fecha:fd[3]+'-'+pad(fd[2])+'-'+pad(fd[1]),hora:hm(hr[1],hr[2],hr[3]),origen:tj?'Tarjeta '+tj:null};
+  /* un consumo "BIM-<nombre>" es en realidad un envío a una persona por BIM, no una compra en un comercio */
+  if(bim)return mk(Object.assign(base,{tipo:'gasto',destino:nombre,categoria:'Transferencias a terceros',medio:'BIM'}));
+  return mk(Object.assign(base,{tipo:'gasto',destino:nombre,categoria:cat(nombre)}))}
  if(/Constancia de Pago Plin/i.test(s)){const fh=/(?:Fecha y hora:?\s+)?\b(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Monto y moneda:?\s+(.+)$/,t)||first(/Moneda y monto:?\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
   const dest=first(/Destinatario:?\s+(.+?)\s+Destino\b/,t)||'';const base={banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación:?\s+(\d+)/,t),origen:first(/Cuenta cargo:?\s+(.+?)\s+Destinatario/,t),destino:dest};
   const bd=first(/Destino:?\s+(.+?)\s+(?:Monto y moneda|Moneda y monto)/,t);
@@ -68,7 +89,7 @@ function scotia(s,t,rcv){
   const monto=amt(pm[2]);if(monto==null)return null;const dest=pm[1].trim(),og=/Origen\s+(.+?)\s+\*+\s*\*+\s*(\d{4})/.exec(t),md=first(/Destino\s+(?:\*+\s*)+\d+\s+(.+?)\s+Comisi[oó]n/i,t);
   const cm=/Comisión\s+(Gratis|S\/\s*[\d.,]+)/.exec(t),com=cm&&cm[1]!=='Gratis'?parseFloat(cm[1].replace(/[^\d.]/g,''))||0:0;
   const base={banco:'Scotiabank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]+'m'),nro:first(/N[°º]\s*de operación\s+([\d.]+)/i,t),origen:og?og[1]+' ***'+og[2]:null,comision:com,destino:dest};
-  if(/^rub[eé]n/i.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
+  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:md||'Plin'}))}
  /* Plin recibido: "Constancia de operación - Recepción Transferencia Plin", sin remitente visible */
  if(/Recepci[oó]n Transferencia Plin/i.test(s)){const fh=/Fecha y hora:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+a las\s+(\d{1,2}):(\d\d)/i.exec(t);const m=amt(first(/Monto recibido:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(!fh||m==null)return null;
@@ -87,7 +108,7 @@ function scotia(s,t,rcv){
  const base={banco:'Scotiabank',monto,fecha,hora,nro,origen,comision:com};
  if(/Transferencia Plin/i.test(s)){const dest=first(/Enviado a:\s*(.+?)\s+\*\*\*\s+\*\*\*/,t)||first(/Enviado a:\s*(.+?)\s+(?:Descripci[oó]n:|Con Plin|Muchas|Nota:|https?:)/,t)||'';
   /* a veces "Destino" trae el código de la entidad (lista del BCRP) en vez del nombre */const dr=first(/Destino:\s*(.+?)\s+(?:Comisión|Enviado a)/,t)||'',ENT={'0002':'BCP','0003':'Interbank','0009':'Scotiabank','0011':'BBVA','0018':'Banco de la Nación','0035':'Banco Pichincha','0038':'BanBif','0049':'Mibanco','0053':'Banco GNB','0054':'Banco Falabella','0055':'Banco Ripley','0094':'Agora'},med=/^\d{3,4}$/.test(dr)?(ENT[dr.padStart(4,'0')]||'Entidad '+dr):(dr||'Sin indicar');
-  /* a tu nombre (completo o enmascarado): es un traspaso a tu cuenta en esa entidad */if(/^rub[eé]n/i.test(dest)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia',destino:bkName(med)||med}));
+  /* a tu nombre (completo o enmascarado): es un traspaso a tu cuenta en esa entidad */if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia',destino:bkName(med)||med}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',destino:dest,medio:med}))}
  if(/otro banco/i.test(s)){const cd=first(/Cuenta de destino:\s*(.+?)\s+(?:Descripci[oó]n|Muchas gracias|Aviso de Confidencialidad|Nota:)/,t)||first(/Cuenta de destino:\s*(.+?)(?:\s+\d{3}-|\s+Muchas)/,t)||'',nm=cd.replace(/\s+\d{3}-[\d-]+.*$/,'').trim(),bt=(/\d{3}-[\d-]+\s+(.+)$/.exec(cd)||[])[1]||'',bk=bkName(bt);
   /* a tu nombre (completo o enmascarado): es tuya, con el banco de destino */if(nm&&OWN.test(nm))return mk(Object.assign(base,{tipo:'propia',porConfirmar:0,destino:bk||'Otro banco'}));
