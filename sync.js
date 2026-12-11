@@ -70,6 +70,9 @@ function scotia(s,t,rcv){
   const base={banco:'Scotiabank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]+'m'),nro:first(/N[°º]\s*de operación\s+([\d.]+)/i,t),origen:og?og[1]+' ***'+og[2]:null,comision:com,destino:dest};
   if(/^rub[eé]n/i.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:md||'Plin'}))}
+ /* Plin recibido: "Constancia de operación - Recepción Transferencia Plin", sin remitente visible */
+ if(/Recepci[oó]n Transferencia Plin/i.test(s)){const fh=/Fecha y hora:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+a las\s+(\d{1,2}):(\d\d)/i.exec(t);const m=amt(first(/Monto recibido:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(!fh||m==null)return null;
+  return mk({tipo:'ingreso',banco:'Scotiabank',monto:m,fecha:fh[3]+'-'+pad(fh[2])+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/N[uú]mero de operaci[oó]n:?\s*(\S+)/,t),categoria:'Yape y Plin recibidos',medio:'Plin'})}
  const fh=/(\d{1,2})\s+([a-zñ]{3})\.?,\s*(\d{1,2}):(\d\d)\s*([ap]m)/i.exec(t);if(!fh||!mon(fh[2]))return null;
  const fecha=limaYear(rcv)+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora=hm(fh[3],fh[4],fh[5]);const nro=first(/Número de operación\s+([\d.]+)/,t);
  if(/Pago de servicio/i.test(t)&&/Monto pagado:/.test(t)){const m=amt(first(/Monto pagado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Empresa o institución:\s*(.+?)\s+Servicio:/,t)||'';
