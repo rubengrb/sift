@@ -22,7 +22,7 @@ function cat(s){s=String(s||'').toLowerCase();
 const OWN=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos[\s-]+bernardo|^ru\*+|^(?=.*\bru\*)\s*(?:(?:ru|gu|ra|be)\*+\s*){2,4}$/i;const bkName=v=>{v=String(v||'').trim();if(!v)return '';if(/agora|\bsip\b|\boh!?(\b|$)/i.test(v))return 'Agora';const K=[[/interbank/i,'Interbank'],[/\bbcp\b|cr[eé]dito del per/i,'BCP'],[/bbva|continental/i,'BBVA'],[/scotia/i,'Scotiabank'],[/falabella/i,'Banco Falabella'],[/ripley/i,'Banco Ripley'],[/pichincha/i,'Banco Pichincha'],[/banbif|interamericano/i,'BanBif'],[/mibanco/i,'Mibanco'],[/naci[oó]n/i,'Banco de la Nación'],[/gnb/i,'Banco GNB']];for(const[r,n]of K)if(r.test(v))return n;/* banco que no está en la lista: el nombre del correo, sin S.A. y con mayúscula inicial */return v.replace(/\s*S\.?\s*A\.?\s*A?\.?$/i,'').replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).slice(0,40)};
 const mk=(o)=>Object.assign({origen:null,nro:null,comision:0,porConfirmar:0},o);
 const first=(re,t)=>{const m=re.exec(t);return m?m[1].trim():null};
-const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite|recordatorio|tus movimientos con/i;
+const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|cambio de banco|clave|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite|recordatorio|tus movimientos con|bloque/i;
 
 function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if(!op)return null;
  const monto=amt(first(/Monto\s+(S\/\s*[\d,.]+)/,t));const fh=/Fecha y Hora\s+(\d\d)\/(\d\d)\/(\d{4})\s*-\s*(\d\d:\d\d)/.exec(t);if(monto==null||!fh)return null;
