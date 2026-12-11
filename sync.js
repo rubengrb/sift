@@ -46,8 +46,9 @@ function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if
 function interbank(s,t){
  if(/Constancia de Pago Plin/i.test(s)){const fh=/(?:Fecha y hora:?\s+)?\b(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Monto y moneda:?\s+(.+)$/,t)||first(/Moneda y monto:?\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
   const dest=first(/Destinatario:?\s+(.+?)\s+Destino\b/,t)||'';const base={banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación:?\s+(\d+)/,t),origen:first(/Cuenta cargo:?\s+(.+?)\s+Destinatario/,t),destino:dest};
-  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:first(/Destino:?\s+(.+?)\s+(?:Monto y moneda|Moneda y monto)/,t)||'Sin indicar'}))}
+  const bd=first(/Destino:?\s+(.+?)\s+(?:Monto y moneda|Moneda y monto)/,t);
+  if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia',destino:bkName(bd)||bd||'Tus cuentas'}));
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bd||'Sin indicar'}))}
  if(/^Constancia de (pago|recarga)/i.test(s)){
   const fh=/Fecha y hora\s+(\d{1,2})\s+([A-Za-zñ]{3,})\.?\s+(\d{4})\s+(\d{1,2}):(\d\d)\s*([AP]M)/i.exec(t);const monto=amt(first(/Moneda y monto\s+(.+?)(?:\s+Realiza|$)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
   const e=first(/Empresa\s+(.+?)\s+(?:Recibo|Tel[eé]fono|Datos|Moneda y monto)/,t)||first(/Comercio\s+(.+?)\s+Moneda y monto/,t)||'';
