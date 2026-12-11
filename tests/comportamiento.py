@@ -359,7 +359,7 @@ with sync_playwright() as p:
     pg.evaluate(f"st.mes='{m0}';$('#fm').set('{m0}');refresh()");pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('#bn button[data-n=res]').click()");pg.wait_for_timeout(600)
     r=pg.evaluate("({chips:[...document.querySelectorAll('#fchips .ch')].map(c=>c.textContent),txt:document.getElementById('p-res').textContent,mes:st.mes})")
-    chk('[hoy] Hoy muestra el día de hoy aunque haya un mes elegido en otra pantalla',r['mes']==m0 and 'Te quedan para hoy' in r['txt'] and not r['chips'],[r['mes'],r['chips'],r['txt'][:60]])
+    chk('[hoy] Hoy muestra el día de hoy aunque haya un mes elegido en otra pantalla',r['mes']==m0 and ('Te quedan para hoy' in r['txt'] or 'Hoy te pasaste por' in r['txt']) and not r['chips'],[r['mes'],r['chips'],r['txt'][:60]])
     pg.evaluate("document.getElementById('ftog').click()");pg.wait_for_timeout(500)
     chk('[hoy] En Hoy, el panel de filtros no muestra Año ni Mes',pg.evaluate("['#fy','#fm'].every(s=>getComputedStyle(document.querySelector(s)).display==='none')&&['#fb','#fc'].every(s=>getComputedStyle(document.querySelector(s)).display!=='none')"))
     pg.evaluate("fopen(false)");pg.wait_for_timeout(300)

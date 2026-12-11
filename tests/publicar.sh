@@ -14,5 +14,5 @@ python3 pwa/tests/comportamiento.py http://localhost:8921/index.html || { echo "
 cd /home/claude/pwa && mkdir -p ../sift/tests && cp index.html sync.js sw.js config.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png ../sift/ && cp tests/comportamiento.py tests/publicar.sh ../sift/tests/
 cd ../sift && git add -A && git commit -q -m "$MSG
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01XXwL6ysmenueGpujCfvHQJ" && git push -q origin main && echo "Publicado v$N"
