@@ -710,6 +710,11 @@ with sync_playwright() as p:
     chk('[releer] "Ra*** Be*** Ru*** Gu***" a Banco Ripley pasa de gasto a Cuentas propias con destino Banco Ripley',r==[['Banco Ripley',0],False],r)
     r=pg.evaluate("""(()=>{const P=n=>SYNC.parseMail({from:'no-reply@operaciones.agora.pe',subject:'Realizaste una operación',text:'Operación realizada: Enviar a celular Monto S/ 4.00 Enviado a '+n+' Destino Yape Fecha y Hora 09/12/2026 - 19:55 Nro. de Operación 1',id:'y',received:'2026-12-10T00:55:00Z'}).row;const a=P('Ajalmar David Manuyama *** ***381'),b=P('Rubén Guillermo Ramos Bernardo *** ***123');return [a.tipo,a.medio,a.destino,b.tipo,b.destino]})()""")
     chk('[agora] Yape a otra persona es gasto con medio Yape; a tu propio Yape es Cuentas propias',r==['gasto','Yape','Ajalmar David Manuyama','propia','Yape'],r)
+    # Scotiabank: Pago con QR por Plin no debe arrastrar el texto promocional ("Con Plin envías...") al destino
+    r=pg.evaluate("""(()=>SYNC.parseMail({from:'bancadigital@scotiabank.com.pe',subject:'Pago con QR',
+      text:'Hola Ruben, Esta es la constancia de tu operación: Scotiabank 11 dic., 06:45 pm Pago con QR Pagaste con: Plin Monto: S/ 137.90 Pagaste a: FOOTLOOSE CHIMBOTE Con Plin envías dinero gratis, de inmediato y a toda hora. Muchas gracias. Nota: Mensaje automático, por favor no responder.',
+      id:'qr1',received:'2026-12-11T23:45:00Z'}).row)()""")
+    chk('[scotiabank] Pago con QR: el destino no arrastra el texto promocional del correo',r['destino']=='FOOTLOOSE CHIMBOTE',r)
     # Interbank: consumo con tarjeta (campos Tarjeta/Comercio/Monto/Fecha/Hora separados); "BIM-<nombre>" es un envío a una persona, no una compra
     r=pg.evaluate("""(()=>SYNC.parseMail({from:'servicioalcliente@netinterbank.com.pe',subject:'Ruben, realizaste un consumo con tu Tarjeta Interbank Visa Débito Clásica',
       text:'Ruben, realizaste un consumo con tu Tarjeta Interbank Visa Débito Clásica Conoce el detalle: Tarjeta: ****7148 Comercio: BIM-DORIS MARGARITA RON Monto: S/. 10.00 Fecha: 05/05/2026 Hora: 02:03 PM',
@@ -837,6 +842,27 @@ with sync_playwright() as p:
     r=pg.evaluate("""(()=>{const a=D.G.filter(x=>x[8]==='al1'||x[8]==='al2').map(x=>x[5]);const al=D.alias['Jo*** An*** Ri*** Pe***'];mergeMails([]);return [a,al]})()""")
     chk('[nombre] Guardar el nombre lo aplica a todos los movimientos con ese destinatario',r==[['Jorge Antonio Ríos Pérez','Jorge Antonio Ríos Pérez'],'Jorge Antonio Ríos Pérez'],r)
     pg.evaluate("closeAll();D.G=JSON.parse(window.__bk2[0]);D.alias=JSON.parse(window.__bk2[1]);save()");pg.wait_for_timeout(400)
+    # Corregir un destino normal (no enmascarado) con texto de más: también se puede editar y se aplica a los que tengan el mismo texto
+    r=pg.evaluate("""(()=>{window.__bk3=[JSON.stringify(D.G),JSON.stringify(D.alias||{})];
+      const t='FOOTLOOSE CHIMBOTE Con Plin envías dinero gratis, de inmediato y a toda hora.';
+      D.G.push(['2026-09-05','09:00','Scotiabank','Otros gastos',137.9,t,'Plin',null,'fl1',0],['2026-09-06','10:00','Scotiabank','Otros gastos',20,t,'Plin',null,'fl2',0]);
+      const q=D.G.find(x=>x[8]==='fl1');popup(q,'g');return !!document.querySelector('#pop .pb2 .pnm')&&document.querySelector('#pop .pb2 .pnm').textContent})()""");pg.wait_for_timeout(700)
+    chk('[nombre] Un destino normal con texto de más también ofrece "Cambiar nombre"',r=='Cambiar nombre',r)
+    pg.evaluate("document.querySelector('#pop .pb2 .pnm').click()");pg.wait_for_timeout(800)
+    pg.evaluate("(()=>{const i=document.querySelector('#pov.on #pop.pask input');i.value='FOOTLOOSE CHIMBOTE';document.querySelector('#pov.on #pop.pask .pc1').click()})()");pg.wait_for_timeout(900)
+    r=pg.evaluate("""(()=>{const a=D.G.filter(x=>x[8]==='fl1'||x[8]==='fl2').map(x=>x[5]);const al=D.alias['FOOTLOOSE CHIMBOTE Con Plin envías dinero gratis, de inmediato y a toda hora.'];return [a,al]})()""")
+    chk('[nombre] Corregir un destino normal lo aplica a todos los que tengan ese mismo texto y a los que lleguen después',r==[['FOOTLOOSE CHIMBOTE','FOOTLOOSE CHIMBOTE'],'FOOTLOOSE CHIMBOTE'],r)
+    pg.evaluate("closeAll();D.G=JSON.parse(window.__bk3[0]);D.alias=JSON.parse(window.__bk3[1]);save()");pg.wait_for_timeout(400)
+    # Cambiar categoría desde el detalle: al confirmar no debe quedar una ventana fantasma (en blanco) detrás
+    pg.evaluate("""(()=>{window.__bk4=JSON.stringify(D.G);
+      D.G.push(['2026-09-05','09:00','Scotiabank','Otros gastos',10,'Prueba Fantasma','Yape',null,'fa1',0]);
+      closeAll();popup(D.G.find(r=>r[8]==='fa1'),'g')})()""");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#pov.on #pop button.cc-g').click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/Comida y ocio/i.test(b.textContent)).click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>b.textContent==='Solo este movimiento').click()");pg.wait_for_timeout(1000)
+    r=pg.evaluate("document.getElementById('pov').children.length")
+    pg.evaluate("closeAll();D.G=JSON.parse(window.__bk4)");pg.wait_for_timeout(300)
+    chk('[categorías] Al confirmar el cambio no queda una ventana fantasma detrás del detalle',r==1,r)
     # Correos que la app descarta quedan a la vista
     r=pg.evaluate("""(()=>{const b=JSON.stringify(D.desc||[]);D.desc=[];mergeMails([{id:'ds1',subject:'Constancia de afiliación: Recepción de transferencias interbancarias por celular',from:'notificaciones@notificacionesbcp.com.pe',received:'2026-11-19T15:00:00Z',text:'x'}]);const d=(D.desc||[]).map(x=>[x.banco,x.motivo]);hidSheet();const t=document.querySelector('#pov.on #pop').innerText;D.desc=JSON.parse(b);return [d,/los que la app descartó · 1/i.test(t),/Aviso de afiliación, sin monto/.test(t)]})()""");pg.wait_for_timeout(500)
     chk('[descartados] Los correos que la app descarta se guardan con su motivo y se ven en Ajustes',r==[[['BCP','Aviso de afiliación, sin monto']],True,True],r)
@@ -880,6 +906,59 @@ with sync_playwright() as p:
     r=pg.evaluate("(()=>{const cats=D.G.filter(x=>x[8]==='rt1'||x[8]==='rt2').map(x=>x[3]);const pill=(document.querySelector('#pill .pt')||{}).textContent||'';return [cats,pill]})()")
     chk('[categorías] Al abrir una regla aprendida, corrige la categoría de sus movimientos rezagados',r[0]==['Comida y ocio','Comida y ocio'] and 'Comida y ocio' in r[1],r)
     pg.evaluate("closeAll();D.G=JSON.parse(window.__bkR);window.__setRule('prueba regla test',null)");pg.wait_for_timeout(300)
+    # Un movimiento cambiado a mano ("Solo este movimiento") queda protegido: la regla no lo revierte al reabrirla
+    pg.evaluate("""(()=>{window.__bkPM=JSON.stringify(D.G);
+      D.G.push(['2026-09-05','09:00','Scotiabank','Transferencias a terceros',10,'Prueba Manual','Yape',null,'pm1',0],['2026-09-06','09:00','Scotiabank','Transferencias a terceros',10,'Prueba Manual','Yape',null,'pm2',0]);
+      window.__setRule('prueba manual','Transferencias a terceros');
+      closeAll();popup(D.G.find(r=>r[8]==='pm1'),'g')})()""");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#pov.on #pop button.cc-g').click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/Comida y ocio/i.test(b.textContent)).click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>b.textContent==='Solo este movimiento').click()");pg.wait_for_timeout(800)
+    pg.evaluate("closeAll();openCats()");pg.wait_for_timeout(700)
+    conteo=pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/prueba manual/i.test(b.textContent)).innerText")
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/prueba manual/i.test(b.textContent)).click()");pg.wait_for_timeout(600)
+    enLista=pg.evaluate("document.querySelectorAll('#pov.on #pop .mv').length")
+    r=pg.evaluate("[D.G.find(r=>r[8]==='pm1')[3],D.G.find(r=>r[8]==='pm2')[3]]")
+    pg.evaluate("closeAll();D.G=JSON.parse(window.__bkPM);window.__setRule('prueba manual',null)");pg.wait_for_timeout(300)
+    chk('[categorías] Un movimiento cambiado a mano ("Solo este movimiento") no lo revierte la regla al reabrirla',r==['Comida y ocio','Transferencias a terceros'],r)
+    chk('[categorías] El movimiento cambiado a mano ya no cuenta ni aparece dentro de la regla',('· 1 movimientos' in conteo) and enLista==1,[conteo,enLista])
+    # Si cambio la categoría ENTRANDO por la propia lista de la regla (Ajustes > Categorías > tocar la regla > tocar un movimiento),
+    # al volver a esa lista (✕/gesto) debe verse ya actualizada (sin el movimiento protegido), no la foto vieja de antes del cambio
+    pg.evaluate("""(()=>{window.__bkPL=JSON.stringify(D.G);
+      D.G.push(['2026-10-07','09:00','Scotiabank','Transferencias a terceros',11.11,'Prueba Lista Regla','Yape',null,'pl1',0],['2026-10-08','09:00','Scotiabank','Transferencias a terceros',11.11,'Prueba Lista Regla','Yape',null,'pl2',0]);
+      window.__setRule('prueba lista regla','Transferencias a terceros');closeAll();openCats()})()""");pg.wait_for_timeout(700)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop [role=button].cc-r')].find(b=>/prueba lista regla/i.test(b.textContent)).click()");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#pov.on #pop .mv').click()");pg.wait_for_timeout(600)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop button,#pov.on #pop a,#pov.on #pop span')].find(e=>/Cambiar categor.a/i.test(e.textContent)).click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/Comida y ocio/i.test(b.textContent)).click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>b.textContent==='Solo este movimiento').click()");pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelector('#pov.on #pop button.px[aria-label=Cerrar]').click()");pg.wait_for_timeout(700)
+    notaLista=pg.evaluate("document.querySelector('#pov.on #pop .note')?.textContent")
+    mvEnLista=pg.evaluate("document.querySelectorAll('#pov.on #pop .mv').length")
+    povOk=pg.evaluate("document.getElementById('pov').children.length")
+    pg.evaluate("closeAll();D.G=JSON.parse(window.__bkPL);window.__setRule('prueba lista regla',null)");pg.wait_for_timeout(300)
+    chk('[categorías] Cambiar categoría desde la lista de una regla y volver a ella la muestra ya actualizada (no la foto vieja)',notaLista=='1 movimiento · S/ 11.11 en total' and mvEnLista==1 and povOk==1,[notaLista,mvEnLista,povOk])
+    # Cambiar categoría desde el detalle: cerrar con ✕/gesto en "Elegir categoría" vuelve SOLO al detalle, no cierra todo
+    pg.evaluate("""(()=>{window.__bkN=JSON.stringify(D.G);
+ D.G.push(['2026-09-05','09:00','Scotiabank','Comida y ocio',12,'Prueba Cambio Test','Yape',null,'ct1',0,'','ct1']);
+ window.__setRule('prueba cambio test','Comida y ocio')})()""");pg.wait_for_timeout(300)
+    pg.evaluate("closeAll();openCats()");pg.wait_for_timeout(800)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/prueba cambio test/i.test(b.textContent)).click()");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#pov.on #pop .mvg .mv').click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>/Cambiar categor/i.test(b.textContent)).click()");pg.wait_for_timeout(500)
+    _n1=pg.evaluate("document.querySelector('#pov.on #pop .ph .pt').textContent")
+    pg.evaluate("document.querySelector('#pov.on #pop .ph .px').click()");pg.wait_for_timeout(500)
+    r=pg.evaluate("""(()=>({open:!!document.querySelector('#pov.on'),hasCambiarCat:[...document.querySelectorAll('#pov.on #pop button')].some(b=>/Cambiar categor/i.test(b.textContent)),hasMovList:!!document.querySelector('#pov.on #pop .mvg')}))()""")
+    pg.evaluate("closeAll();D.G=JSON.parse(window.__bkN);window.__setRule('prueba cambio test',null)");pg.wait_for_timeout(300)
+    chk('[categorías] Cerrar "Elegir categoría" (✕/gesto) vuelve solo al detalle del movimiento, no cierra todo',_n1=='Elegir categoría' and r=={'open':True,'hasCambiarCat':True,'hasMovList':False},[_n1,r])
+    # Navegación con '‹' entre pantallas de Categorías no deja una pantalla vieja asomando al cerrar después
+    pg.evaluate("closeAll();openCats()");pg.wait_for_timeout(800)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')][0].click()");pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('#pov.on #pop .cc-hb').click()");pg.wait_for_timeout(600)
+    _t3=pg.evaluate("document.querySelector('#pov.on #pop .ph .pt').textContent")
+    pg.evaluate("document.querySelector('#pov.on #pop .ph .px').click()");pg.wait_for_timeout(500)
+    r=pg.evaluate("(()=>({open:!!document.querySelector('#pov.on')}))()")
+    chk('[categorías] Volver con \'‹\' y luego cerrar no deja una pantalla anterior asomando',_t3=='Categorías' and r=={'open':False},[_t3,r])
     # Estado de tus datos: "Volver a leer todo el año" pide confirmación y Cancelar no relee
     pg.evaluate("()=>{closeAll();healthSheet()}");pg.wait_for_timeout(700)
     _h=pg.evaluate("()=>{const b=[...document.querySelectorAll('#pov.on #pop button')].find(x=>x.textContent==='Volver a leer todo el año');if(!b)return null;b.click();return 1}");pg.wait_for_timeout(700)

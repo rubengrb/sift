@@ -100,7 +100,7 @@ function scotia(s,t,rcv){
   return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:first(/Pagado con:\s*(.+?)\s+\*+/,t),destino:e,categoria:cat(e)})}
  if(/Recarga de celular/i.test(t)&&/Monto de recarga:/.test(t)){const m=amt(first(/Monto de recarga:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const op=first(/Operador:\s*(.+?)\s+N[uú]mero de celular/,t)||'',cel=first(/N[uú]mero de celular:\s*(\d+)/,t)||'';
   return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:first(/Pagado con:\s*(.+?)\s+\*+/,t),destino:(op||'Recarga celular')+(cel?' · '+cel:''),categoria:'Telefonía e internet'})}
- if(/Pago con QR/i.test(t)&&/Pagaste a:/.test(t)){const m=amt(first(/Monto:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Pagaste a:\s*(.+?)(?:\s+Muchas|$)/,t)||'';const tj=first(/Pagaste con:\s*(.+?)\s+\*+\s*\*+\s*\*+\s*\*+\s*(\d{4})/,t);const n4=/\*{4}\s*(\d{4})\s+Monto:/.exec(t);
+ if(/Pago con QR/i.test(t)&&/Pagaste a:/.test(t)){const m=amt(first(/Monto:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Pagaste a:\s*(.+?)(?:\s+(?:Con Plin|Con Yape|Muchas|Nota:|https?:)|$)/,t)||'';const tj=first(/Pagaste con:\s*(.+?)\s+\*+\s*\*+\s*\*+\s*\*+\s*(\d{4})/,t);const n4=/\*{4}\s*(\d{4})\s+Monto:/.exec(t);
   return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:tj?tj+(n4?' ****'+n4[1]:''):'Tarjeta de Débito',destino:e,categoria:cat(e)})}
  let origen=first(/Cuenta de origen:\s*(.+?)\s+Monto enviado:/,t);if(origen)origen=origen.replace(/\*+\s*\*+/,'***');
  const monto=amt(first(/Monto enviado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(monto==null)return null;
