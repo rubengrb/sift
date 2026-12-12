@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="12/12 13:10";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="12/12 14:11";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -11519,7 +11519,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="12/12 13:10";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="12/12 14:11";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11753,6 +11753,8 @@ window.askAlias=(nm,after)=>{const pat=aliasPat(nm);if(!pat)return;const A=D.ali
  const bd=E('div'),inp=E('input','cc-i');inp.type='text';inp.placeholder='Nombre de la persona o comercio';inp.value=cur;inp.maxLength=60;inp.style.cssText='width:100%;margin-top:12px';inp.setAttribute('autocomplete','off');const nt=E('p','note');nt.style.marginTop='8px';nt.append('Se aplicará a ',E('b',null,cnt.toLocaleString('es-PE')+(cnt===1?' movimiento':' movimientos')),' con este destinatario y a los que lleguen después.');bd.append(inp,nt);
  const o={ico:'edit',title:cur?'Cambiar nombre':'Ponerle nombre',msg:['Así aparece en el correo: ',[pat]],body:bd,ok:'Guardar nombre',onOk:()=>{const v=inp.value.trim().replace(/\s+/g,' ');if(!v||v===cur)return;D.G.forEach(r=>{if(r[5]===pat||(cur&&r[5]===cur))r[5]=v});D.P.forEach(r=>{if(r[4]===pat||(cur&&r[4]===cur))r[4]=v});(D.I||[]).forEach(r=>{if(r[4]===pat||(cur&&r[4]===cur))r[4]=v});A[pat]=v;save();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}};
  if(cur){o.alt='Quitar nombre';o.onAlt=()=>{D.G.forEach(r=>{if(r[5]===cur)r[5]=pat});D.P.forEach(r=>{if(r[4]===cur)r[4]=pat});(D.I||[]).forEach(r=>{if(r[4]===cur)r[4]=pat});delete A[pat];save();try{refresh()}catch(e){}window.PILL&&PILL.done('Volvió al nombre del correo');after&&after(pat)}}
+ /* guarda el detalle actual (viene de popup(), no de un "sheet") para que al guardar o cancelar aquí se vuelva solo a él, no se cierre todo (igual que choose()) */
+ {const cur=document.querySelector('#pov.on #pop');if(cur)(window.__ps=window.__ps||[]).push({n:cur,st:cur.scrollTop,pg:false,keep:true,pop:true})}
  askSheet(o);setTimeout(()=>{try{inp.focus()}catch(e){}},350)};
 window.hidSheet=()=>{const H=D.hid||{ids:[],pats:[]},cf=shell('Avisos descartados',()=>openCfg(false,'ajustes'));
  const re=()=>{window.__bk=1;try{hidSheet()}finally{window.__bk=0}};
@@ -11803,6 +11805,8 @@ function askName(r,k,after){const G=k!=='p',row=G?rowOf(r):((D.P||[]).find(q=>q=
  const bd=E('div'),inp=E('input','cc-i');inp.type='text';inp.placeholder='Nombre de la persona o comercio';inp.maxLength=60;inp.autocomplete='off';inp.style.cssText='width:100%;margin-top:12px';inp.setAttribute('aria-label','Nombre');
  /* sugerencias: personas y comercios de tus movimientos */const dl=E('datalist');dl.id='qnames';[...new Set(D.G.map(x=>x[5]).concat((D.P||[]).map(x=>x[4])).filter(n=>n&&n!=='Sin nombre'&&!/\*{2,}/.test(n)))].slice(0,400).forEach(n=>{const o=E('option');o.value=n;dl.appendChild(o)});inp.setAttribute('list','qnames');
  const nt=E('p','note');nt.style.marginTop='8px';nt.textContent='Solo para este movimiento: el correo del banco no trae el destinatario.';bd.append(inp,dl,nt);
+ /* guarda el detalle actual (viene de popup(), no de un "sheet") para que al guardar o cancelar aquí se vuelva solo a él, no se cierre todo (igual que choose()) */
+ {const cur=document.querySelector('#pov.on #pop');if(cur)(window.__ps=window.__ps||[]).push({n:cur,st:cur.scrollTop,pg:false,keep:true,pop:true})}
  askSheet({ico:'edit',title:'Ponerle nombre',msg:['Movimiento de ',[f2(G?row[4]:row[3])],' del '+dmy(row[0])+'.'],body:bd,ok:'Guardar nombre',onOk:()=>{const v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;if(G)row[5]=v;else row[4]=v;saveD();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}});setTimeout(()=>{try{inp.focus()}catch(e){}},350)}
 
 /* ---------- registro rápido (botón +) ---------- */
@@ -11875,13 +11879,16 @@ function rowOf(r){if(D.G.indexOf(r)>=0)return r;return D.G.find(q=>key(q[0],q[1]
    Mide el DOM real (posiciones, tamaños, colores) en vez de reconstruir el diseño a mano, para que siempre salga igual a lo que el usuario está viendo (incluida la paleta de colores activa y si las tarjetas están una al lado de la otra o apiladas). */
 async function shareDetailImg(pop){
  if(!pop)return;
- const titleEl=pop.querySelector('.ph>div:first-child'),p2=pop.querySelector('.p2');
+ const titleEl=pop.querySelector('.ph>div:first-child'),p2=pop.querySelector('.p2'),plEl=pop.querySelector('.pl');
  if(!titleEl||!p2)return;
+ const plRows=plEl&&plEl.children.length?[...plEl.children]:[];
  try{
   const S=3,PAD=18*S;
   const tR=titleEl.getBoundingClientRect(),pR=p2.getBoundingClientRect();
+  const lastPlR=plRows.length?plRows[plRows.length-1].getBoundingClientRect():null;
   const ox=Math.min(tR.left,pR.left),oy=tR.top;
-  const contentW=Math.max(tR.right,pR.right)-ox,contentH=pR.bottom-tR.top;
+  const contentW=Math.max(tR.right,pR.right,lastPlR?lastPlR.right:0)-ox;
+  const contentH=(lastPlR?lastPlR.bottom:pR.bottom)-tR.top;
   const cardEls=[...p2.children].filter(c=>!c.classList.contains('p2ar')),arEl=p2.querySelector('.p2ar');
   const logoN=Math.round(46*S),footPadT=18*S,footPadB=28*S,footGap=10*S,nameFont=13*S,sloganFont=10.5*S;
   const footH=footPadT+Math.max(logoN,nameFont*1.25+sloganFont*1.3+3*S)+footPadB;
@@ -11909,6 +11916,17 @@ async function shareDetailImg(pop){
    if(stacked){x.moveTo(cx,cy-a2);x.lineTo(cx,cy+a2);x.moveTo(cx-a2*.7,cy+a2*.15);x.lineTo(cx,cy+a2);x.lineTo(cx+a2*.7,cy+a2*.15)}
    else{x.moveTo(cx-a2,cy);x.lineTo(cx+a2,cy);x.moveTo(cx+a2*.15,cy-a2*.7);x.lineTo(cx+a2,cy);x.lineTo(cx+a2*.15,cy+a2*.7)}
    x.stroke();
+  }
+  if(plRows.length){
+   const wrapWords=(txt,font,maxW)=>{x.font=font;const words=(txt||'').split(' ');const lines=[];let cur='';words.forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&x.measureText(t).width>maxW){lines.push(cur);cur=w}else cur=t});if(cur)lines.push(cur);return lines.length?lines:[''] };
+   const lineColor=vv('--line')||'#f3e1dc';
+   plRows.forEach(rowEl=>{
+    const rr=rowEl.getBoundingClientRect(),rx0=PAD+(rr.left-ox)*S,rw2=rr.width*S,ry0=PAD+(rr.top-oy)*S;
+    x.strokeStyle=lineColor;x.lineWidth=1*S;x.beginPath();x.moveTo(rx0,ry0);x.lineTo(rx0+rw2,ry0);x.stroke();
+    const spanEl=rowEl.querySelector('span'),bEl=rowEl.querySelector('b');
+    if(spanEl){const sr=spanEl.getBoundingClientRect(),cst=getComputedStyle(spanEl),fs=parseFloat(cst.fontSize)*S,font=cst.fontWeight+' '+fs+'px '+cst.fontFamily;x.fillStyle=cst.color;x.font=font;x.textBaseline='alphabetic';x.fillText(spanEl.textContent||'',PAD+(sr.left-ox)*S,PAD+(sr.top-oy)*S+fs*.84)}
+    if(bEl){const br=bEl.getBoundingClientRect(),cst=getComputedStyle(bEl),fs=parseFloat(cst.fontSize)*S,font=cst.fontWeight+' '+fs+'px '+cst.fontFamily;const maxW=br.width*S;const lines=wrapWords(bEl.textContent||'',font,maxW);const rightX=PAD+(br.right-ox)*S;let ly=PAD+(br.top-oy)*S+fs*.84;x.fillStyle=cst.color;x.font=font;x.textBaseline='alphabetic';lines.forEach(ln=>{const w=x.measureText(ln).width;x.fillText(ln,rightX-w,ly);ly+=fs*1.3})}
+   });
   }
   const footY=PAD+contentH*S+footPadT,logo=window.LOOK.vicPng(logoN);
   x.drawImage(logo,PAD,footY,logoN,logoN);
