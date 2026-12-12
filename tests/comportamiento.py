@@ -565,6 +565,14 @@ with sync_playwright() as p:
     chk('[lectura] BBVA retiro sin tarjeta (dos formatos) va a Retiros de efectivo',r2.get('row',{}).get('monto')==200 and r3.get('row',{}).get('monto')==40 and r3['row'].get('categoria')=='Efectivo' and r3['row'].get('fecha')=='2026-10-31',[r2,r3])
     r4=_j.loads(pg.evaluate(PM,['BBVA - Recordatorio Programado de Operación frecuente','procesos@bbva.com.pe',"Tienes una alerta"]));r5=_j.loads(pg.evaluate(PM,['Rubén Guillermo, aquí están tus movimientos con AhorraMás soles','no-reply@operaciones.agora.pe',"Te enviamos los movimientos"]))
     chk('[lectura] Recordatorios y envíos de movimientos no cuentan como avisos sin reconocer',r4.get('skip')==1 and r5.get('skip')==1,[r4,r5])
+    # BBVA transferencia interbancaria a otro banco: el correo real a veces llega sin espacio entre cada etiqueta y su valor
+    # (p. ej. "Banco de destinoBANCO DE CRÉDITO DEL PERÚ"), y antes eso hacía que quedara como "Entidad financiera" en vez del banco real
+    r6=_j.loads(pg.evaluate(PM,['BBVA - Constancia Transf. Interbancaria','procesos@bbva.com.pe',
+      "Hola, Ruben Has realizado con éxito la operación: Transferencia interbancaria Importe transferidoS/ 69.00 Comisión S/ 0.00 ITF S/ 0.00 Importe cargado S/ 69.00 Importe abonado S/ 69.00 "
+      "DETALLES DE LA OPERACIÓN Titular de la cuentaRuben Guillermo Ramos Bernardo Tipo de operaciónTransferencia interbancaria Número de operación00000080000000000 "
+      "Fecha y hora de la operación10 diciembre, 2026 18:09 Cuenta de origenAhorros Cuenta de destino• 8454 Banco de destinoBANCO DE CRÉDITO DEL PERÚ "
+      "Nombre del beneficiarioJose Antonio Rimari Perez Esta cuenta NO ES PROPIA, la operación no será exonerada del ITF."]))
+    chk('[lectura] BBVA transferencia interbancaria identifica el banco de destino (BCP) aunque el correo no traiga espacios entre etiquetas',r6.get('row',{}).get('medio')=='BCP' and r6['row'].get('destino')=='Jose Antonio Rimari Perez' and r6['row'].get('monto')==69,r6)
     # 40) Perfil → Ajustes: la barrita no aparece durante el cambio de ventana
     pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("openCfg(false,'perfil')");pg.wait_for_timeout(1000)
     pg.evaluate("setTimeout(()=>[...document.querySelectorAll('#pov.on #pop .scd .sch')].find(x=>/Ajustes/.test(x.textContent)).click(),5)")
