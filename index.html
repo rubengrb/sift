@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="12/12 16:03";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="12/12 17:55";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -11520,7 +11520,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="12/12 16:03";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="12/12 17:55";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11917,9 +11917,10 @@ async function shareDetailImg(pop){
   if(arEl){
    const r=arEl.getBoundingClientRect(),cst=getComputedStyle(arEl);
    const cx=PAD+(r.left+r.width/2-ox)*S,cy=PAD+(r.top+r.height/2-oy)*S,rad=r.width/2*S;
-   x.fillStyle=cardStyle==='accent'?(onTxt==='#ffffff'?'rgba(255,255,255,.22)':'rgba(0,0,0,.12)'):cst.backgroundColor;x.beginPath();x.arc(cx,cy,rad,0,Math.PI*2);x.fill();
+   /* en el estilo "Color de paleta" el círculo translúcido casi no se nota sobre el acento; se invierten los mismos 2 colores que ya usa (fondo blanco, flecha del color de acento) en vez de inventar uno nuevo */
+   x.fillStyle=cardStyle==='accent'?(vv('--card')||'#fff'):cst.backgroundColor;x.beginPath();x.arc(cx,cy,rad,0,Math.PI*2);x.fill();
    const stacked=cardEls.length>1&&cardEls[1].getBoundingClientRect().top>=cardEls[0].getBoundingClientRect().bottom-1;
-   x.strokeStyle=cardStyle==='accent'?onTxt:cst.color;x.lineWidth=2.2*S;x.lineCap='round';x.lineJoin='round';x.beginPath();
+   x.strokeStyle=cardStyle==='accent'?accentBg:cst.color;x.lineWidth=2.2*S;x.lineCap='round';x.lineJoin='round';x.beginPath();
    const a2=rad*.42;
    if(stacked){x.moveTo(cx,cy-a2);x.lineTo(cx,cy+a2);x.moveTo(cx-a2*.7,cy+a2*.15);x.lineTo(cx,cy+a2);x.lineTo(cx+a2*.7,cy+a2*.15)}
    else{x.moveTo(cx-a2,cy);x.lineTo(cx+a2,cy);x.moveTo(cx+a2*.15,cy-a2*.7);x.lineTo(cx+a2,cy);x.lineTo(cx+a2*.15,cy+a2*.7)}
