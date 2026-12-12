@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="12/12 14:49";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="12/12 15:31";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -11519,7 +11519,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="12/12 14:49";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="12/12 15:31";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11919,14 +11919,29 @@ async function shareDetailImg(pop){
    x.stroke();
   }
   if(plRows.length){
-   const wrapWords=(txt,font,maxW)=>{x.font=font;const words=(txt||'').split(' ');const lines=[];let cur='';words.forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&x.measureText(t).width>maxW){lines.push(cur);cur=w}else cur=t});if(cur)lines.push(cur);return lines.length?lines:[''] };
+   /* en vez de volver a medir el texto con el canvas (que puede fallar si la fuente de la app aún no está lista en ese contexto),
+      lee directamente de dónde el navegador ya partió cada línea en la pantalla real, para que siempre calce con lo que se ve */
+   const splitLines=el=>{
+    const tn=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent);
+    if(!tn)return[];
+    const text=tn.textContent,rg=document.createRange();
+    rg.setStart(tn,0);rg.setEnd(tn,text.length);
+    const full=[...rg.getClientRects()];
+    if(full.length<=1)return[{text,rect:full[0]||el.getBoundingClientRect()}];
+    const bounds=[0];let prevN=1;
+    for(let i=1;i<=text.length;i++){rg.setStart(tn,0);rg.setEnd(tn,i);const n=rg.getClientRects().length;if(n>prevN){bounds.push(i-1);prevN=n}}
+    bounds.push(text.length);
+    const out=[];
+    for(let k=0;k<bounds.length-1;k++){const s=bounds[k],e=bounds[k+1];rg.setStart(tn,s);rg.setEnd(tn,e);const r=rg.getClientRects()[0];out.push({text:text.slice(s,e).replace(/^\s+/,''),rect:r})}
+    return out;
+   };
    const lineColor=vv('--line')||'#f3e1dc';
    plRows.forEach(rowEl=>{
     const rr=rowEl.getBoundingClientRect(),rx0=PAD+(rr.left-ox)*S,rw2=rr.width*S,ry0=PAD+(rr.top-oy)*S;
     x.strokeStyle=lineColor;x.lineWidth=1*S;x.beginPath();x.moveTo(rx0,ry0);x.lineTo(rx0+rw2,ry0);x.stroke();
     const spanEl=rowEl.querySelector('span'),bEl=rowEl.querySelector('b');
     if(spanEl){const sr=spanEl.getBoundingClientRect(),cst=getComputedStyle(spanEl),fs=parseFloat(cst.fontSize)*S,font=cst.fontWeight+' '+fs+'px '+cst.fontFamily;x.fillStyle=cst.color;x.font=font;x.textBaseline='alphabetic';x.fillText(spanEl.textContent||'',PAD+(sr.left-ox)*S,PAD+(sr.top-oy)*S+fs*.84)}
-    if(bEl){const br=bEl.getBoundingClientRect(),cst=getComputedStyle(bEl),fs=parseFloat(cst.fontSize)*S,font=cst.fontWeight+' '+fs+'px '+cst.fontFamily;const maxW=br.width*S;const lines=wrapWords(bEl.textContent||'',font,maxW);const rightX=PAD+(br.right-ox)*S;let ly=PAD+(br.top-oy)*S+fs*.84;x.fillStyle=cst.color;x.font=font;x.textBaseline='alphabetic';lines.forEach(ln=>{const w=x.measureText(ln).width;x.fillText(ln,rightX-w,ly);ly+=fs*1.3})}
+    if(bEl){const cst=getComputedStyle(bEl),fs=parseFloat(cst.fontSize)*S,font=cst.fontWeight+' '+fs+'px '+cst.fontFamily;x.fillStyle=cst.color;x.font=font;x.textBaseline='alphabetic';splitLines(bEl).forEach(ln=>{if(!ln.rect)return;const tx=PAD+(ln.rect.right-ox)*S,ty=PAD+(ln.rect.top-oy)*S+fs*.84;const w=x.measureText(ln.text).width;x.fillText(ln.text,tx-w,ty)})}
    });
   }
   const footY=PAD+contentH*S+footPadT,logo=window.LOOK.vicPng(Math.max(192,logoN));/* vicPng solo redondea el borde a partir de 180px (pensado para el ícono de la app); se pide en ese tamaño y se escala al tamaño del pie para que mantenga el borde redondeado */
