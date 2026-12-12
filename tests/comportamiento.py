@@ -573,6 +573,15 @@ with sync_playwright() as p:
       "Fecha y hora de la operación10 diciembre, 2026 18:09 Cuenta de origenAhorros Cuenta de destino• 8454 Banco de destinoBANCO DE CRÉDITO DEL PERÚ "
       "Nombre del beneficiarioJose Antonio Rimari Perez Esta cuenta NO ES PROPIA, la operación no será exonerada del ITF."]))
     chk('[lectura] BBVA transferencia interbancaria identifica el banco de destino (BCP) aunque el correo no traiga espacios entre etiquetas',r6.get('row',{}).get('medio')=='BCP' and r6['row'].get('destino')=='Jose Antonio Rimari Perez' and r6['row'].get('monto')==69,r6)
+    # BBVA transferencia interbancaria a una cuenta PROPIA en otro banco: el correo mismo dice "Esta cuenta es propia",
+    # eso debe mandar sobre comparar nombres (que puede fallar si el nombre del perfil no coincide exacto) para que no quede
+    # como gasto a un "tercero" que en realidad eres tú mismo
+    r7=_j.loads(pg.evaluate(PM,['BBVA - Constancia Transf. Interbancaria','procesos@bbva.com.pe',
+      "Hola, Ruben Has realizado con éxito la operación: Transferencia interbancaria Importe transferidoS/ 900.00 Comisión S/ 0.00 ITF S/ 0.00 Importe cargado S/ 900.00 Importe abonado S/ 900.00 "
+      "DETALLES DE LA OPERACIÓN Titular de la cuentaRuben Guillermo Ramos Bernardo Tipo de operaciónTransferencia interbancaria Número de operación00000086000000000 "
+      "Fecha y hora de la operación12 diciembre, 2026 10:05 Cuenta de origenAhorros Cuenta de destino• 1003 Banco de destinoBANCO INTERAMERICANO DE FINANZ "
+      "Nombre del beneficiarioRuben Guillermo Ramos Bernardo Esta cuenta es propia, la operación será exonerada del ITF."]))
+    chk('[lectura] BBVA transferencia interbancaria a cuenta propia en otro banco no queda como gasto a un tercero',r7.get('row',{}).get('tipo')=='propia' and r7['row'].get('destino')=='BanBif' and r7['row'].get('monto')==900,r7)
     # 40) Perfil → Ajustes: la barrita no aparece durante el cambio de ventana
     pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("openCfg(false,'perfil')");pg.wait_for_timeout(1000)
     pg.evaluate("setTimeout(()=>[...document.querySelectorAll('#pov.on #pop .scd .sch')].find(x=>/Ajustes/.test(x.textContent)).click(),5)")
