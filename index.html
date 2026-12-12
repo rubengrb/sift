@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="11/12 19:01";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="11/12 19:24";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -10775,7 +10775,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
 function dest(r){return (r[3]==='Transferencias a terceros'?r[5]:(r[5]||lab(r[3])))||'Sin nombre'}
 /* resumen */
 let WZ='';
-function resumenBase(){const R=F(),tot=sum(R),m=st.mes,nd=dim(m);const per=m?mlabel(m):'el año';
+function resumenBase(){const dayScope=st.qs==='day';const R=F(),tot=sum(R),m=st.mes,nd=dim(m);const per=m?mlabel(m):'el año';
  const all=months();let prevR=null,pm=null;if(m){const i=all.indexOf(m);if(i>0){pm=all[i-1];prevR=F({month:false}).filter(r=>r[0].startsWith(pm))}}
  const bd={};R.forEach(r=>bd[r[0]]=(bd[r[0]]||0)+r[4]);const dv=Object.entries(bd).sort((a,b)=>b[1]-a[1]);const day=dv[0];
  const avgYear=sum(nodeu(F({month:false})))/dim(''),totSD=sum(nodeu(R));
@@ -10815,11 +10815,11 @@ function resumenBase(){const R=F(),tot=sum(R),m=st.mes,nd=dim(m);const per=m?mla
  if(!yr){$('#cd').style.display='';const hm2=$('#cdm');if(hm2)hm2.style.display='none';dayBars(items)}else{const dl=$('#cdl');if(dl)dl.style.display='none'}
  /* categorias */
  const cat={};R.forEach(r=>cat[r[3]]=(cat[r[3]]||0)+r[4]);const ce=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
- {const pp=m?'en '+MF[+m.slice(5)-1]:'del año',a1=$('#t-md'),a2=$('#t-hab');if(a1)a1.textContent='Medio de envío '+pp;if(a2)a2.textContent='Para mejorar '+pp}
+ {const pp=dayScope?'hoy':(m?'en '+MF[+m.slice(5)-1]:'del año'),a1=$('#t-md'),a2=$('#t-hab');if(a1)a1.textContent='Medio de envío '+pp;if(a2)a2.textContent='Para mejorar '+pp}
  $('#t-cat').textContent=ce.length?`${lab(ce[0][0])} es lo que más pesa (${pct1(100*ce[0][1]/tot)})`:'En qué se va el dinero';
  part($('#cc'),ce.map(([k,x])=>({lab:lab(k),v:x,rows:R.filter(r=>r[3]===k)})),'dona',per==='el año'?'Todo el año':mlabel(m),3);
  /* tamaños */
- const P=R.filter(r=>r[3]==='Transferencias a terceros'),B=[['Hasta S/ 20',0,20],['S/ 21 a S/ 100',20,100],['S/ 101 a S/ 500',100,500],['Más de S/ 500',500,1e9]];
+ const P=(dayScope?R.filter(r=>r[0]===D.actualizado):R).filter(r=>r[3]==='Transferencias a terceros'),B=[['Hasta S/ 20',0,20],['S/ 21 a S/ 100',20,100],['S/ 101 a S/ 500',100,500],['Más de S/ 500',500,1e9]];
  $('#sz').replaceChildren(...B.map(([l,a,b])=>{const X=P.filter(r=>r[4]>a&&r[4]<=b),c=h('button'),tot=Math.max(1,sum(P)),bar=h('span','szb'),bi=h('i');bi.style.width=Math.round(100*sum(X)/tot)+'%';bar.append(bi);if(!X.length)c.classList.add('z');c.append(h('span',null,l),h('b',null,fm(sum(X))),bar,h('span',null,X.length.toLocaleString('es-PE')+' transferencias'));c.onclick=()=>openDr('Envíos '+l.toLowerCase(),'Yape y Plin a personas',X);return c}));
  {const mm={};P.forEach(r=>{const k=r[6]||'Sin indicar';mm[k]=(mm[k]||0)+r[4]});const me=Object.entries(mm).sort((a,b)=>b[1]-a[1]),mt=Math.max(1,sum(P));
  $('#cmd').parentNode.style.display=me.length?'':'none';
@@ -10865,8 +10865,8 @@ function fijos(){const box=$('#mt-fix');if(!box)return;box.replaceChildren();con
  box.appendChild(h('div','note','Entre estos suman unos '+fm(sum(L.map(x=>({4:x.tot/x.n}))))+' al mes. Toca uno para ver sus movimientos.'));
  const fw=h('div','lgrp');box.appendChild(fw);L.forEach(x=>{const r=h('div','fx'),a=h('div'),nm=x.k.charAt(0).toUpperCase()+x.k.slice(1),seg=h('div','fxs');a.append(h('b',null,nm),h('small',null,'Aparece en '+x.n+' de '+ms.length+' meses'));ms.forEach(m=>seg.appendChild(h('i',x.m[m]?'on':'')));
   const b=h('div','fxr');b.append(h('b',null,fm(x.tot/x.n)),h('small',null,'al mes, en promedio'));r.append(a,b,seg);r.onclick=()=>openDr(nm,'Pagos que se repiten',x.rows);fw.appendChild(r)})}
-function habits(){const mk=st.mes||'',inP=r=>!mk||r[0].startsWith(mk),G=D.G.filter(inP),A=G.filter(r=>r[3]!=='Pago de deudas'),tot=sum(A),T=A.filter(r=>r[3]==='Transferencias a terceros'),box=$('#hab');box.replaceChildren();
- const sub=mk?mlabel(mk):'Todo el año',cards=[],N=n=>n.toLocaleString('es-PE'),card=(tag,num,line,link,rows)=>{const c=h('div','hcd');c.append(h('span','htg',tag),h('span','hnb',num),h('span','note hds',line));if(rows&&rows.length){const l=h('button','hlk',link+' →');l.type='button';l.onclick=()=>openDr(tag,sub,rows);c.appendChild(l)}cards.push(c)};
+function habits(){const dS=st.qs==='day',mk=st.mes||'',inP=r=>dS?r[0]===D.actualizado:(!mk||r[0].startsWith(mk)),G=D.G.filter(inP),A=G.filter(r=>r[3]!=='Pago de deudas'),tot=sum(A),T=A.filter(r=>r[3]==='Transferencias a terceros'),box=$('#hab');box.replaceChildren();
+ const sub=dS?'Hoy':(mk?mlabel(mk):'Todo el año'),cards=[],N=n=>n.toLocaleString('es-PE'),card=(tag,num,line,link,rows)=>{const c=h('div','hcd');c.append(h('span','htg',tag),h('span','hnb',num),h('span','note hds',line));if(rows&&rows.length){const l=h('button','hlk',link+' →');l.type='button';l.onclick=()=>openDr(tag,sub,rows);c.appendChild(l)}cards.push(c)};
  if(A.length){
  {const names=[...new Set(A.map(r=>r[5]).filter(n=>n&&n!=='Sin nombre'))],full=names.filter(n=>!/\*+$/.test(n)),canon=n=>{if(!/\*+$/.test(n))return n;const pre=n.replace(/\*+$/,'').trim().toLowerCase();if(pre.length<3)return n;const m=full.filter(f=>f.toLowerCase().startsWith(pre));return m.length===1?m[0]:n};
   const g={};A.forEach(r=>{if(!r[5]||r[5]==='Sin nombre')return;const k=canon(r[5]);(g[k]||(g[k]=[])).push(r)});const top=Object.entries(g).filter(([k])=>!/^Transferencia Interbancaria|^Ruben/i.test(k)).sort((a,b)=>sum(b[1])-sum(a[1]))[0];
@@ -11481,7 +11481,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="11/12 19:01";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="11/12 19:24";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
