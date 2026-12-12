@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="12/12 11:05";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="12/12 13:10";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -6065,7 +6065,8 @@ body.ld .mv .ini {
 }
 
 #msc .px,
-#pop .px.mb {
+#pop .px.mb,
+#pop .px.shr {
  border: 0;
  background: var(--c2);
  color: var(--fg);
@@ -6084,7 +6085,8 @@ body.ld .mv .ini {
  line-height: 1
 }
 
-#pop .px.mb svg {
+#pop .px.mb svg,
+#pop .px.shr svg {
  width: 18px;
  height: 18px;
  fill: none;
@@ -6988,19 +6990,37 @@ html body .dhead .sb {
  transition: translate .22s cubic-bezier(.2, .8, .2, 1), opacity .2s, transform .2s
 }
 
-#pop .pb2 .pnm {
- display: block;
- margin-top: 4px;
- padding: 2px 0;
- border: 0;
- background: none;
- color: var(--c);
- font: inherit;
- font-size: 13px;
- text-decoration: underline;
- text-underline-offset: 3px;
- cursor: pointer;
- text-align: left
+/* "Cambiar nombre"/"Ponerle nombre": ícono en la esquina de la tarjeta "Llega a" (no la agranda); pulsar y mantener muestra qué hace, un toque normal lo abre */
+#pop .p2 .pnm2 {
+ position: absolute;
+ top: 6px;
+ right: 6px
+}
+
+#pop .pnmtip {
+ position: absolute;
+ left: auto;
+ right: 0;
+ top: calc(100% + 8px);
+ transform: translate(0, -4px) scale(.96);
+ background: color-mix(in srgb, var(--fg) 92%, transparent);
+ color: var(--bg);
+ font-size: 11.5px;
+ font-weight: 600;
+ line-height: 1;
+ white-space: nowrap;
+ padding: 7px 10px;
+ border-radius: 9px;
+ opacity: 0;
+ pointer-events: none;
+ transition: opacity .16s, transform .2s cubic-bezier(.2, .9, .25, 1);
+ box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .35);
+ z-index: 5
+}
+
+#pop .pnmtip.on {
+ opacity: 1;
+ transform: translate(0, 0) scale(1)
 }
 
 #sumbar {
@@ -11479,7 +11499,9 @@ const L={P,F,mkPal,hsl2,tohsl,safeC,safeL,pal:(()=>{const v=+g('pal',3)||0;retur
   {const v=L.vcols();[['--vb1','b1'],['--vb2','b2'],['--vb3','b3'],['--vbr','br'],['--vbl','bl'],['--vno','no'],['--vmo','mo'],['--vsh','sh']].forEach(([k,q])=>R.style.setProperty(k,v[q]))}try{localStorage.setItem('look.css',R.style.cssText)}catch(e){}let m=document.querySelector('meta[name=theme-color]');if(m)m.content=a[0]},
  vcols(){const p=P[L.pal]||P[0];if(p[0]==='Coral')return{b1:'#ef7a5c',b2:'#e0553d',b3:'#b8402c',br:'#7a2a1c',bl:'#f3a898',no:'#b8402c',mo:'#e0a090',sh:'#5a1a10'};const m=p[1],hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mx=(h,o,t)=>'#'+hx(h).map((v,i)=>Math.round(v*t+hx(o)[i]*(1-t)).toString(16).padStart(2,'0')).join('');return{b1:mx(m,'#ffffff',.72),b2:m,b3:mx(m,'#000000',.8),br:mx(m,'#000000',.45),bl:mx(m,'#ffffff',.45),no:mx(m,'#000000',.8),mo:mx(m,'#ffffff',.5),sh:mx(m,'#000000',.4)}},  set(o){if('pal' in o){L.pal=o.pal;try{localStorage.setItem('pal',o.pal)}catch(e){}}if('fnt' in o){L.fnt=o.fnt;try{localStorage.setItem('fnt',o.fnt)}catch(e){}}const R0=document.documentElement;R0.classList.add('lk-sw');L.apply();R0.offsetHeight;try{window.dispatchEvent(new Event('lookchange'))}catch(e){}clearTimeout(L._sw);L._sw=setTimeout(()=>R0.classList.remove('lk-sw'),120)},
  cols(){const dk=document.documentElement.dataset.theme==='dark',p=P[L.pal]||P[0],a=(dk?p[3]:p[2])[5];const r=parseInt(a.slice(1,3),16)/255,g=parseInt(a.slice(3,5),16)/255,b=parseInt(a.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx==r?((g-b)/d)%6:mx==g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}const l=(mx+mn)/2,sat=d?d/(1-Math.abs(2*l-1)):0;const S=Math.max(45,Math.min(72,sat*100)),Lg=dk?66:46;const hs=[0,32,-32,64,-64,110,180];const o=hs.map((x,i)=>'hsl('+Math.round((h+x+360)%360)+','+Math.round(S)+'%,'+Math.round(Lg+(i%2?7:0)-(i>3?4:0))+'%)');o.push(dk?'#8a8f9c':'#9aa0b4');o[0]=a;return o}};
-L.icons=function(){try{const dk=document.documentElement.dataset.theme==='dark',p=P[L.pal]||P[0],c=p[1],V=L.vcols(),vc=V.b2;const mk=(n,full)=>{const cv=document.createElement('canvas');cv.width=cv.height=n;const x=cv.getContext('2d');x.fillStyle=vc;if(full||n<=180){x.fillRect(0,0,n,n)}else{const r=n*.233;x.beginPath();x.roundRect(0,0,n,n,r);x.fill()}const k=n/120,sc=1;x.save();x.beginPath();if(full||n<=180){x.rect(0,0,n,n)}else{x.roundRect(0,0,n,n,n*.233)}x.clip();x.translate(n/2,n/2);x.scale(k,k);x.translate(-60,-60);x.translate(58,66);x.scale(.95,.95);x.translate(-70,-66);const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mx=(h,o,t)=>{const A=hx(h),B=hx(o);return 'rgb('+A.map((v,i)=>Math.round(v*t+B[i]*(1-t))).join(',')+')'};x.restore();x.save();if(full||n<=180){x.beginPath();x.rect(0,0,n,n)}else{x.beginPath();x.roundRect(0,0,n,n,n*.233)}x.clip();const gb=x.createRadialGradient(n*.3,n*.22,0,n*.3,n*.22,n*.95*1.2);gb.addColorStop(0,V.b1);gb.addColorStop(.55,V.b2);gb.addColorStop(1,V.b3);x.fillStyle=gb;x.fillRect(0,0,n,n);x.translate(n/2,n/2);x.scale(k,k);x.translate(-60,-60);x.translate(58,66);x.scale(.95,.95);x.translate(-70,-66);const pp=new Path2D('M40 140C42 100 44 76 50 58C54 48 58 40 62 32Q56 25 59 20Q65 20 67 28Q72 22 76 19Q80 23 78 30C84 29 89 32 93 36C97 39 101 42 102 46C103 50 99 53 95 52C91 52 88 52 85 54C80 58 77 62 76 68C75 80 78 100 82 140Z');const gf=x.createLinearGradient(40,0,102,0);gf.addColorStop(0,'#ffffff');gf.addColorStop(.55,'#fff6ef');gf.addColorStop(1,'#f1dccd');x.save();x.shadowColor='rgba(90,26,16,.35)';x.shadowBlur=6.4*k;x.shadowOffsetX=-3*k;x.shadowOffsetY=4*k;x.fillStyle=gf;x.fill(pp);x.restore();x.strokeStyle='#fff';x.lineWidth=1.5;x.lineJoin='round';x.stroke(pp);x.save();x.clip(pp);x.globalAlpha=.5;x.fillStyle='#e9cdb9';x.fill(new Path2D('M76 68C75 80 78 100 82 140L74 140C72 110 71 88 73 72Z'));x.restore();x.lineCap='round';x.strokeStyle='#f3b7a8';x.lineWidth=2;x.stroke(new Path2D('M60.6 24.5Q62 21.8 64.6 26.6M74.2 25.2Q76.6 21.6 77.2 27'));x.globalAlpha=.75;x.strokeStyle=V.br;x.lineWidth=1.1;x.stroke(new Path2D('M80.4 35.8Q84 33.2 87.6 35.4'));x.globalAlpha=1;const ge=x.createRadialGradient(82.4,38,0,84,39.4,4.5);ge.addColorStop(0,'#5a3420');ge.addColorStop(1,'#1c0f08');x.fillStyle=ge;x.beginPath();x.ellipse(84,39.4,3.9,3.3,0,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(85.4,38,1.2,0,7);x.fill();x.globalAlpha=.8;x.beginPath();x.arc(82.6,40.6,.5,0,7);x.fill();x.globalAlpha=.55;x.fillStyle=V.bl;x.beginPath();x.ellipse(90,45.5,2.6,1.6,0,0,7);x.fill();x.globalAlpha=1;x.fillStyle=V.no;x.beginPath();x.arc(97,46.5,1.4,0,7);x.fill();x.strokeStyle=V.mo;x.lineWidth=1.1;x.stroke(new Path2D('M94.5 50.3Q97 52 99.4 50.5'));x.restore();x.restore();return cv.toDataURL('image/png')};const a=mk(180),i=mk(192),b=mk(512),m=mk(512,1);const set=(sel,rel)=>{let e=document.querySelector(sel);if(e)e.href=rel};set('link[rel=apple-touch-icon]',a);set('link[rel=icon]',i);}catch(e){}};
+/* dibuja el logo (la vicuña) en un canvas, con la paleta activa al momento de llamarla; lo usan tanto los íconos de la app (L.icons) como la imagen para compartir un movimiento */
+L.vicPng=function(n,full){const V=L.vcols(),vc=V.b2;const cv=document.createElement('canvas');cv.width=cv.height=n;const x=cv.getContext('2d');x.fillStyle=vc;if(full||n<=180){x.fillRect(0,0,n,n)}else{const r=n*.233;x.beginPath();x.roundRect(0,0,n,n,r);x.fill()}const k=n/120;x.save();x.beginPath();if(full||n<=180){x.rect(0,0,n,n)}else{x.roundRect(0,0,n,n,n*.233)}x.clip();x.translate(n/2,n/2);x.scale(k,k);x.translate(-60,-60);x.translate(58,66);x.scale(.95,.95);x.translate(-70,-66);x.restore();x.save();if(full||n<=180){x.beginPath();x.rect(0,0,n,n)}else{x.beginPath();x.roundRect(0,0,n,n,n*.233)}x.clip();const gb=x.createRadialGradient(n*.3,n*.22,0,n*.3,n*.22,n*.95*1.2);gb.addColorStop(0,V.b1);gb.addColorStop(.55,V.b2);gb.addColorStop(1,V.b3);x.fillStyle=gb;x.fillRect(0,0,n,n);x.translate(n/2,n/2);x.scale(k,k);x.translate(-60,-60);x.translate(58,66);x.scale(.95,.95);x.translate(-70,-66);const pp=new Path2D('M40 140C42 100 44 76 50 58C54 48 58 40 62 32Q56 25 59 20Q65 20 67 28Q72 22 76 19Q80 23 78 30C84 29 89 32 93 36C97 39 101 42 102 46C103 50 99 53 95 52C91 52 88 52 85 54C80 58 77 62 76 68C75 80 78 100 82 140Z');const gf=x.createLinearGradient(40,0,102,0);gf.addColorStop(0,'#ffffff');gf.addColorStop(.55,'#fff6ef');gf.addColorStop(1,'#f1dccd');x.save();x.shadowColor='rgba(90,26,16,.35)';x.shadowBlur=6.4*k;x.shadowOffsetX=-3*k;x.shadowOffsetY=4*k;x.fillStyle=gf;x.fill(pp);x.restore();x.strokeStyle='#fff';x.lineWidth=1.5;x.lineJoin='round';x.stroke(pp);x.save();x.clip(pp);x.globalAlpha=.5;x.fillStyle='#e9cdb9';x.fill(new Path2D('M76 68C75 80 78 100 82 140L74 140C72 110 71 88 73 72Z'));x.restore();x.lineCap='round';x.strokeStyle='#f3b7a8';x.lineWidth=2;x.stroke(new Path2D('M60.6 24.5Q62 21.8 64.6 26.6M74.2 25.2Q76.6 21.6 77.2 27'));x.globalAlpha=.75;x.strokeStyle=V.br;x.lineWidth=1.1;x.stroke(new Path2D('M80.4 35.8Q84 33.2 87.6 35.4'));x.globalAlpha=1;const ge=x.createRadialGradient(82.4,38,0,84,39.4,4.5);ge.addColorStop(0,'#5a3420');ge.addColorStop(1,'#1c0f08');x.fillStyle=ge;x.beginPath();x.ellipse(84,39.4,3.9,3.3,0,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(85.4,38,1.2,0,7);x.fill();x.globalAlpha=.8;x.beginPath();x.arc(82.6,40.6,.5,0,7);x.fill();x.globalAlpha=.55;x.fillStyle=V.bl;x.beginPath();x.ellipse(90,45.5,2.6,1.6,0,0,7);x.fill();x.globalAlpha=1;x.fillStyle=V.no;x.beginPath();x.arc(97,46.5,1.4,0,7);x.fill();x.strokeStyle=V.mo;x.lineWidth=1.1;x.stroke(new Path2D('M94.5 50.3Q97 52 99.4 50.5'));x.restore();x.restore();return cv};
+L.icons=function(){try{const a=L.vicPng(180).toDataURL('image/png'),i=L.vicPng(192).toDataURL('image/png');const set=(sel,rel)=>{let e=document.querySelector(sel);if(e)e.href=rel};set('link[rel=apple-touch-icon]',a);set('link[rel=icon]',i);}catch(e){}};
 window.addEventListener('lookchange',()=>{clearTimeout(L._ic);L._ic=setTimeout(()=>L.icons(),900)});window.addEventListener('load',()=>setTimeout(()=>L.icons(),400));
 window.LOOK=L;L.apply();new MutationObserver(()=>{const R0=document.documentElement;R0.classList.add('lk-sw');L.apply();R0.offsetHeight;clearTimeout(L._sw);L._sw=setTimeout(()=>R0.classList.remove('lk-sw'),120)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 })()</script>
@@ -11497,7 +11519,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="12/12 11:05";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="12/12 13:10";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11848,7 +11870,75 @@ window.quickForm=quickForm;window.incForm=d=>quickForm('i');window.scanReceipt=s
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fabInit);else fabInit();
 
 function rowOf(r){if(D.G.indexOf(r)>=0)return r;return D.G.find(q=>key(q[0],q[1],q[2],q[4])===key(r[0],r[1],r[2],r[4]))||r}
-const _pop=window.popup;window.popup=function(r,k){_pop.apply(this,arguments);const L=document.querySelector('#pop .pl');if(!L)return;{const b2=document.querySelector(k==='i'?'#pop .pb1':'#pop .pb2'),nm=(k==='p'||k==='i')?r[4]:r[5];if(b2&&nm&&aliasPat(nm)){const cur=!/\*{2,}/.test(nm),lk=E('button','pnm',cur?'Cambiar nombre':'Ponerle nombre');lk.type='button';let nmNow=nm;lk.onclick=()=>askAlias(nmNow,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;lk.textContent=/\*{2,}/.test(v)?'Ponerle nombre':'Cambiar nombre';nmNow=v});b2.appendChild(lk)}else if(b2&&k!=='i'&&(!nm||nm==='Sin nombre'||nm==='Destino no visible')){/* el correo no trae destinatario: nombre a mano para este movimiento */const lk=E('button','pnm','Ponerle nombre');lk.type='button';lk.onclick=()=>askName(r,k,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;lk.remove()});b2.appendChild(lk)}}const xb=document.querySelector('#pop .ph .px');if(xb&&!document.querySelector('#pop .ph .px.mb')&&!(k==='i'&&!r[8])&&!(k!=='p'&&k!=='i'&&manG(r))){const mb=E('button','px mb');mb.type='button';mb.setAttribute('aria-label','Ver correo del banco');mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';mb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}mailSheet(r,k)};xb.before(mb)}if(k==='p')return;if(k==='i'){incActs(r,L);return}if(manG(r)){manActs(r,L);return}const b=E('button','cc-g','Cambiar categoría');b.type='button';b.style.cssText='width:100%;margin-top:14px;flex:none';b.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}choose(rowOf(r))};L.parentNode.appendChild(b)};
+/* botón de "Cambiar nombre"/"Ponerle nombre" como ícono (con tooltip propio al pulsar y mantener), en vez de enlace de texto que agranda la tarjeta */
+/* Genera una imagen del detalle de un movimiento (monto, fecha, de dónde sale y a dónde llega) tal como se ve en pantalla, con el logo y el nombre al pie, y la comparte.
+   Mide el DOM real (posiciones, tamaños, colores) en vez de reconstruir el diseño a mano, para que siempre salga igual a lo que el usuario está viendo (incluida la paleta de colores activa y si las tarjetas están una al lado de la otra o apiladas). */
+async function shareDetailImg(pop){
+ if(!pop)return;
+ const titleEl=pop.querySelector('.ph>div:first-child'),p2=pop.querySelector('.p2');
+ if(!titleEl||!p2)return;
+ try{
+  const S=3,PAD=18*S;
+  const tR=titleEl.getBoundingClientRect(),pR=p2.getBoundingClientRect();
+  const ox=Math.min(tR.left,pR.left),oy=tR.top;
+  const contentW=Math.max(tR.right,pR.right)-ox,contentH=pR.bottom-tR.top;
+  const cardEls=[...p2.children].filter(c=>!c.classList.contains('p2ar')),arEl=p2.querySelector('.p2ar');
+  const logoN=Math.round(46*S),footPadT=18*S,footPadB=28*S,footGap=10*S,nameFont=13*S,sloganFont=10.5*S;
+  const footH=footPadT+Math.max(logoN,nameFont*1.25+sloganFont*1.3+3*S)+footPadB;
+  const W=contentW*S+PAD*2,H=contentH*S+PAD*2+footH;
+  const cv=document.createElement('canvas');cv.width=Math.round(W);cv.height=Math.round(H);
+  const x=cv.getContext('2d');
+  const cs=getComputedStyle(document.documentElement),vv=n=>(cs.getPropertyValue(n)||'').trim();
+  x.fillStyle=vv('--card')||'#fff';x.beginPath();x.roundRect(0,0,W,H,20*S);x.fill();
+  const fitText=(txt,font,maxW)=>{x.font=font;if(x.measureText(txt).width<=maxW)return txt;let t=txt;while(t.length>1&&x.measureText(t+'…').width>maxW)t=t.slice(0,-1);return t+'…'};
+  const drawTxt=(el,maxW)=>{if(!el)return;const r=el.getBoundingClientRect(),cst=getComputedStyle(el);const fs=parseFloat(cst.fontSize)*S;const font=cst.fontWeight+' '+fs+'px '+cst.fontFamily;const tx=PAD+(r.left-ox)*S,ty=PAD+(r.top-oy)*S+fs*.84;x.fillStyle=cst.color;x.textBaseline='alphabetic';x.fillText(fitText(el.textContent||'',font,maxW||(r.width*S+4)),tx,ty)};
+  cardEls.forEach(c=>{
+   const r=c.getBoundingClientRect(),cst=getComputedStyle(c);
+   const rx=PAD+(r.left-ox)*S,ry=PAD+(r.top-oy)*S,rw=r.width*S,rh=r.height*S,rad=(parseFloat(cst.borderRadius)||14)*S;
+   const bgc=cst.backgroundColor;if(bgc&&!/rgba\(0, 0, 0, 0\)|transparent/.test(bgc)){x.save();x.shadowColor='rgba(20,10,80,.12)';x.shadowBlur=6*S;x.shadowOffsetY=2*S;x.fillStyle=bgc;x.beginPath();x.roundRect(rx,ry,rw,rh,rad);x.fill();x.restore()}
+   [...c.children].forEach(t=>{if(t.tagName==='SMALL'||t.tagName==='B'||(t.tagName==='SPAN'&&!t.classList.contains('pnmtip')))drawTxt(t,rw-((parseFloat(cst.paddingLeft)||0)+(parseFloat(cst.paddingRight)||0))*S)});
+  });
+  drawTxt(titleEl.querySelector('.pt'));drawTxt(titleEl.querySelector('.pd'));
+  if(arEl){
+   const r=arEl.getBoundingClientRect(),cst=getComputedStyle(arEl);
+   const cx=PAD+(r.left+r.width/2-ox)*S,cy=PAD+(r.top+r.height/2-oy)*S,rad=r.width/2*S;
+   x.fillStyle=cst.backgroundColor;x.beginPath();x.arc(cx,cy,rad,0,Math.PI*2);x.fill();
+   const stacked=cardEls.length>1&&cardEls[1].getBoundingClientRect().top>=cardEls[0].getBoundingClientRect().bottom-1;
+   x.strokeStyle=cst.color;x.lineWidth=2.2*S;x.lineCap='round';x.lineJoin='round';x.beginPath();
+   const a2=rad*.42;
+   if(stacked){x.moveTo(cx,cy-a2);x.lineTo(cx,cy+a2);x.moveTo(cx-a2*.7,cy+a2*.15);x.lineTo(cx,cy+a2);x.lineTo(cx+a2*.7,cy+a2*.15)}
+   else{x.moveTo(cx-a2,cy);x.lineTo(cx+a2,cy);x.moveTo(cx+a2*.15,cy-a2*.7);x.lineTo(cx+a2,cy);x.lineTo(cx+a2*.15,cy+a2*.7)}
+   x.stroke();
+  }
+  const footY=PAD+contentH*S+footPadT,logo=window.LOOK.vicPng(logoN);
+  x.drawImage(logo,PAD,footY,logoN,logoN);
+  const fam=getComputedStyle(document.body).fontFamily;
+  x.fillStyle=vv('--mut')||'#7d625b';x.textBaseline='alphabetic';
+  x.font='700 '+nameFont+'px '+fam;x.fillText('Sift',PAD+logoN+footGap,footY+logoN*.42);
+  x.font='500 '+sloganFont+'px '+fam;x.fillText('Lo que gastas, sin anotar nada',PAD+logoN+footGap,footY+logoN*.42+sloganFont*1.4);
+  cv.toBlob(async blob=>{
+   if(!blob)return;
+   const file=new File([blob],'movimiento-sift.png',{type:'image/png'});
+   try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
+   }catch(e){if(e&&e.name==='AbortError')return}
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='movimiento-sift.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  },'image/png');
+ }catch(e){}
+}
+function pnmBtn(b2,label,onTap){b2.style.position='relative';b2.style.paddingRight='46px';
+ const lk=E('button','ib pnm2');lk.type='button';lk.setAttribute('aria-label',label);
+ lk.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+ const tip=E('span','pnmtip',label);lk.appendChild(tip);
+ /* "click" (no "pointerup") es lo que dispara la acción: así responde igual a un toque real, a un clic sintético (p. ej. desde teclado o accesibilidad) y a las pruebas automáticas */
+ let held=false,tm=null;
+ lk.addEventListener('pointerdown',()=>{held=false;tm=setTimeout(()=>{held=true;tip.classList.add('on');try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}},320)});
+ lk.addEventListener('pointerup',()=>{clearTimeout(tm);tip.classList.remove('on')});
+ lk.addEventListener('pointerleave',()=>{clearTimeout(tm);tip.classList.remove('on')});
+ lk.addEventListener('click',()=>{if(held){held=false;return}onTap()});
+ b2.appendChild(lk);return lk}
+const _pop=window.popup;window.popup=function(r,k){_pop.apply(this,arguments);const L=document.querySelector('#pop .pl');if(!L)return;{const b2=document.querySelector(k==='i'?'#pop .pb1':'#pop .pb2'),nm=(k==='p'||k==='i')?r[4]:r[5];if(b2&&nm&&aliasPat(nm)){const cur=!/\*{2,}/.test(nm);let nmNow=nm;const lk=pnmBtn(b2,cur?'Cambiar nombre':'Ponerle nombre',()=>askAlias(nmNow,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;const lbl=/\*{2,}/.test(v)?'Ponerle nombre':'Cambiar nombre';lk.setAttribute('aria-label',lbl);lk.querySelector('.pnmtip').textContent=lbl;nmNow=v}))}else if(b2&&k!=='i'&&(!nm||nm==='Sin nombre'||nm==='Destino no visible')){/* el correo no trae destinatario: nombre a mano para este movimiento */pnmBtn(b2,'Ponerle nombre',()=>askName(r,k,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;const lk=b2.querySelector('.pnm2');if(lk){lk.remove();b2.style.paddingRight=''}}))}}const xb=document.querySelector('#pop .ph .px');if(xb&&!document.querySelector('#pop .ph .px.shr')){const sb=E('button','px shr');sb.type='button';sb.setAttribute('aria-label','Compartir');sb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 8l5-5 5 5M6 13v5a2 2 0 002 2h8a2 2 0 002-2v-5"/></svg>';sb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}shareDetailImg(document.querySelector('#pop'))};xb.before(sb)}
+ if(xb&&!document.querySelector('#pop .ph .px.mb')&&!(k==='i'&&!r[8])&&!(k!=='p'&&k!=='i'&&manG(r))){const mb=E('button','px mb');mb.type='button';mb.setAttribute('aria-label','Ver correo del banco');mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';mb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}mailSheet(r,k)};xb.before(mb)}if(k==='p')return;if(k==='i'){incActs(r,L);return}if(manG(r)){manActs(r,L);return}const b=E('button','cc-g','Cambiar categoría');b.type='button';b.style.cssText='width:100%;margin-top:14px;flex:none';b.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}choose(rowOf(r))};L.parentNode.appendChild(b)};
 function choose(row){
  /* guarda el detalle actual (viene de popup(), no de un "sheet") para que al deslizar o tocar ✕ aquí se vuelva solo a él, no se cierre todo */
  {const cur=document.querySelector('#pov.on #pop');if(cur)(window.__ps=window.__ps||[]).push({n:cur,st:cur.scrollTop,pg:false,keep:true,pop:true})}

@@ -870,9 +870,9 @@ with sync_playwright() as p:
     chk('[envíos] "No son míos" guarda el nombre como destino (no como origen) y repara los ya guardados',r==['Jo*** An*** Ri*** Pe***','Cuenta Sueldo ***7341','Ma*** Lo***',None],r)
     # Ponerle nombre a un destinatario enmascarado
     pg.evaluate("closeAll()");pg.wait_for_timeout(300)
-    r=pg.evaluate("""(()=>{window.__bk2=[JSON.stringify(D.G),JSON.stringify(D.alias||{})];D.G.push(['2026-10-19','15:48','Scotiabank','Transferencias a terceros',85.7,'Jo*** An*** Ri*** Pe***','','Cuenta Sueldo ***7341','al1',0],['2026-10-21','10:00','Scotiabank','Transferencias a terceros',20,'Jo*** An*** Ri*** Pe***','','Cuenta Sueldo ***7341','al2',0]);const q=D.G.find(x=>x[8]==='al1');popup(q,'g');return !!document.querySelector('#pop .pb2 .pnm')&&document.querySelector('#pop .pb2 .pnm').textContent})()""");pg.wait_for_timeout(700)
-    chk('[nombre] El detalle ofrece "Ponerle nombre" a un destinatario enmascarado',r=='Ponerle nombre',r)
-    pg.evaluate("document.querySelector('#pop .pb2 .pnm').click()");pg.wait_for_timeout(800)
+    r=pg.evaluate("""(()=>{window.__bk2=[JSON.stringify(D.G),JSON.stringify(D.alias||{})];D.G.push(['2026-10-19','15:48','Scotiabank','Transferencias a terceros',85.7,'Jo*** An*** Ri*** Pe***','','Cuenta Sueldo ***7341','al1',0],['2026-10-21','10:00','Scotiabank','Transferencias a terceros',20,'Jo*** An*** Ri*** Pe***','','Cuenta Sueldo ***7341','al2',0]);const q=D.G.find(x=>x[8]==='al1');popup(q,'g');const b=document.querySelector('#pop .pb2 .pnm2');return !!b&&b.getAttribute('aria-label')})()""");pg.wait_for_timeout(700)
+    chk('[nombre] El detalle ofrece "Ponerle nombre" (como ícono, sin agrandar la tarjeta) a un destinatario enmascarado',r=='Ponerle nombre',r)
+    pg.evaluate("document.querySelector('#pop .pb2 .pnm2').click()");pg.wait_for_timeout(800)
     pg.evaluate("(()=>{const i=document.querySelector('#pov.on #pop.pask input');i.value='Jorge Antonio Ríos Pérez';document.querySelector('#pov.on #pop.pask .pc1').click()})()");pg.wait_for_timeout(900)
     r=pg.evaluate("""(()=>{const a=D.G.filter(x=>x[8]==='al1'||x[8]==='al2').map(x=>x[5]);const al=D.alias['Jo*** An*** Ri*** Pe***'];mergeMails([]);return [a,al]})()""")
     chk('[nombre] Guardar el nombre lo aplica a todos los movimientos con ese destinatario',r==[['Jorge Antonio Ríos Pérez','Jorge Antonio Ríos Pérez'],'Jorge Antonio Ríos Pérez'],r)
@@ -881,9 +881,9 @@ with sync_playwright() as p:
     r=pg.evaluate("""(()=>{window.__bk3=[JSON.stringify(D.G),JSON.stringify(D.alias||{})];
       const t='FOOTLOOSE CHIMBOTE Con Plin envías dinero gratis, de inmediato y a toda hora.';
       D.G.push(['2026-09-05','09:00','Scotiabank','Otros gastos',137.9,t,'Plin',null,'fl1',0],['2026-09-06','10:00','Scotiabank','Otros gastos',20,t,'Plin',null,'fl2',0]);
-      const q=D.G.find(x=>x[8]==='fl1');popup(q,'g');return !!document.querySelector('#pop .pb2 .pnm')&&document.querySelector('#pop .pb2 .pnm').textContent})()""");pg.wait_for_timeout(700)
-    chk('[nombre] Un destino normal con texto de más también ofrece "Cambiar nombre"',r=='Cambiar nombre',r)
-    pg.evaluate("document.querySelector('#pop .pb2 .pnm').click()");pg.wait_for_timeout(800)
+      const q=D.G.find(x=>x[8]==='fl1');popup(q,'g');const b=document.querySelector('#pop .pb2 .pnm2');return !!b&&b.getAttribute('aria-label')})()""");pg.wait_for_timeout(700)
+    chk('[nombre] Un destino normal con texto de más también ofrece "Cambiar nombre" (como ícono)',r=='Cambiar nombre',r)
+    pg.evaluate("document.querySelector('#pop .pb2 .pnm2').click()");pg.wait_for_timeout(800)
     pg.evaluate("(()=>{const i=document.querySelector('#pov.on #pop.pask input');i.value='FOOTLOOSE CHIMBOTE';document.querySelector('#pov.on #pop.pask .pc1').click()})()");pg.wait_for_timeout(900)
     r=pg.evaluate("""(()=>{const a=D.G.filter(x=>x[8]==='fl1'||x[8]==='fl2').map(x=>x[5]);const al=D.alias['FOOTLOOSE CHIMBOTE Con Plin envías dinero gratis, de inmediato y a toda hora.'];return [a,al]})()""")
     chk('[nombre] Corregir un destino normal lo aplica a todos los que tengan ese mismo texto y a los que lleguen después',r==[['FOOTLOOSE CHIMBOTE','FOOTLOOSE CHIMBOTE'],'FOOTLOOSE CHIMBOTE'],r)
@@ -1074,7 +1074,7 @@ with sync_playwright() as p:
     # Sin nombre: se le puede poner nombre a mano desde el detalle
     _n=pg.evaluate("""()=>{const r=D.G.find(x=>x[5]==='Sin nombre');if(!r)return 'no-hay';popup(r,'g');return 'ok'}""");pg.wait_for_timeout(700)
     if _n=='ok':
-        pg.evaluate("()=>[...document.querySelectorAll('#pov.on #pop .pb2 .pnm')].find(b=>b.textContent==='Ponerle nombre').click()");pg.wait_for_timeout(700)
+        pg.evaluate("()=>[...document.querySelectorAll('#pov.on #pop .pb2 .pnm2')].find(b=>b.getAttribute('aria-label')==='Ponerle nombre').click()");pg.wait_for_timeout(700)
         pg.fill('#pov.on #pop input.cc-i','Nombre Prueba');pg.evaluate("()=>document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(900)
         _n=pg.evaluate("()=>{const r=D.G.find(x=>x[5]==='Nombre Prueba');if(!r)return 'no-guardo';r[5]='Sin nombre';save();return (JSON.parse(localStorage.getItem('gastos.v1')).G||[]).some(x=>x[5]==='Sin nombre')?'ok':'no-guardo-local'}")
     pg.evaluate("()=>closeAll()");pg.wait_for_timeout(300)
