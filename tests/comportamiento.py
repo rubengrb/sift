@@ -582,6 +582,24 @@ with sync_playwright() as p:
       "Fecha y hora de la operación12 diciembre, 2026 10:05 Cuenta de origenAhorros Cuenta de destino• 1003 Banco de destinoBANCO INTERAMERICANO DE FINANZ "
       "Nombre del beneficiarioRuben Guillermo Ramos Bernardo Esta cuenta es propia, la operación será exonerada del ITF."]))
     chk('[lectura] BBVA transferencia interbancaria a cuenta propia en otro banco no queda como gasto a un tercero',r7.get('row',{}).get('tipo')=='propia' and r7['row'].get('destino')=='BanBif' and r7['row'].get('monto')==900,r7)
+    # Dos traspasos reales distintos en el mismo minuto, mismo banco y mismo monto, pero con distinto número de operación
+    # (p. ej. dos envíos iguales seguidos): antes se perdía el segundo porque la clave día/hora/banco/monto los igualaba;
+    # ahora el número de operación los distingue, y volver a leer el mismo correo no debe crear una tercera fila
+    T_BCP=("Hola Ruben Guillermo, Realizaste una transferencia de S/ 500.00 desde tu Clasica. A continuación, te enviamos los datos de tu operación. "
+      "Montos Monto enviado S/ 500.00 Comisión S/ 0.00 Total cobrado S/ 500.00 Datos de la operación Operación realizada Transferencia a otros bancos "
+      "Fecha y hora 12 de Diciembre de 2026 - 10:03 AM Enviado a Ru*** Gu*** Ra*** B. **** 4190 Banco destino Scotiabank Peru S.a.a Moneda Soles "
+      "Tipo de envío Inmediato Desde Clasica **** 6090 Mensaje Canal Banca Móvil BCP Número de operación {}")
+    r8=pg.evaluate("""([t1,t2])=>{
+      window.__bkDosMov=JSON.stringify(D.P);const p0=D.P.length;
+      mergeMails([{id:'dm1',subject:'Constancia de Transferencia a Otros Bancos - Servicio de Notificaciones BCP',from:'notificaciones@notificacionesbcp.com.pe',received:'2026-12-12T15:03:13Z',text:t1}]);
+      mergeMails([{id:'dm2',subject:'Constancia de Transferencia a Otros Bancos - Servicio de Notificaciones BCP',from:'notificaciones@notificacionesbcp.com.pe',received:'2026-12-12T15:03:37Z',text:t2}]);
+      const added=D.P.length-p0;
+      mergeMails([{id:'dm1',subject:'Constancia de Transferencia a Otros Bancos - Servicio de Notificaciones BCP',from:'notificaciones@notificacionesbcp.com.pe',received:'2026-12-12T15:03:13Z',text:t1}]);
+      const addedAgain=D.P.length-p0-added;
+      D.P=JSON.parse(window.__bkDosMov);
+      return [added,addedAgain];
+    }""",[T_BCP.format('01398518'),T_BCP.format('01401788')])
+    chk('[lectura] Dos traspasos iguales en el mismo minuto (distinto número de operación) se registran los dos, y releer uno no crea un tercero',r8==[2,0],r8)
     # 40) Perfil → Ajustes: la barrita no aparece durante el cambio de ventana
     pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("openCfg(false,'perfil')");pg.wait_for_timeout(1000)
     pg.evaluate("setTimeout(()=>[...document.querySelectorAll('#pov.on #pop .scd .sch')].find(x=>/Ajustes/.test(x.textContent)).click(),5)")
