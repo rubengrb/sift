@@ -1139,6 +1139,54 @@ with sync_playwright() as p:
     _r=pg.evaluate("(()=>{const s=[...document.querySelectorAll('#ct-box .sec')].find(x=>/Por dónde pas/.test(x.textContent));if(!s)return 'sin sección';const r=s.querySelector('.cc-r');const n=parseInt((r.innerText.match(/(\\d+) traspaso/)||[])[1]||'0');r.click();return n})()");pg.wait_for_timeout(900)
     _d=pg.evaluate("document.getElementById('dr').classList.contains('on')?parseInt((document.querySelector('#db .dtot').innerText.match(/(\\d+) movimiento/)||[])[1]||'-1'):null");pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     chk('[cuentas] Tocar una ruta de "Por dónde pasa tu dinero" abre sus traspasos',_r=='sin sección' or _r==_d,[_r,_d])
+    # Todo lo editable tiene que pedir la copia a la nube al guardarse. Las metas y la meta del mes viven
+    # fuera del bloque principal y se quedaban solo en el dispositivo donde las editabas, así que aquí se
+    # comprueba acción por acción, contando las llamadas reales a cloudPush.
+    _sync=pg.evaluate("""()=>{
+      const snap=JSON.stringify(D),mt=JSON.stringify(MT),mes=localStorage.getItem('meta');
+      let n=0;const orig=window.cloudPush;window.cloudPush=function(){n++;return orig.apply(this,arguments)};
+      const probar=f=>{n=0;try{f()}catch(e){return 'error'}return n>0?'sube':'NO SUBE'};
+      const out={
+        categoria:probar(()=>{D.G[0][3]='Comida';save()}),
+        nombre:probar(()=>{D.G[0][5]='Nombre Prueba';save()}),
+        confirmar:probar(()=>{D.conf=D.conf||{};D.conf.__p='y';save()}),
+        limite:probar(()=>{MT.cats.__p=300;saveMT()}),
+        metaAhorro:probar(()=>{MT.goals.push({n:'__p',obj:500,sav:0});saveMT()}),
+        ahorro:probar(()=>{const g=MT.goals.find(x=>x.n==='__p');if(g)g.sav+=100;saveMT()}),
+        metaDelMes:probar(()=>setMeta(st.meta+500))};
+      window.cloudPush=orig;
+      D=JSON.parse(snap);MT=JSON.parse(mt);if(mes)localStorage.setItem('meta',mes);
+      try{localStorage.setItem('gastos.metas',mt);save();refresh()}catch(e){}
+      return out}""")
+    chk('[nube] Cada cambio editable pide la copia a OneDrive (metas y meta del mes incluidas)',
+        all(v=='sube' for v in _sync.values()),_sync)
+    # Al bajar la copia, metas y meta del mes se adoptan solo si el cambio de la nube es más nuevo que el de
+    # este dispositivo: antes el que ya tenía metas ignoraba para siempre las del otro.
+    _mrg=pg.evaluate("""()=>{
+      const snap=JSON.stringify(D),mt=JSON.stringify(MT),mes=localStorage.getItem('meta'),mts=localStorage.getItem('meta.ts');
+      MT={cats:{},goals:[{n:'Mia',obj:500,sav:0}],ts:1000};localStorage.setItem('gastos.metas',JSON.stringify(MT));
+      applyCloud({G:D.G,metas:{cats:{},goals:[{n:'Mia',obj:500,sav:0},{n:'De la nube',obj:900,sav:0}],ts:2000}},true);
+      const nueva=MT.goals.map(g=>g.n).join(',');
+      applyCloud({G:D.G,metas:{cats:{},goals:[{n:'Vieja',obj:100,sav:0}],ts:500}},true);
+      const vieja=MT.goals.map(g=>g.n).join(',');
+      localStorage.setItem('meta',2000);localStorage.setItem('meta.ts',1000);
+      applyCloud({G:D.G,meta:3500,metaTs:2000},true);const mNueva=localStorage.getItem('meta');
+      applyCloud({G:D.G,meta:9999,metaTs:1500},true);const mVieja=localStorage.getItem('meta');
+      D=JSON.parse(snap);MT=JSON.parse(mt);localStorage.setItem('gastos.metas',mt);
+      if(mes)localStorage.setItem('meta',mes);if(mts)localStorage.setItem('meta.ts',mts);else localStorage.removeItem('meta.ts');
+      try{st.meta=+(mes||st.meta);save();refresh()}catch(e){}
+      return [nueva,vieja,mNueva,mVieja]}""")
+    chk('[nube] Metas y meta del mes: gana el cambio más nuevo y el más viejo no pisa al actual',
+        _mrg==['Mia,De la nube','Mia,De la nube','3500','3500'],_mrg)
+    # Al volver a la app debe releer la copia de OneDrive (si no, una pestaña abierta se queda con lo de hace
+    # rato cuando cambiaste algo en el otro dispositivo), pero espaciado para no pedirla a cada rato.
+    _vis=pg.evaluate("""()=>{let n=0;const o=window.cloudSync;window.cloudSync=function(){n++;return};
+      window.__vsync=0;
+      document.dispatchEvent(new Event('visibilitychange'));const uno=n;
+      document.dispatchEvent(new Event('visibilitychange'));const dos=n;
+      window.__vsync=0;document.dispatchEvent(new Event('visibilitychange'));const tres=n;
+      window.cloudSync=o;return [uno,dos,tres]}""")
+    chk('[nube] Al volver a la app vuelve a leer la copia de OneDrive, sin pedirla repetidamente',_vis==[1,1,2],_vis)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.

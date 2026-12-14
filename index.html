@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="13/12 22:32";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="14/12 14:28";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -10831,7 +10831,7 @@ function moreSheet(){const d=window.RSD;if(!d)return;let ov=$('#pov');if(!ov){ov
  cf.append(h('p','note',d.t),d.g);bx.append(hd,cf);ov.appendChild(bx);ov.classList.add('on')}
 function metaCard(){const m=curM(),R=D.G.filter(r=>r[3]!=='Pago de deudas'&&r[0].startsWith(m)&&(!st.banco||r[2]===st.banco)&&(!st.cat||r[3]===st.cat)),tot=sum(R),nd=dim(m),total=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),cur=m===D.actualizado.slice(0,7),left=cur?total-nd:0,rest=st.meta-tot,pct=tot/st.meta*100,box=$('#meta'),live=cur&&left>0;box.replaceChildren();
  const top=h('div','xmw'),tl=h('div');tl.append(h('h2',null,live?'Puedes gastar hoy':'Meta de '+MF[+m.slice(5)-1]));
- const stp=h('div','step'),mi=h('button',null,'−'),pl=h('button',null,'+'),v=h('span',null,fm(st.meta));const ch=d=>{st.meta=Math.max(500,st.meta+d);try{localStorage.setItem('meta',st.meta)}catch(e){}metaCard();alertas()};mi.onclick=()=>ch(-500);pl.onclick=()=>ch(500);stp.append(mi,v,pl);top.append(tl,stp);
+ const stp=h('div','step'),mi=h('button',null,'−'),pl=h('button',null,'+'),v=h('span',null,fm(st.meta));const ch=d=>{setMeta(Math.max(500,st.meta+d));metaCard();alertas()};mi.onclick=()=>ch(-500);pl.onclick=()=>ch(500);stp.append(mi,v,pl);top.append(tl,stp);
  const big=h('div','pdn');if(live){big.append(fm(Math.max(0,rest/left)),h('small',null,' por día'))}else big.append(fm(tot),h('small',null,' de '+fm(st.meta)));
  const pb=h('div','pb'),i=h('i',pct>100?'over':pct>80?'warn':'');i.style.width=Math.min(100,pct)+'%';pb.appendChild(i);
  const msg=live?(rest>0?`Te quedan ${fm(rest)} de tu meta para ${left} ${left==1?'día':'días'} · llevas ${fm(tot)} (${pct.toFixed(0)}%)`:`Ya te pasaste de tu meta por ${fm(-rest)} · llevas ${fm(tot)} (${pct.toFixed(0)}%)`):(tot<=st.meta?`${pct.toFixed(0)}% de tu meta · te quedaron ${fm(st.meta-tot)}`:`${pct.toFixed(0)}% de tu meta · te pasaste por ${fm(tot-st.meta)}`);
@@ -11092,7 +11092,10 @@ function propias(){const box=$('#ct-box');if(!box)return;proBar();box.replaceChi
 
 /* metas */
 let MT={cats:{},goals:[]};try{const j=JSON.parse(localStorage.getItem('gastos.metas')||'null');if(j&&j.cats&&j.goals)MT=j}catch(e){}
-const saveMT=()=>{try{localStorage.setItem('gastos.metas',JSON.stringify(MT))}catch(e){}};
+/* las metas viven fuera del bloque principal, así que aquí se marca la hora del cambio y se pide la copia a OneDrive: sin esto se quedaban solo en el dispositivo donde las editaste */
+const saveMT=()=>{MT.ts=Date.now();try{localStorage.setItem('gastos.metas',JSON.stringify(MT))}catch(e){}try{cloudPush()}catch(e){}};
+/* un solo sitio para cambiar la meta del mes, por lo mismo */
+window.setMeta=v=>{st.meta=v;try{localStorage.setItem('meta',st.meta);localStorage.setItem('meta.ts',Date.now())}catch(e){}try{cloudPush()}catch(e){}};
 function metasBuild(){const m=curM(),R=nodeu(D.G).filter(r=>r[0].startsWith(m)),tot=sum(R),nd=dim(m),total=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),cur=m===D.actualizado.slice(0,7),left=cur?total-nd:0,rit=tot/Math.max(1,nd),proy=rit*total,df=proy-st.meta,O=window.__mtO||'';
  const set=v=>{const pv=window.__mtO||'';window.__mtO=v;mtAnim(pv,v,v||pv)},keep=()=>mtAnim(O,O,O);
  const sec=(t,sb)=>{const d=h('div','sec');d.append(h('h2',null,t));if(sb)d.append(h('div','sub',sb));return d};
@@ -11106,7 +11109,7 @@ function metasBuild(){const m=curM(),R=nodeu(D.G).filter(r=>r[0].startsWith(m)),
  const r2=h('div','hb1r hb1m');r2.append(h('span',null,fm(tot)+' de '+fm(st.meta)),link(O==='bud'?'Cerrar meta':'Cambiar meta',()=>set(O==='bud'?'':'bud')));blk.append(r2);
  const mp=h('div','hb1p hb1t'),mi1=h('i',pct>100?'over':pct>80?'warn':'');mi1.style.width=Math.min(100,pct)+'%';mp.appendChild(mi1);blk.append(mp);
  if(cur&&left>0){const r3=h('div','hb1r'),pb=h('button',df>0?'hb1d up hb1q':'hb1d hb1q','A este ritmo: '+fm(proy));pb.type='button';pb.onclick=()=>paceSheet(tot,nd,rit,total,proy,st.meta);r3.append(h('span',null,'Quedan '+left+' '+(left==1?'día':'días')),pb);blk.append(r3)}
- if(O==='bud'){const ch=d=>{st.meta=Math.max(500,st.meta+d);try{localStorage.setItem('meta',st.meta)}catch(e){}try{hoyView()}catch(e){}try{alertas()}catch(e){}keep()};const e=step('Meta del mes',fm(st.meta),()=>ch(-500),()=>ch(500));e.classList.remove('mtx');blk.append(e)}
+ if(O==='bud'){const ch=d=>{setMeta(Math.max(500,st.meta+d));try{hoyView()}catch(e){}try{alertas()}catch(e){}keep()};const e=step('Meta del mes',fm(st.meta),()=>ch(-500),()=>ch(500));e.classList.remove('mtx');blk.append(e)}
  s1.append(blk);bb.append(s1);
  // cómo repartes tu presupuesto (límites por categoría)
  const cb=$('#mt-cat');cb.replaceChildren();const s2=sec('Cómo repartes tu presupuesto','Pon un límite a cada categoría dentro de tus '+fm(st.meta));
@@ -11464,13 +11467,15 @@ async function firstRun(){const ms=monthList();let i=0;for(;i<ms.length;i++){$('
  localStorage.setItem('bg.todo',JSON.stringify(ms.slice(i)))}
 const idle=()=>new Promise(r=>{const t=()=>{const b=$('#upd');if(!b||!b.dataset.busy)r();else setTimeout(t,400)};t()});
 
-const cloudBlob=()=>Object.assign({},D,{metas:MT,meta:st.meta,cc:window.ccGet?ccGet():undefined});
+const cloudBlob=()=>Object.assign({},D,{metas:MT,meta:st.meta,metaTs:+(localStorage.getItem('meta.ts')||0),cc:window.ccGet?ccGet():undefined});
 const keyOf=src=>{const o=Object.assign({},src);delete o.ts;delete o.actualizado;const t=JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'.'+t.length};const cloudKey=()=>keyOf(cloudBlob());
 let _cp=null;
 function cloudNeed(){window.__cloudOff=true;bgPill('Toca aquí para sincronizar entre tus dispositivos','err',()=>{SYNC.logout();SYNC.login().catch(()=>{})})}
 function cloudPush(now){if(window.__np||window.__cloudOff||!window.SYNC||!SYNC.signedIn()||!SYNC.cloudPut||!(D.G&&D.G.length))return;clearTimeout(_cp);window.__cloudWill=1;_cp=setTimeout(async()=>{window.__cloudWill=0;let kc='',prev=null;const ch=Date.now()-(window.__chain||0)<20000;try{const g=await SYNC.cloudGet();if(g.err==='net'||g.err==='http'){window.__cloudWill=1;_cp=setTimeout(()=>cloudPush(),60000);return}if(g.data&&Array.isArray(g.data.G)&&g.data.G.length){try{kc=keyOf(g.data)}catch(e){}prev=g.data;window.__np=1;try{const n=applyCloud(g.data,true);if(n){try{refresh();rebuildDD()}catch(e){}}}finally{window.__np=0}}}catch(e){window.__np=0}const ck=cloudKey();if(localStorage.getItem('cloud.k')===ck||ck===kc){try{localStorage.setItem('cloud.k',ck)}catch(e){}return}try{const dy=limaDay(new Date().toISOString());if(localStorage.getItem('bk.day')!==dy){if(!prev){const g2=await SYNC.cloudGet({force:true});if(g2.data&&Array.isArray(g2.data.G)&&g2.data.G.length)prev=g2.data}if(prev){const r0=await SYNC.cloudPut(prev,'d'+new Date(Date.now()-5*36e5).getUTCDay());if(r0&&r0.ok)localStorage.setItem('bk.day',dy)}}}catch(e){}const r=await SYNC.cloudPut(cloudBlob());if(r&&r.ok)try{localStorage.setItem('cloud.ok',new Date().toISOString());localStorage.setItem('cloud.k',ck)}catch(e){}if(r.err==='scope'){cloudNeed();ch&&PILL.err('Falta el permiso de OneDrive')}else if(ch&&window.PILL&&r.err){PILL.err('No pude guardar el respaldo')}},now?0:5000)}
 function applyCloud(j,merge){try{window.ccMerge&&ccMerge(j.cc)}catch(e){}const m=j.metas,mm=j.meta;const hasMT=(MT.goals&&MT.goals.length)||Object.keys(MT.cats||{}).length;
- if(m&&m.cats&&m.goals&&!hasMT){MT=m;saveMT()}if(mm>0&&!localStorage.getItem('meta'))localStorage.setItem('meta',mm);
+ /* metas y meta del mes: se adopta la copia de la nube si su cambio es más nuevo que el de este dispositivo (y, como antes, si aquí todavía no hay nada). Sin esto, el dispositivo que ya tenía metas ignoraba para siempre las del otro. */
+ if(m&&m.cats&&m.goals&&(!hasMT||(+m.ts||0)>(+MT.ts||0))){const t=+m.ts||0;MT=m;try{localStorage.setItem('gastos.metas',JSON.stringify(MT))}catch(e){}if(!t)MT.ts=0}
+ {const lt=+(localStorage.getItem('meta.ts')||0),ct=+j.metaTs||0;if(mm>0&&(!localStorage.getItem('meta')||ct>lt)){localStorage.setItem('meta',mm);if(ct)localStorage.setItem('meta.ts',ct);try{st.meta=+mm}catch(e){}}}
  if(!merge){const c=Object.assign({},j);delete c.metas;delete c.meta;delete c.cc;localStorage.setItem('gastos.v1',JSON.stringify(c));return 0}
  let cf=0;if(j.alias){D.alias=D.alias||{};Object.keys(j.alias).forEach(k=>{if(!(k in D.alias)){D.alias[k]=j.alias[k];cf++}});try{aliasApply()}catch(e){}}if(j.desc){const di=new Set((D.desc||[]).map(x=>x.id));D.desc=(D.desc||[]).concat(j.desc.filter(x=>x&&x.id&&!di.has(x.id)))}if(j.conf){D.conf=D.conf||{};Object.keys(j.conf).forEach(k=>{if(!(k in D.conf)){D.conf[k]=j.conf[k];cf++}})}if(j.hid){const H=D.hid=D.hid||{ids:[],pats:[]};const hi=new Set(H.ids.map(x=>x.id));(j.hid.ids||[]).forEach(x=>{if(x&&x.id&&!hi.has(x.id)){H.ids.push(x);hi.add(x.id);cf++}});(j.hid.pats||[]).forEach(q=>{if(q&&!H.pats.some(z=>z.banco===q.banco&&z.asunto===q.asunto)){H.pats.push(q);cf++}});D.unrec=(D.unrec||[]).filter(u=>!hidIs(u))}
  const kg=new Set(D.G.map(r=>key(r[0],r[1],r[2],r[4]))),kp=new Set(D.P.map(r=>key(r[0],r[1],r[2],r[3])));let n=0;
@@ -11481,6 +11486,8 @@ function applyCloud(j,merge){try{window.ccMerge&&ccMerge(j.cc)}catch(e){}const m
 document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='hidden'&&window.__cloudWill)cloudPush(true)}catch(e){}});
 async function cloudSync(){if(!SYNC.signedIn()||!SYNC.cloudGet)return;const c=await SYNC.cloudGet();if(c.err==='scope'||c.err==='auth'){cloudNeed();return}
  if(c.data&&Array.isArray(c.data.G)){const n=applyCloud(c.data,true);if(n){try{refresh();rebuildDD()}catch(e){}}}cloudPush()}
+/* al volver a la app (cambiar de pestaña, desbloquear el teléfono) vuelve a leer la copia de OneDrive, para no quedarse mostrando lo de hace rato si cambiaste algo en el otro dispositivo; espaciado 20s para no pedirla a cada rato */
+window.__vsync=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(Date.now()-window.__vsync<20000)return;window.__vsync=Date.now();try{cloudSync()}catch(e){}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 document.addEventListener('pointerdown',e=>{const p=document.getElementById('pov');if(p&&p.classList.contains('on'))return;const r=document.documentElement.style;r.setProperty('--ox',Math.round(e.clientX-innerWidth/2)+'px');r.setProperty('--oy',Math.round(e.clientY-innerHeight/2)+'px')},true);
 let BG=false;
@@ -11560,7 +11567,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="13/12 22:32";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="14/12 14:28";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -12099,7 +12106,7 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
   const rateBtn=h('button',c1.df>0?'hb1d up hb1q':'hb1d hb1q','A este ritmo: '+fm(c1.proy));rateBtn.type='button';rateBtn.onclick=()=>paceSheet(tot,nd,rit,total,c1.proy,st.meta);
   const r3=h('div','hb1r');r3.append(h('span',null,'Quedan '+left+' '+(left==1?'día':'días')),rateBtn);blk.appendChild(r3);
   const ms=h('div','hb1e'),stp1=h('div','step'),mi=h('button',null,'−'),pl=h('button',null,'+'),v1=h('span',null,fm(st.meta));mi.type=pl.type='button';mi.setAttribute('aria-label','Bajar la meta');pl.setAttribute('aria-label','Subir la meta');
-  const ch1=d=>{st.meta=Math.max(500,st.meta+d);try{localStorage.setItem('meta',st.meta)}catch(e){}window.__metaOpen=1;c1=calc1();
+  const ch1=d=>{setMeta(Math.max(500,st.meta+d));window.__metaOpen=1;c1=calc1();
    lbl1.textContent=c1.dq>=0?'Te quedan para hoy':'Hoy te pasaste por';big.textContent=f2(Math.abs(c1.dq));
    pi1.className=c1.pz>100?'over':c1.pz>80?'warn':'';pi1.style.width=Math.min(100,c1.pz)+'%';
    s1b.textContent='tope '+f2(c1.al);s2.textContent=fm(tot)+' de '+fm(st.meta);
@@ -12118,7 +12125,7 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
  const mt=h('div','mt'),stp=h('div','step'),mi=h('button',null,'−'),pl=h('button',null,'+'),v=h('span',null,fm(st.meta));mi.type=pl.type='button';mi.setAttribute('aria-label','Bajar la meta');pl.setAttribute('aria-label','Subir la meta');
  const rit=tot/Math.max(1,nd),proy=live?rit*total:tot,dv=h('span');
  /* la meta solo mueve rest/pct/df; lo demás (tot, rit, proy) no depende de ella, así que basta recalcular y actualizar estos elementos, sin reconstruir Hoy (evita el parpadeo) */
- const ch=d=>{st.meta=Math.max(500,st.meta+d);try{localStorage.setItem('meta',st.meta)}catch(e){}
+ const ch=d=>{setMeta(Math.max(500,st.meta+d));
   const rest2=st.meta-tot,pct2=tot/st.meta*100,df=proy-st.meta;
   if(live){nAmt.textContent=fm(Math.max(0,rest2/left))}else{nSmall.textContent=' de '+fm(st.meta)}
   i.className=pct2>100?'over':pct2>80?'warn':'';i.style.width=Math.min(100,pct2)+'%';
