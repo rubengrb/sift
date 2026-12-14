@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="13/12 21:39";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="13/12 22:09";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -11560,7 +11560,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="13/12 21:39";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="13/12 22:09";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11792,13 +11792,24 @@ window.aliasApply=()=>{const A=D.alias||{};let n=0;if(!Object.keys(A).length)ret
 const BANCOS=new Set(['Scotiabank','Interbank','BCP','BBVA','Banco Falabella','Agora']);
 /* un banco ya identificado no se "renombra": el lápiz es para alias de personas/destinos sin nombre, no para el dato de qué banco es */
 const aliasPat=nm=>{const A=D.alias||{};if(!nm)return null;if(/\*{2,}/.test(nm))return nm;const k=Object.keys(A).find(x=>A[x]===nm);if(k)return k;if(nm==='Sin nombre'||nm==='Destino no visible'||BANCOS.has(nm))return null;return nm};
+/* aviso "Cambios sin guardar" al salir de una ventana con un campo de texto: el mismo de Registrar gasto/ingreso y de las categorías (botón seguro primero), y solo si escribiste algo distinto. Se engancha a #pop._guard, así cubre el botón, la X, deslizar hacia abajo y tocar fuera. Devuelve una función para apagarlo cuando sí se guarda. */
+function guardCampo(inp,ini,txt){let g=null;const lim=s=>String(s==null?'':s).trim();
+ g=fn=>{if(lim(inp.value)===lim(ini))return false;
+  /* deja esta ventana en la pila para que "Seguir editando" vuelva a ella con lo escrito; si sale sin guardar, se quita de la pila y se vuelve al detalle */
+  const act=document.querySelector('#pov.on #pop');if(act)(window.__ps=window.__ps||[]).push({n:act,st:act.scrollTop,pg:false,keep:true,pop:true});
+  askSheet({ico:'edit',title:'Cambios sin guardar',msg:[txt],ok:'Seguir editando',no:'Salir sin guardar',safe:1,now:1,onOk:()=>{g=null;const ps=window.__ps||[],i=ps.findIndex(x=>x.n===act);if(i>=0)ps.splice(i,1);fn()}});return true};
+ const bx=document.querySelector('#pov.on #pop');if(!bx)return ()=>{};bx._guard=()=>g?g(()=>closePop()):false;
+ /* guardar (o quitar el nombre) no es "salir sin guardar": esos botones apagan el aviso antes de cerrar. En esta fila el último siempre es Cancelar, y ese sí debe avisar, igual que la X, deslizar o tocar fuera */
+ const row=bx.querySelector('.pcf');
+ if(row)row.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(!b||!row.contains(b))return;const bs=[...row.querySelectorAll('button')];if(b!==bs[bs.length-1])g=null},true);
+ return ()=>{g=null}}
 window.askAlias=(nm,after)=>{const pat=aliasPat(nm);if(!pat)return;const A=D.alias=D.alias||{},cur=A[pat]||'',cnt=D.G.filter(r=>r[5]===pat||(cur&&r[5]===cur)).length+D.P.filter(r=>r[4]===pat||(cur&&r[4]===cur)).length;
  const bd=E('div'),inp=E('input','cc-i');inp.type='text';inp.placeholder='Nombre de la persona o comercio';inp.value=cur;inp.maxLength=60;inp.style.cssText='width:100%;margin-top:12px';inp.setAttribute('autocomplete','off');const nt=E('p','note');nt.style.marginTop='8px';nt.append('Se aplicará a ',E('b',null,cnt.toLocaleString('es-PE')+(cnt===1?' movimiento':' movimientos')),' con este destinatario y a los que lleguen después.');bd.append(inp,nt);
- const o={ico:'edit',title:cur?'Cambiar nombre':'Ponerle nombre',msg:['Así aparece en el correo: ',[pat]],body:bd,ok:'Guardar nombre',onOk:()=>{const v=inp.value.trim().replace(/\s+/g,' ');if(!v||v===cur)return;D.G.forEach(r=>{if(r[5]===pat||(cur&&r[5]===cur))r[5]=v});D.P.forEach(r=>{if(r[4]===pat||(cur&&r[4]===cur))r[4]=v});(D.I||[]).forEach(r=>{if(r[4]===pat||(cur&&r[4]===cur))r[4]=v});A[pat]=v;save();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}};
- if(cur){o.alt='Quitar nombre';o.onAlt=()=>{D.G.forEach(r=>{if(r[5]===cur)r[5]=pat});D.P.forEach(r=>{if(r[4]===cur)r[4]=pat});(D.I||[]).forEach(r=>{if(r[4]===cur)r[4]=pat});delete A[pat];save();try{refresh()}catch(e){}window.PILL&&PILL.done('Volvió al nombre del correo');after&&after(pat)}}
+ let clr=null;const o={ico:'edit',title:cur?'Cambiar nombre':'Ponerle nombre',msg:['Así aparece en el correo: ',[pat]],body:bd,ok:'Guardar nombre',onOk:()=>{clr&&clr();const v=inp.value.trim().replace(/\s+/g,' ');if(!v||v===cur)return;D.G.forEach(r=>{if(r[5]===pat||(cur&&r[5]===cur))r[5]=v});D.P.forEach(r=>{if(r[4]===pat||(cur&&r[4]===cur))r[4]=v});(D.I||[]).forEach(r=>{if(r[4]===pat||(cur&&r[4]===cur))r[4]=v});A[pat]=v;save();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}};
+ if(cur){o.alt='Quitar nombre';o.onAlt=()=>{clr&&clr();D.G.forEach(r=>{if(r[5]===cur)r[5]=pat});D.P.forEach(r=>{if(r[4]===cur)r[4]=pat});(D.I||[]).forEach(r=>{if(r[4]===cur)r[4]=pat});delete A[pat];save();try{refresh()}catch(e){}window.PILL&&PILL.done('Volvió al nombre del correo');after&&after(pat)}}
  /* guarda el detalle actual (viene de popup(), no de un "sheet") para que al guardar o cancelar aquí se vuelva solo a él, no se cierre todo (igual que choose()) */
  {const cur=document.querySelector('#pov.on #pop');if(cur)(window.__ps=window.__ps||[]).push({n:cur,st:cur.scrollTop,pg:false,keep:true,pop:true})}
- askSheet(o);setTimeout(()=>{try{inp.focus()}catch(e){}},350)};
+ askSheet(o);clr=guardCampo(inp,cur,'Escribiste un nombre y no lo has guardado. Si sales ahora, se pierde.');setTimeout(()=>{try{inp.focus()}catch(e){}},350)};
 window.hidSheet=()=>{const H=D.hid||{ids:[],pats:[]},cf=shell('Avisos descartados',()=>openCfg(false,'ajustes'));
  const re=()=>{window.__bk=1;try{hidSheet()}finally{window.__bk=0}};
  cf.append(E('p','note','Correos de tus bancos que no se cuentan en tus gastos. Toca uno para ver el correo o registrarlo si sí era un movimiento.'));
@@ -11860,7 +11871,8 @@ function askName(r,k,after){const T=k==='p'?'p':(k==='i'?'i':'g'),row=T==='g'?ro
  const nt=E('p','note');nt.style.marginTop='8px';nt.textContent='Solo para este movimiento: el correo del banco no trae el destinatario.';bd.append(inp,nt);
  /* guarda el detalle actual (viene de popup(), no de un "sheet") para que al guardar o cancelar aquí se vuelva solo a él, no se cierre todo (igual que choose()) */
  {const cur=document.querySelector('#pov.on #pop');if(cur)(window.__ps=window.__ps||[]).push({n:cur,st:cur.scrollTop,pg:false,keep:true,pop:true})}
- askSheet({ico:'edit',title:'Ponerle nombre',msg:['Movimiento de ',[f2(T==='g'?row[4]:row[3])],' del '+dmy(row[0])+'.'],body:bd,ok:'Guardar nombre',onOk:()=>{const v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;if(T==='g')row[5]=v;else row[4]=v;saveD();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}});setTimeout(()=>{try{inp.focus()}catch(e){}},350)}
+ let clr=null;
+ askSheet({ico:'edit',title:'Ponerle nombre',msg:['Movimiento de ',[f2(T==='g'?row[4]:row[3])],' del '+dmy(row[0])+'.'],body:bd,ok:'Guardar nombre',onOk:()=>{clr&&clr();const v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;if(T==='g')row[5]=v;else row[4]=v;saveD();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}});clr=guardCampo(inp,'','Escribiste un nombre y no lo has guardado. Si sales ahora, se pierde.');setTimeout(()=>{try{inp.focus()}catch(e){}},350)}
 
 /* ---------- registro rápido (botón +) ---------- */
 const manG=r=>/^man:/.test(String(r&&r[11]||''));

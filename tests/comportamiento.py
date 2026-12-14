@@ -1079,6 +1079,27 @@ with sync_playwright() as p:
         _n=pg.evaluate("()=>{const r=D.G.find(x=>x[5]==='Nombre Prueba');if(!r)return 'no-guardo';r[5]='Sin nombre';save();return (JSON.parse(localStorage.getItem('gastos.v1')).G||[]).some(x=>x[5]==='Sin nombre')?'ok':'no-guardo-local'}")
     pg.evaluate("()=>closeAll()");pg.wait_for_timeout(300)
     chk('[nombres] Un movimiento Sin nombre se puede nombrar desde su detalle',_n in('ok','no-hay'),_n)
+    # Al salir de "Cambiar nombre"/"Ponerle nombre" habiendo escrito algo, avisa antes de perderlo (igual que
+    # Registrar gasto y las categorías); si no escribiste nada, cierra sin molestar, y guardar no dispara el aviso.
+    pg.evaluate("""()=>{D.G.push(['2024-02-02','11:00','BCP','Transferencias a terceros',70,'Ana Prueba Aviso','Yape','','nro-av','',0,'mail-av']);save()}""")
+    _T="()=>{const p=document.querySelector('#pov.on #pop');return p?((p.querySelector('.pt')||{}).textContent||''):'cerrado'}"
+    _abrir="()=>{closeAll();popup(D.G.find(x=>x[11]==='mail-av'),'g')}"
+    _av=[]
+    pg.evaluate(_abrir);pg.wait_for_timeout(600)
+    pg.evaluate("()=>document.querySelector('#pop .pnm2').click()");pg.wait_for_timeout(700);_av.append(pg.evaluate(_T))
+    pg.evaluate("()=>closePop()");pg.wait_for_timeout(800);_av.append(pg.evaluate(_T))          # sin escribir: no avisa
+    pg.evaluate(_abrir);pg.wait_for_timeout(600)
+    pg.evaluate("()=>document.querySelector('#pop .pnm2').click()");pg.wait_for_timeout(700)
+    pg.fill('#pov.on #pop input.cc-i','A medias');pg.wait_for_timeout(200)
+    pg.evaluate("()=>closePop()");pg.wait_for_timeout(800);_av.append(pg.evaluate(_T))          # con texto: avisa
+    pg.evaluate("()=>document.querySelector('#pov.on #pop .pc1').click()");pg.wait_for_timeout(800)
+    _av.append(pg.evaluate(_T)+'|'+str(pg.evaluate("()=>{const i=document.querySelector('#pov.on #pop input.cc-i');return i?i.value:null}")))
+    pg.evaluate("()=>closePop()");pg.wait_for_timeout(800)
+    pg.evaluate("()=>{const b=[...document.querySelectorAll('#pov.on #pop .pcf button')].find(x=>/Salir/.test(x.textContent));b&&b.click()}");pg.wait_for_timeout(900)
+    _av.append(pg.evaluate(_T)+'|'+str(pg.evaluate("()=>D.G.find(x=>x[11]==='mail-av')[5]")))   # salir sin guardar
+    pg.evaluate("()=>{closeAll();D.G=D.G.filter(x=>x[11]!=='mail-av');save();try{refresh()}catch(e){}}");pg.wait_for_timeout(400)
+    chk('[nombres] Salir sin guardar avisa solo si escribiste, y "Seguir editando" conserva el texto',
+        _av==['Ponerle nombre','S/ 70.00','Cambios sin guardar','Ponerle nombre|A medias','S/ 70.00|Ana Prueba Aviso'],_av)
     # Lápiz de renombrar: va siempre en la tarjeta "Llega a" (pb2), en Gastos y en Ingresos por igual,
     # nunca en la de la izquierda; y nunca sobre un banco ya identificado (solo sobre personas o destinos
     # sin nombre, que en Ingresos ofrecen "Ponerle nombre" en vez de "Cambiar nombre")
