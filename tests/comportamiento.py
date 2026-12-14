@@ -504,7 +504,7 @@ with sync_playwright() as p:
     pg.evaluate("closeAll()");pg.wait_for_timeout(400);pg.evaluate("healthSheet()");pg.wait_for_timeout(800)
     pg.evaluate("(()=>{const seen=new Set(),R=D.P.filter(r=>{if(!r[5])return false;const k=key(r[0],r[1],r[2],r[3]);if(seen.has(k))return false;seen.add(k);return true}).slice(0,2);rowsSheet('Envíos sin destino',[],'nota',()=>healthSheet(),R)})()");pg.wait_for_timeout(900)
     res=[]
-    for btn in ('pc1','pc2'):
+    for btn in ('pc1','pc3'):
         pg.evaluate("document.querySelector('#pov.on #pop .mvg>*').click()");pg.wait_for_timeout(900)
         pg.evaluate(f"document.querySelector('#pop .{btn}').click()");pg.wait_for_timeout(1500)
         res.append(pg.evaluate("[!!document.querySelector('#pov.on'),(document.querySelector('#pov.on #pop .ph')||{}).textContent||'',document.querySelectorAll('#pov.on #pop .mvg>*').length]"))
@@ -1079,6 +1079,28 @@ with sync_playwright() as p:
         _n=pg.evaluate("()=>{const r=D.G.find(x=>x[5]==='Nombre Prueba');if(!r)return 'no-guardo';r[5]='Sin nombre';save();return (JSON.parse(localStorage.getItem('gastos.v1')).G||[]).some(x=>x[5]==='Sin nombre')?'ok':'no-guardo-local'}")
     pg.evaluate("()=>closeAll()");pg.wait_for_timeout(300)
     chk('[nombres] Un movimiento Sin nombre se puede nombrar desde su detalle',_n in('ok','no-hay'),_n)
+    # Lápiz de renombrar: va siempre en la tarjeta "Llega a" (pb2), en Gastos y en Ingresos por igual,
+    # nunca en la de la izquierda; y nunca sobre un banco ya identificado (solo sobre personas o destinos
+    # sin nombre, que en Ingresos ofrecen "Ponerle nombre" en vez de "Cambiar nombre")
+    pg.evaluate("""()=>{
+        D.G.push(['2024-01-01','10:00','BCP','Transferencias a terceros',50,'Juan Prueba Lápiz','Yape','','lapiz-nro-g','',0,'lapiz-id-g']);
+        D.I.push(['2024-01-01','10:00','BCP',50,'Maria Prueba Lápiz','Otros ingresos','acc','','lapiz-id-i1','',0]);
+        D.I.push(['2024-01-01','10:05','BCP',50,'BBVA','Otros ingresos','acc','','lapiz-id-i2','',0])
+    }""")
+    _lp=pg.evaluate("""()=>{
+        const g=D.G.find(x=>x[11]==='lapiz-id-g');popup(g,'g');
+        const r=[document.querySelector('#pop .pb2 .pnm2')?.getAttribute('aria-label')||null,!!document.querySelector('#pop .pb1 .pnm2')];
+        closeAll();
+        const i=D.I.find(x=>x[8]==='lapiz-id-i1');popup(i,'i');
+        r.push(document.querySelector('#pop .pb2 .pnm2')?.getAttribute('aria-label')||null,!!document.querySelector('#pop .pb1 .pnm2'));
+        closeAll();
+        const i2=D.I.find(x=>x[8]==='lapiz-id-i2');popup(i2,'i');
+        r.push(document.querySelector('#pop .pb2 .pnm2')?.getAttribute('aria-label')||null);
+        closeAll();
+        return r;
+    }""")
+    pg.evaluate("""()=>{D.G=D.G.filter(x=>x[11]!=='lapiz-id-g');D.I=D.I.filter(x=>!['lapiz-id-i1','lapiz-id-i2'].includes(x[8]));save();refresh()}""")
+    chk('[lápiz] Renombrar: siempre en la tarjeta "Llega a" (gastos e ingresos), nunca en la otra ni sobre un banco identificado',_lp==['Cambiar nombre',False,'Cambiar nombre',False,'Ponerle nombre'],_lp)
     pg.evaluate("closeAll()");pg.evaluate("show('res')");pg.wait_for_timeout(600)
     pg.evaluate("[...document.querySelectorAll('#hoybar .chip')].find(b=>b.textContent==='Ingresos').click()");pg.wait_for_timeout(300)
     pg.evaluate("show('mov')");pg.wait_for_timeout(600);_a=pg.evaluate("(document.querySelector('#mvbar .chip.on')||{}).textContent")
@@ -1096,6 +1118,14 @@ with sync_playwright() as p:
     _r=pg.evaluate("(()=>{const s=[...document.querySelectorAll('#ct-box .sec')].find(x=>/Por dónde pas/.test(x.textContent));if(!s)return 'sin sección';const r=s.querySelector('.cc-r');const n=parseInt((r.innerText.match(/(\\d+) traspaso/)||[])[1]||'0');r.click();return n})()");pg.wait_for_timeout(900)
     _d=pg.evaluate("document.getElementById('dr').classList.contains('on')?parseInt((document.querySelector('#db .dtot').innerText.match(/(\\d+) movimiento/)||[])[1]||'-1'):null");pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     chk('[cuentas] Tocar una ruta de "Por dónde pasa tu dinero" abre sus traspasos',_r=='sin sección' or _r==_d,[_r,_d])
+    # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
+    # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
+    # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
+    _nat=pg.evaluate("""()=>({datalist:document.querySelectorAll('datalist').length,
+        conLista:[...document.querySelectorAll('input[list]')].map(e=>e.className||e.type),
+        select:document.querySelectorAll('select').length})""")
+    chk('[controles] Ninguna pantalla usa controles nativos del navegador (datalist/select)',
+        _nat=={'datalist':0,'conLista':[],'select':0},_nat)
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()

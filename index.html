@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="13/12 09:36";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="13/12 21:39";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -1071,15 +1071,29 @@ svg text {
  padding-top: 4px
 }
 
-#pop .px {
+#pop .px,
+#pop .px.mb,
+#pop .px.shr {
  border: 0;
  background: var(--c2);
  color: var(--fg);
  border-radius: 50%;
  width: 32px;
  height: 32px;
+ min-width: 32px;
+ min-height: 32px;
+ padding: 0;
  cursor: pointer;
- flex: none
+ flex: none;
+ display: flex;
+ align-items: center;
+ justify-content: center
+}
+
+#pop .px.mb svg,
+#pop .px.shr svg {
+ width: 16px;
+ height: 16px
 }
 
 #pop .p2 {
@@ -1702,9 +1716,19 @@ html[data-mv=group] #mcat {
  }
 
  #pop .px,
+ #pop .px.mb,
+ #pop .px.shr,
  #dr .x {
   width: 40px;
-  height: 40px
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px
+ }
+
+ #pop .px.mb svg,
+ #pop .px.shr svg {
+  width: 18px;
+  height: 18px
  }
 
  #pop .pt {
@@ -6036,9 +6060,7 @@ body.ld .mv .ini {
  }
 }
 
-#msc .px,
-#pop .px.mb,
-#pop .px.shr {
+#msc .px {
  border: 0;
  background: var(--c2);
  color: var(--fg);
@@ -6057,10 +6079,9 @@ body.ld .mv .ini {
  line-height: 1
 }
 
+/* el tamaño de compartir/ver correo (32px en escritorio, 40px en móvil) ya lo fija la regla compartida con #pop .px más arriba, para que nunca se desalineen entre sí */
 #pop .px.mb svg,
 #pop .px.shr svg {
- width: 18px;
- height: 18px;
  fill: none;
  stroke: currentColor;
  stroke-width: 2;
@@ -6942,7 +6963,7 @@ html body .dhead .sb {
  transition: translate .22s cubic-bezier(.2, .8, .2, 1), opacity .2s, transform .2s
 }
 
-/* "Cambiar nombre"/"Ponerle nombre": ícono en la esquina EXTERIOR de la tarjeta con el nombre editable (en Gastos es "Llega a"; en Ingresos es "Sale de", porque ahí está quien te envió el dinero) para que no choque con el círculo de traspaso que siempre va al centro; no la agranda; pulsar y mantener muestra qué hace, un toque normal lo abre */
+/* "Cambiar nombre"/"Ponerle nombre": ícono siempre en la esquina superior derecha de la tarjeta "Llega a", en Gastos y en Ingresos por igual, para que esté siempre en el mismo sitio y lejos del círculo de traspaso que va al centro; no agranda la tarjeta; pulsar y mantener muestra qué hace, un toque normal lo abre. (Las reglas de .pb1 siguen aquí porque pnmBtn admite ambos lados) */
 #pop .p2 .pnm2 {
  position: absolute;
  top: 6px
@@ -10682,7 +10703,7 @@ function popup(r,k){const I=k==='i',g=k!=='p'&&!I,m=g?r[4]:r[3],name=I?(r[4]||'S
  const L=h('div','pl'),row=(l,v)=>{if(!v)return;const q=h('div');q.append(h('span',null,l),h('b',null,v));L.appendChild(q)};
  if(I){row('Tipo',r[5]||'Otros ingresos');row('Medio de envío',med||'Sin indicar');row('Descripción',r[9]);if(r[10])row('Registro','Lo registraste tú')}else if(g){row('Categoría',lab(r[3]));if(r[3]==='Transferencias a terceros')row('Medio de envío',med||'Sin indicar')}else{row('Tipo','Traspaso entre tus cuentas');row('Medio de envío',r[4]||'Sin indicar')}
  if(g)row('Descripción',r[10]);row('N.º de operación',nro);if(com>0)row('Comisión',f2(com));if(!g&&!I&&r[5])row('Estado','Por confirmar: lo tomé como tuyo porque el correo no muestra el destino');
- bx.append(hd,two,L);if(!g&&!I&&r[5]){const cf=h('div','pcf'),y=h('button','pc1','Sí, es mío'),n=h('button','pc2','No es mío, cuéntalo como gasto');y.type=n.type='button';y.onclick=()=>confirmP(r,'y');n.onclick=()=>confirmP(r,'n');cf.append(y,n);bx.append(cf)}ov.appendChild(bx);shKeep(ov);if(ov.classList.contains('on'))kidsIn(bx,0);ov.classList.add('on');x.focus()}
+ bx.append(hd,two,L);if(!g&&!I&&r[5]){/* 2 acciones: primario + secundario (botón con borde); si luego se agrega una 3a (p.ej. propActs), esa va como enlace, no esta */const cf=h('div','pcf'),y=h('button','pc1','Sí, es mío'),n=h('button','pc3','No es mío, cuéntalo como gasto');y.type=n.type='button';y.onclick=()=>confirmP(r,'y');n.onclick=()=>confirmP(r,'n');cf.append(y,n);bx.append(cf)}ov.appendChild(bx);shKeep(ov);if(ov.classList.contains('on'))kidsIn(bx,0);ov.classList.add('on');x.focus()}
 const SHP=['position','left','top','width','height','max-height','background-color','border-radius','padding','opacity','transform','animation','z-index','margin'];
 function shKeep(ov){const k=window.__shk;window.__shk=null;if(!k||!k.n)return;const o=k.n,set=(p,v)=>o.style.setProperty(p,v,'important');o.classList.add('shold','sw-in');set('position','fixed');set('left',k.r.left+'px');set('top',k.r.top+'px');set('width',k.r.width+'px');set('height',k.r.height+'px');set('max-height','none');set('margin','0');set('background-color',k.bg);set('border-radius',k.br);set('padding',k.pd);set('opacity','1');set('transform','none');set('animation','none');set('z-index','0');ov.appendChild(o);o.scrollTop=k.st;const dm=document.createElement('div');dm.className='shdim';dm.style.cssText='left:'+k.r.left+'px;top:'+k.r.top+'px;width:'+k.r.width+'px;height:'+k.r.height+'px;border-radius:'+k.br;ov.appendChild(dm);dm.offsetHeight;requestAnimationFrame(()=>dm.classList.add('on'))}
 function shFree(o){SHP.forEach(p=>o.style.removeProperty(p));o.classList.remove('shold');const ov=document.getElementById('pov');ov&&ov.querySelectorAll('.shdim').forEach(d=>d.remove())}
@@ -11539,7 +11560,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="13/12 09:36";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="13/12 21:39";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11768,7 +11789,9 @@ window.descAdd=m=>{const b=SYNC.bankOf&&SYNC.bankOf(m.from);if(!b||!m.id)return;
 /* nombres que tú le pones a destinatarios enmascarados (Jo*** An***…) */
 window.aliasApply=()=>{const A=D.alias||{};let n=0;if(!Object.keys(A).length)return 0;D.G.forEach(r=>{if(A[r[5]]){r[5]=A[r[5]];n++}});D.P.forEach(r=>{if(A[r[4]]){r[4]=A[r[4]];n++}});(D.I||[]).forEach(r=>{if(A[r[4]]){r[4]=A[r[4]];n++}});return n};
 /* cualquier destino visible se puede corregir (no solo los enmascarados): se aplica a todos los que tengan hoy ese mismo texto y a los que lleguen después */
-const aliasPat=nm=>{const A=D.alias||{};if(!nm)return null;if(/\*{2,}/.test(nm))return nm;const k=Object.keys(A).find(x=>A[x]===nm);if(k)return k;if(nm==='Sin nombre'||nm==='Destino no visible')return null;return nm};
+const BANCOS=new Set(['Scotiabank','Interbank','BCP','BBVA','Banco Falabella','Agora']);
+/* un banco ya identificado no se "renombra": el lápiz es para alias de personas/destinos sin nombre, no para el dato de qué banco es */
+const aliasPat=nm=>{const A=D.alias||{};if(!nm)return null;if(/\*{2,}/.test(nm))return nm;const k=Object.keys(A).find(x=>A[x]===nm);if(k)return k;if(nm==='Sin nombre'||nm==='Destino no visible'||BANCOS.has(nm))return null;return nm};
 window.askAlias=(nm,after)=>{const pat=aliasPat(nm);if(!pat)return;const A=D.alias=D.alias||{},cur=A[pat]||'',cnt=D.G.filter(r=>r[5]===pat||(cur&&r[5]===cur)).length+D.P.filter(r=>r[4]===pat||(cur&&r[4]===cur)).length;
  const bd=E('div'),inp=E('input','cc-i');inp.type='text';inp.placeholder='Nombre de la persona o comercio';inp.value=cur;inp.maxLength=60;inp.style.cssText='width:100%;margin-top:12px';inp.setAttribute('autocomplete','off');const nt=E('p','note');nt.style.marginTop='8px';nt.append('Se aplicará a ',E('b',null,cnt.toLocaleString('es-PE')+(cnt===1?' movimiento':' movimientos')),' con este destinatario y a los que lleguen después.');bd.append(inp,nt);
  const o={ico:'edit',title:cur?'Cambiar nombre':'Ponerle nombre',msg:['Así aparece en el correo: ',[pat]],body:bd,ok:'Guardar nombre',onOk:()=>{const v=inp.value.trim().replace(/\s+/g,' ');if(!v||v===cur)return;D.G.forEach(r=>{if(r[5]===pat||(cur&&r[5]===cur))r[5]=v});D.P.forEach(r=>{if(r[4]===pat||(cur&&r[4]===cur))r[4]=v});(D.I||[]).forEach(r=>{if(r[4]===pat||(cur&&r[4]===cur))r[4]=v});A[pat]=v;save();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}};
@@ -11818,7 +11841,8 @@ function chooseI(row){
 /* un traspaso entre cuentas propias puede en realidad ser dinero que te depositaron sin aviso por correo (y que luego tú mismo repartiste entre tus cuentas): se puede sumar también a ingresos, sin tocar el traspaso (que de verdad ocurrió y sigue intacto). El botón revisa si ya existe esa copia para alternar entre agregarla y quitarla, así nunca se duplica */
 function propActs(r,L){const row=rowP(r),k=key(row[0],row[1],row[2],row[3]);
  const mi=(D.I||[]).find(q=>key(q[0],q[1],q[2],q[3])===k);
- const w=E('div','pcf'),b=E('button','pc3',mi?'Quitar de ingresos':'Es un ingreso');b.type='button';
+ /* si el traspaso está "Por confirmar" (row[5]), arriba ya se muestran Sí/No: esta pasa a ser la 3a acción y va como enlace; si no, es la única acción y va como botón secundario */
+ const w=E('div','pcf'),b=E('button',row[5]?'pc2':'pc3',mi?'Quitar de ingresos':'Es un ingreso');b.type='button';
  b.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
   if(mi)askSheet({ico:'swap',title:'Quitar de ingresos',msg:['Se quitará ',[f2(mi[3])],' de tus ingresos. El traspaso entre tus cuentas no se ve afectado.'],ok:'Sí, quitar',onOk:()=>{D.I=(D.I||[]).filter(q=>q!==mi);saveD();try{refresh()}catch(e){}closeAll();window.PILL&&PILL.done('Quitado de tus ingresos')}});
   else askSheet({ico:'ok',title:'Es un ingreso',msg:['Se sumará ',[f2(row[3])],' a tus ingresos. El traspaso sigue igual en ',['Cuentas propias'],'.'],ok:'Sí, es un ingreso',onOk:()=>{D.I=D.I||[];D.I.push([row[0],row[1],row[2],row[3],row[4]||'Sin nombre','Otros ingresos','',row[7]||null,row[8]||'','',0]);saveD();try{refresh()}catch(e){}closeAll();window.PILL&&PILL.done('Guardado como ingreso')}})};
@@ -11830,13 +11854,13 @@ function closeStack(){const ov=document.getElementById('pov');if(!ov){closeAll()
  ov.querySelectorAll('.shdim').forEach(d=>{d.style.transition='opacity .3s';d.style.opacity='0'});document.documentElement.style.setProperty('--bkp','0');
  setTimeout(()=>{window.__ps=[];window.__rt=0;try{closeAll()}catch(e){}/* los estilos se limpian cuando ya no se ve nada, para que no reaparezcan */setTimeout(()=>{els.forEach(e=>['transition','transform','animation','opacity'].forEach(p=>e.style.removeProperty(p)));document.documentElement.style.setProperty('--bkp','1')},500)},340)}
 
-function askName(r,k,after){const G=k!=='p',row=G?rowOf(r):((D.P||[]).find(q=>q===r)||(D.P||[]).find(q=>key(q[0],q[1],q[2],q[3])===key(r[0],r[1],r[2],r[3]))||r);
+function askName(r,k,after){const T=k==='p'?'p':(k==='i'?'i':'g'),row=T==='g'?rowOf(r):(T==='i'?rowI(r):((D.P||[]).find(q=>q===r)||(D.P||[]).find(q=>key(q[0],q[1],q[2],q[3])===key(r[0],r[1],r[2],r[3]))||r));
  const bd=E('div'),inp=E('input','cc-i');inp.type='text';inp.placeholder='Nombre de la persona o comercio';inp.maxLength=60;inp.autocomplete='off';inp.style.cssText='width:100%;margin-top:12px';inp.setAttribute('aria-label','Nombre');
- /* sugerencias: personas y comercios de tus movimientos */const dl=E('datalist');dl.id='qnames';[...new Set(D.G.map(x=>x[5]).concat((D.P||[]).map(x=>x[4])).filter(n=>n&&n!=='Sin nombre'&&!/\*{2,}/.test(n)))].slice(0,400).forEach(n=>{const o=E('option');o.value=n;dl.appendChild(o)});inp.setAttribute('list','qnames');
- const nt=E('p','note');nt.style.marginTop='8px';nt.textContent='Solo para este movimiento: el correo del banco no trae el destinatario.';bd.append(inp,dl,nt);
+ /* sin lista de sugerencias del navegador (datalist): dibuja su propia flechita dentro del campo y rompe el estilo de los controles de la app */
+ const nt=E('p','note');nt.style.marginTop='8px';nt.textContent='Solo para este movimiento: el correo del banco no trae el destinatario.';bd.append(inp,nt);
  /* guarda el detalle actual (viene de popup(), no de un "sheet") para que al guardar o cancelar aquí se vuelva solo a él, no se cierre todo (igual que choose()) */
  {const cur=document.querySelector('#pov.on #pop');if(cur)(window.__ps=window.__ps||[]).push({n:cur,st:cur.scrollTop,pg:false,keep:true,pop:true})}
- askSheet({ico:'edit',title:'Ponerle nombre',msg:['Movimiento de ',[f2(G?row[4]:row[3])],' del '+dmy(row[0])+'.'],body:bd,ok:'Guardar nombre',onOk:()=>{const v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;if(G)row[5]=v;else row[4]=v;saveD();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}});setTimeout(()=>{try{inp.focus()}catch(e){}},350)}
+ askSheet({ico:'edit',title:'Ponerle nombre',msg:['Movimiento de ',[f2(T==='g'?row[4]:row[3])],' del '+dmy(row[0])+'.'],body:bd,ok:'Guardar nombre',onOk:()=>{const v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;if(T==='g')row[5]=v;else row[4]=v;saveD();try{refresh()}catch(e){}window.PILL&&PILL.done('Nombre guardado');after&&after(v)}});setTimeout(()=>{try{inp.focus()}catch(e){}},350)}
 
 /* ---------- registro rápido (botón +) ---------- */
 const manG=r=>/^man:/.test(String(r&&r[11]||''));
@@ -12007,7 +12031,7 @@ function pnmBtn(b2,label,onTap){b2.style.position='relative';const onLeft=b2.cla
  lk.addEventListener('pointerleave',()=>{clearTimeout(tm);tip.classList.remove('on')});
  lk.addEventListener('click',()=>{if(held){held=false;return}onTap()});
  b2.appendChild(lk);return lk}
-const _pop=window.popup;window.popup=function(r,k){_pop.apply(this,arguments);const L=document.querySelector('#pop .pl');if(!L)return;{const b2=document.querySelector(k==='i'?'#pop .pb1':'#pop .pb2'),nm=(k==='p'||k==='i')?r[4]:r[5];if(b2&&nm&&aliasPat(nm)){const cur=!/\*{2,}/.test(nm);let nmNow=nm;const lk=pnmBtn(b2,cur?'Cambiar nombre':'Ponerle nombre',()=>askAlias(nmNow,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;const lbl=/\*{2,}/.test(v)?'Ponerle nombre':'Cambiar nombre';lk.setAttribute('aria-label',lbl);lk.querySelector('.pnmtip').textContent=lbl;nmNow=v}))}else if(b2&&k!=='i'&&(!nm||nm==='Sin nombre'||nm==='Destino no visible')){/* el correo no trae destinatario: nombre a mano para este movimiento */pnmBtn(b2,'Ponerle nombre',()=>askName(r,k,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;const lk=b2.querySelector('.pnm2');if(lk){lk.remove();b2.style.paddingRight=''}}))}}const xb=document.querySelector('#pop .ph .px');if(xb&&!document.querySelector('#pop .ph .px.shr')){const sb=E('button','px shr');sb.type='button';sb.setAttribute('aria-label','Compartir');sb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 8l5-5 5 5M6 13v5a2 2 0 002 2h8a2 2 0 002-2v-5"/></svg>';sb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}shareDetailImg(document.querySelector('#pop'))};xb.before(sb)}
+const _pop=window.popup;window.popup=function(r,k){_pop.apply(this,arguments);const L=document.querySelector('#pop .pl');if(!L)return;{/* el lápiz va siempre en la tarjeta de la derecha ("Llega a"), igual en Gastos que en Ingresos, aunque el nombre que edita sea el de quien envió */const b2=document.querySelector('#pop .pb2'),nm=(k==='p'||k==='i')?r[4]:r[5];if(b2&&nm&&aliasPat(nm)){const cur=!/\*{2,}/.test(nm);let nmNow=nm;const lk=pnmBtn(b2,cur?'Cambiar nombre':'Ponerle nombre',()=>askAlias(nmNow,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;const lbl=/\*{2,}/.test(v)?'Ponerle nombre':'Cambiar nombre';lk.setAttribute('aria-label',lbl);lk.querySelector('.pnmtip').textContent=lbl;nmNow=v}))}else if(b2&&(!nm||nm==='Sin nombre'||nm==='Destino no visible'||BANCOS.has(nm))){/* el correo no trae destinatario (o solo trae el banco, sin la persona): nombre a mano para este movimiento */pnmBtn(b2,'Ponerle nombre',()=>askName(r,k,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;const lk=b2.querySelector('.pnm2');if(lk){lk.remove();b2.style[b2.classList.contains('pb1')?'paddingLeft':'paddingRight']=''}}))}}const xb=document.querySelector('#pop .ph .px');if(xb&&!document.querySelector('#pop .ph .px.shr')){const sb=E('button','px shr');sb.type='button';sb.setAttribute('aria-label','Compartir');sb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 8l5-5 5 5M6 13v5a2 2 0 002 2h8a2 2 0 002-2v-5"/></svg>';sb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}shareDetailImg(document.querySelector('#pop'))};xb.before(sb)}
  if(xb&&!document.querySelector('#pop .ph .px.mb')&&!(k==='i'&&!r[8])&&!(k!=='p'&&k!=='i'&&manG(r))){const mb=E('button','px mb');mb.type='button';mb.setAttribute('aria-label','Ver correo del banco');mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';mb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}mailSheet(r,k)};xb.before(mb)}if(k==='p'){propActs(r,L);return}if(k==='i'){incActs(r,L);return}if(manG(r)){manActs(r,L);return}const b=E('button','cc-g','Cambiar categoría');b.type='button';b.style.cssText='width:100%;margin-top:14px;flex:none';b.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}choose(rowOf(r))};L.parentNode.appendChild(b)};
 function choose(row){
  /* guarda el detalle actual (viene de popup(), no de un "sheet") para que al deslizar o tocar ✕ aquí se vuelva solo a él, no se cierre todo */
