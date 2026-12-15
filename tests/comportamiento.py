@@ -1201,6 +1201,39 @@ with sync_playwright() as p:
       return [p(1,1),p(w-2,1),p(1,h-2),p(w-2,h-2)].join(',')}""")
     pg.evaluate("()=>closeAll()");pg.wait_for_timeout(400)
     chk('[compartir] La imagen sale con el fondo relleno, sin esquinas transparentes',_img=='255,255,255,255',_img)
+    # El gráfico de Hoy se elige en Ajustes: "Actual" (por defecto) arma la tarjeta de siempre y "Medidor"
+    # dibuja el semicírculo del mes. Cambiar la meta desde el medidor debe actualizarlo sin rehacer la pantalla.
+    _gf=pg.evaluate("""()=>{const out={};
+      const ver=()=>{const c=document.querySelector('#hoy .hb1');return c?(c.querySelector('svg .gv')?'medidor':(c.querySelector('.hb1n')?'actual':'?')):'sin tarjeta'};
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){}; show('res'); out.pordefecto=ver();
+      /* se cambia desde Ajustes, como lo hace el usuario, no tocando el guardado a mano */
+      closeAll();openCfg(0,'ajustes');
+      const fila=[...document.querySelectorAll('#pov.on #pop .ajs-opt')].find(x=>x.firstChild&&x.firstChild.textContent==='Hoy');
+      out.filaEnAjustes=!!fila;
+      if(fila){const b=[...fila.querySelectorAll('button')].find(x=>x.textContent==='Medidor');b&&b.click()}
+      closeAll(); show('res'); out.medidor=ver();
+      const metaAntes=document.querySelector('#hoy .hb1 .gg').textContent;
+      const nodo=document.querySelector('#hoy .hb1');
+      document.querySelector('#hoy .hb1 .hb1k').click();
+      document.querySelectorAll('#hoy .hb1 .step button')[1].click();
+      out.metaSube=document.querySelector('#hoy .hb1 .gg').textContent!==metaAntes;
+      out.sinRehacer=document.querySelector('#hoy .hb1')===nodo;
+      document.querySelectorAll('#hoy .hb1 .step button')[0].click();
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){}; show('res');
+      out.vuelve=ver();
+      return out}""")
+    chk('[Hoy] El gráfico se elige en Ajustes y el medidor se actualiza al cambiar la meta',
+        _gf=={'pordefecto':'actual','filaEnAjustes':True,'medidor':'medidor','metaSube':True,'sinRehacer':True,'vuelve':'actual'},_gf)
+    # "Cambiar meta" debe abrirse y cerrarse con animación, no aparecer de golpe: a mitad del gesto la fila
+    # tiene que estar a media altura, no en 0 ni en su alto final.
+    _an=pg.evaluate("""async ()=>{window.__metaOpen=0;show('res');const H=()=>Math.round(document.querySelector('#hoy .hb1e').getBoundingClientRect().height);
+      const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      const k=document.querySelector('#hoy .hb1 .hb1k');if(!k)return 'sin boton';
+      const cerrado=H();k.click();await esperar(90);const medio=H();await esperar(500);const abierto=H();
+      k.click();await esperar(90);const medioCierre=H();await esperar(500);const final=H();
+      return {cerrado,abierto,final,abriendo:medio>2&&medio<abierto,cerrando:medioCierre>2&&medioCierre<abierto}}""")
+    chk('[Hoy] "Cambiar meta" se abre y se cierra con animación suave',
+        isinstance(_an,dict) and _an.get('cerrado')==0 and _an.get('final')==0 and _an.get('abierto')>40 and _an.get('abriendo') and _an.get('cerrando'),_an)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
