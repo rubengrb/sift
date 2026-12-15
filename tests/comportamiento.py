@@ -696,7 +696,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/reg1.png')
     pg.evaluate("document.querySelector('#msc .mxb .pc1').click()");pg.wait_for_timeout(1000)
     st=pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop.pask');return p?[p.querySelector('.pt').textContent,p.querySelector('.note').textContent,[...p.querySelectorAll('.rgo')].map(b=>b.querySelector('b').textContent+(b.classList.contains('on')?'*':''))]:null})()")
-    chk('[registrar] La ventana trae monto y fecha del correo y sugiere Cuentas propias',bool(st) and st[0]=='Registrar movimiento' and 'S/ 812.34' in st[1] and '21/10/2026 19:35' in st[1] and st[2]==['Cuentas propias*','Gasto'],st)
+    chk('[registrar] La ventana trae monto y fecha del correo y sugiere Cuentas propias',bool(st) and st[0]=='Registrar movimiento' and 'S/ 812.34' in st[1] and '21/10/2026 7:35 p. m.' in st[1] and st[2]==['Cuentas propias*','Gasto'],st)
     pg.screenshot(path='/tmp/reg2.png')
     pg.evaluate("document.querySelector('#pov.on #pop.pask .pc1').click()");pg.wait_for_timeout(1300)
     r=pg.evaluate("(()=>{const q=D.P.find(x=>x[8]==='r1');return [D.P.length-window.__np,q?[q[0],q[1],q[2],q[3],q[4],q[7]]:null,D.unrec.length]})()")
@@ -1305,6 +1305,23 @@ with sync_playwright() as p:
     chk('[Hoy] El ícono de información cuenta el mes en palabras y la lista incluye el gasto diario para la meta',
         _ri=={'enActual':1,'enMedidor':1,'titulo':'Cómo vas este mes','frases':3,'diceAlDia':True,
               'tieneEntendido':True,'cierra':True,'filaEnLista':True},_ri)
+    # La hora se muestra siempre en formato de 12 horas: corta en la lista (donde la columna es angosta)
+    # y completa en el resto; en la lista la fecha lleva el año.
+    _hr=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      show('mov');await esperar(700);
+      const tm=document.querySelector('.mv .tm');
+      const b=tm?tm.querySelector('b'):null,sp=tm?tm.querySelector('span'):null;
+      out.horaCorta=!!b&&/^\\d{1,2}:\\d{2} (am|pm)$/.test(b.textContent.trim());
+      out.enUnaLinea=!!b&&b.getBoundingClientRect().height<=26;
+      out.fechaConAnio=!!sp&&/^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(sp.textContent.trim());
+      out.sinHora24=![...document.querySelectorAll('.mv .tm b')].some(x=>/^(1[3-9]|2[0-3]):/.test(x.textContent.trim()));
+      (tm.closest('[class]')||tm).click();await esperar(800);
+      const pd=document.querySelector('#pop .pd');
+      out.detalleLargo=!!pd&&/\\d{1,2}:\\d{2} (a|p)\\. m\\./.test(pd.textContent||'');
+      closeAll();await esperar(400);show('res');
+      return out}""")
+    chk('[hora] Se muestra en 12 horas en toda la app y la lista trae el año',
+        _hr=={'horaCorta':True,'enUnaLinea':True,'fechaConAnio':True,'sinHora24':True,'detalleLargo':True},_hr)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
