@@ -1260,6 +1260,51 @@ with sync_playwright() as p:
       return out}""")
     chk('[Hoy] El medidor se dibuja al abrir la app y al tocarlo muestra el detalle del ritmo',
         _gi=={'seDibuja':True,'noRepite':True,'esTocable':True,'abreRitmo':True},_gi)
+    # El punto rojo del medidor explica a dónde llegarías, con el tooltip propio de la app, y no abre
+    # el detalle del ritmo (ese es el arco).
+    _gt=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      try{localStorage.setItem('hoy.graf','medidor')}catch(e){};show('res');await esperar(200);
+      const p=document.querySelector('#hoy .hb1 .gmh'),t=document.getElementById('tip');
+      out.hayPunto=!!p;
+      if(p)p.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+      await esperar(200);
+      out.sale=!!t&&getComputedStyle(t).display==='block';
+      out.explica=!!t&&/ritmo.*mes/i.test(t.textContent||'');
+      out.dentroDePantalla=!!t&&t.getBoundingClientRect().right<=window.innerWidth&&t.getBoundingClientRect().left>=0;
+      const m=document.querySelector('#msc');
+      out.noAbreLaHoja=!(m&&m.className.indexOf('on')>=0);
+      if(p)p.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+      await esperar(200);
+      out.seCierra=!!t&&getComputedStyle(t).display==='none';
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){};show('res');
+      return out}""")
+    chk('[Hoy] El punto del medidor explica a dónde llegarías y no abre el detalle',
+        _gt=={'hayPunto':True,'sale':True,'explica':True,'dentroDePantalla':True,'noAbreLaHoja':True,'seCierra':True},_gt)
+    # El ícono de información junto a "A este ritmo" explica el mes en palabras, en las dos tarjetas de Hoy,
+    # y la ventana de números incluye cuánto se puede gastar al día para llegar a la meta.
+    _ri=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      const ico=()=>document.querySelectorAll('#hoy .hb1 [aria-label=\"Qué significa\"]');
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){};show('res');await esperar(200);
+      out.enActual=ico().length;
+      ico()[0].click();await esperar(500);
+      const m=document.querySelector('#msc');
+      out.titulo=m?(m.querySelector('.pt')||{}).textContent:'sin ventana';
+      out.frases=m?m.querySelectorAll('p').length:0;
+      out.diceAlDia=!!m&&/al día/.test(m.textContent||'');
+      const b=m?[...m.querySelectorAll('button')].find(x=>x.textContent==='Entendido'):null;
+      out.tieneEntendido=!!b;if(b)b.click();await esperar(500);
+      out.cierra=!document.querySelector('#msh.on');
+      try{localStorage.setItem('hoy.graf','medidor')}catch(e){};show('res');await esperar(200);
+      out.enMedidor=ico().length;
+      document.querySelector('#hoy .hb1 .hb1q').click();await esperar(500);
+      const n=document.querySelector('#msc');
+      out.filaEnLista=!!n&&/Para llegar a tu meta/.test(n.textContent||'');
+      closeAll();await esperar(400);
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){};show('res');
+      return out}""")
+    chk('[Hoy] El ícono de información cuenta el mes en palabras y la lista incluye el gasto diario para la meta',
+        _ri=={'enActual':1,'enMedidor':1,'titulo':'Cómo vas este mes','frases':3,'diceAlDia':True,
+              'tieneEntendido':True,'cierra':True,'filaEnLista':True},_ri)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.

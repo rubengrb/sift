@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="15/12 11:55";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="15/12 14:40";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -10739,9 +10739,29 @@ const SHP=['position','left','top','width','height','max-height','background-col
 function shKeep(ov){const k=window.__shk;window.__shk=null;if(!k||!k.n)return;const o=k.n,set=(p,v)=>o.style.setProperty(p,v,'important');o.classList.add('shold','sw-in');set('position','fixed');set('left',k.r.left+'px');set('top',k.r.top+'px');set('width',k.r.width+'px');set('height',k.r.height+'px');set('max-height','none');set('margin','0');set('background-color',k.bg);set('border-radius',k.br);set('padding',k.pd);set('opacity','1');set('transform','none');set('animation','none');set('z-index','0');ov.appendChild(o);o.scrollTop=k.st;const dm=document.createElement('div');dm.className='shdim';dm.style.cssText='left:'+k.r.left+'px;top:'+k.r.top+'px;width:'+k.r.width+'px;height:'+k.r.height+'px;border-radius:'+k.br;ov.appendChild(dm);dm.offsetHeight;requestAnimationFrame(()=>dm.classList.add('on'))}
 function shFree(o){SHP.forEach(p=>o.style.removeProperty(p));o.classList.remove('shold');const ov=document.getElementById('pov');ov&&ov.querySelectorAll('.shdim').forEach(d=>d.remove())}
 
+/* las tres frases del ritmo, en palabras; las usan la ventana narrada y la fila de la lista */
+function ritmoDia(tot,nd,total,meta){const rest=Math.max(0,total-nd),falta=meta-tot;
+ if(falta<=0)return{tipo:'pasado',falta:-falta,rest:rest};
+ if(rest<=0)return{tipo:'ultimo',falta:falta,rest:0};
+ return{tipo:'ok',dia:falta/rest,rest:rest,falta:falta}}
+function ritmoTxt(tot,nd,rit,total,proy,meta){const d=ritmoDia(tot,nd,total,meta);
+ const a='Llevas '+f2(tot)+' en '+nd+' '+(nd==1?'día':'días')+': '+f2(rit)+' al día.';
+ const b='Si sigues así cerrarías el mes en '+f2(proy)+', '+f2(Math.abs(proy-meta))+(proy>meta?' por encima':' por debajo')+' de tu meta.';
+ const c=d.tipo==='pasado'?('Ya pasaste tu meta de '+f2(meta)+' por '+f2(d.falta)+'.')
+  :d.tipo==='ultimo'?('Hoy es el último día del mes: te quedan '+f2(d.falta)+' para no pasarte.')
+  :('Para llegar a '+f2(meta)+' tendrías que gastar '+f2(d.dia)+' al día los '+d.rest+' '+(d.rest==1?'día':'días')+' que quedan.');
+ return[a,b,c]}
+function ritmoSheet(tot,nd,rit,total,proy,meta){let o=document.getElementById('msh');if(!o){o=h('div');o.id='msh';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)closeMail()}}
+ o.replaceChildren();const bx=h('div');bx.id='msc';bx.setAttribute('role','dialog');
+ const hd=h('div','ph'),tl=h('div');tl.append(h('div','pt','Cómo vas este mes'),h('div','note','Es una estimación, no un gasto real.'));
+ const x=h('button','px','✕');x.setAttribute('aria-label','Cerrar');x.onclick=closeMail;hd.append(tl,x);
+ const bd=h('div');bd.style.cssText='margin:14px 0 2px';
+ ritmoTxt(tot,nd,rit,total,proy,meta).forEach(t=>{const p=h('p','note',t);p.style.cssText='margin:0 0 10px;font-size:14px;line-height:1.5';bd.append(p)});
+ const ft=h('div','pcf'),ok=h('button','pc1','Entendido');ok.type='button';ok.onclick=closeMail;ft.append(ok);
+ bx.append(hd,bd,ft);o.appendChild(bx);o.classList.add('on')}
 function paceSheet(tot,nd,rit,total,proy,meta){let o=document.getElementById('msh');if(!o){o=h('div');o.id='msh';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)closeMail()}}
  o.replaceChildren();const bx=h('div');bx.id='msc';bx.setAttribute('role','dialog');const hd=h('div','ph'),tl=h('div');tl.append(h('div','pt','Si sigues a este ritmo'),h('div','note','Es una estimación, no un gasto real.'));const x=h('button','px','✕');x.setAttribute('aria-label','Cerrar');x.onclick=closeMail;hd.append(tl,x);
- const ls=h('div','xmr');[['Llevas en '+nd+' '+(nd==1?'día':'días'),f2(tot)],['Promedio por día',f2(rit)],['Días del mes',String(total)],['Cerrarías el mes en',f2(proy)],['Tu meta',f2(meta)]].forEach(([a,b])=>{const w=h('div','xmw');w.append(h('span','xml',a),h('span','xmv',b));ls.append(w)});
+ const ls=h('div','xmr');[['Llevas en '+nd+' '+(nd==1?'día':'días'),f2(tot)],['Promedio por día',f2(rit)],['Días del mes',String(total)],['Cerrarías el mes en',f2(proy)],['Tu meta',f2(meta)],['Para llegar a tu meta',(d=>d.tipo==='pasado'?'Ya pasaste tu meta':d.tipo==='ultimo'?(f2(d.falta)+' hoy'):(f2(d.dia)+' al día'))(ritmoDia(tot,nd,total,meta))]].forEach(([a,b])=>{const w=h('div','xmw');w.append(h('span','xml',a),h('span','xmv',b));ls.append(w)});
  bx.append(hd,ls);o.appendChild(bx);o.classList.add('on')}
 function usdSheet(){let o=document.getElementById('msh');if(!o){o=h('div');o.id='msh';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)closeMail()}}
  o.replaceChildren();const bx=h('div');bx.id='msc';bx.setAttribute('role','dialog');const hd=h('div','ph'),tl=h('div');const u2=n=>'US$ '+n.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -11602,7 +11622,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="15/12 11:55";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="15/12 14:40";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -12135,6 +12155,11 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
   /* los números que dependen de la meta se recalculan y se actualizan en el sitio al tocar +/-, sin rehacer toda la pantalla de Hoy (evita el parpadeo) */
   const calc1=()=>{const al=Math.max(0,(st.meta-tot+hy)/(left+1)),dq=al-hy,pz=al>0?hy/al*100:(hy>0?101:0),pct2=tot/st.meta*100,proy=rit*total;return{al,dq,pz,pct:pct2,proy,df:proy-st.meta}};let c1=calc1();
   /* Ajustes › Apariencia › "Gráfico de Hoy": con "Medidor" se dibuja el mes como semicírculo con la marca del ritmo; con "Actual" (por defecto) se arma exactamente la misma tarjeta de siempre, sin cambios */
+  /* ícono de información junto al enlace del ritmo; sin fondo propio, con la respuesta al pulsar que ya usan estos enlaces */
+  const infoRitmo=()=>{const b=h('button','hb1q');b.type='button';b.setAttribute('aria-label','Qué significa');b.title='Qué significa';
+   b.style.cssText='background:none;border:0;padding:4px;margin-left:2px;color:var(--mut);display:inline-flex;align-items:center;cursor:pointer';
+   b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
+   b.onclick=e=>{e.stopPropagation();ritmoSheet(tot,nd,rit,total,c1.proy,st.meta)};return b};
   if(grafHoy()==='medidor'){
    const gb=h('div','hb1'),GW=300,GH=190,gcx=150,gcy=150,GR=118;
    const gp=p=>[gcx+GR*Math.cos(Math.PI*(1-p)),gcy-GR*Math.sin(Math.PI*(1-p))];
@@ -12144,13 +12169,14 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
     +'<path fill="none" stroke="var(--track)" stroke-width="18" stroke-linecap="round" d="'+gd(0,1)+'"/>'
     +'<path class="gf" fill="none" stroke="var(--cf,var(--c))" stroke-width="18" stroke-linecap="round" pathLength="1" stroke-dasharray="0 1" d="'+gd(0,1)+'"/>'
     +'<circle class="gm" r="7"/>'
+    +'<circle class="gmh" r="20" fill="transparent" style="cursor:pointer;pointer-events:auto"/>'
     +'<text x="'+gcx+'" y="104" text-anchor="middle" style="font-size:12px;fill:var(--mut)">Este mes</text>'
     +'<text class="gv" x="'+gcx+'" y="134" text-anchor="middle" style="font-size:26px;font-weight:600;fill:var(--fg)"></text>'
     +'<text x="26" y="184" style="font-size:11px;fill:var(--mut)">S/ 0</text>'
     +'<text class="gg" x="'+(GW-26)+'" y="184" text-anchor="end" style="font-size:11px;fill:var(--mut)"></text></svg>';
-   const gf=gw.querySelector('.gf'),gm=gw.querySelector('.gm'),gv=gw.querySelector('.gv'),gg=gw.querySelector('.gg');
+   const gf=gw.querySelector('.gf'),gm=gw.querySelector('.gm'),gmh=gw.querySelector('.gmh'),gv=gw.querySelector('.gv'),gg=gw.querySelector('.gg');
    const gRate=h('button','hb1d hb1q','');gRate.type='button';
-   const gRow0=h('div','hb1r');gRow0.style.justifyContent='center';gRow0.append(gRate);
+   const gRow0=h('div','hb1r');gRow0.style.justifyContent='center';gRow0.append(gRate,infoRitmo());
    const gL=h('span',null,''),gN=h('span',null,'');gN.style.color='var(--fg)';gN.style.fontSize='17px';
    const gRow1=h('div','hb1r');gRow1.append(gL,gN);
    const gLk=h('button','hb1k','Cambiar meta');gLk.type='button';
@@ -12161,13 +12187,31 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
    gSt.append(gMi,gV,gPl);gMs.append(h('span',null,'Meta del mes'),gSt);
    const gUp=()=>{const pm=Math.max(0,Math.min(1,tot/st.meta)),pp=Math.max(0,Math.min(1,c1.proy/st.meta)),mk=gp(pp);
     gf.setAttribute('stroke-dasharray',(pm>.004?pm:0)+' 1');gf.style.opacity=pm>.004?'':'0';
-    gm.setAttribute('cx',mk[0].toFixed(1));gm.setAttribute('cy',mk[1].toFixed(1));gm.setAttribute('fill',c1.df>0?'var(--bad)':'var(--cf, var(--c))');
+    gm.setAttribute('cx',mk[0].toFixed(1));gm.setAttribute('cy',mk[1].toFixed(1));
+    gmh.setAttribute('cx',mk[0].toFixed(1));gmh.setAttribute('cy',mk[1].toFixed(1));gm.setAttribute('fill',c1.df>0?'var(--bad)':'var(--cf, var(--c))');
     gv.textContent=fm(tot);gg.textContent=fm(st.meta);
     gRate.className=c1.df>0?'hb1d up hb1q':'hb1d hb1q';gRate.style.color=c1.df>0?'var(--bad)':'';
     gRate.textContent='A este ritmo: '+fm(c1.proy);gRate.onclick=()=>paceSheet(tot,nd,rit,total,c1.proy,st.meta);
     gL.textContent=c1.dq>=0?'Te quedan hoy':'Hoy te pasaste por';gN.textContent=f2(Math.abs(c1.dq));gV.textContent=fm(st.meta)};
    gw.onclick=()=>paceSheet(tot,nd,rit,total,c1.proy,st.meta);
    gw.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();gw.click()}};
+   /* el punto explica a dónde llegarías: usa el mismo tooltip propio de la app que los demás gráficos */
+   let gTipOn=0;
+   const gTipOff=()=>{gTipOn=0;clearTimeout(window.__gtipT);tip.style.display='none';tip.style.maxWidth=''};
+   const gTipOn_=()=>{const r=gm.getBoundingClientRect();
+    tip.textContent='A este ritmo cerrarías el mes en '+f2(c1.proy)+', '+f2(Math.abs(c1.df))+(c1.df>0?' por encima':' por debajo')+' de tu meta.';
+    tip.style.maxWidth='240px';tip.style.display='block';void tip.offsetWidth;
+    const w=tip.offsetWidth,hh=tip.offsetHeight;
+    tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
+    /* debajo del punto: encima taparía el monto del mes; si no entra abajo, encima */
+    let ty=r.bottom+10;if(ty+hh>innerHeight-8)ty=Math.max(8,r.top-hh-10);
+    tip.style.top=ty+'px';gTipOn=1};
+   gmh.addEventListener('click',e=>{e.stopPropagation();if(gTipOn){gTipOff();return}gTipOn_();
+    clearTimeout(window.__gtipT);window.__gtipT=setTimeout(gTipOff,3500);
+    window.addEventListener('scroll',gTipOff,{once:true,passive:true})});
+   /* en escritorio basta con pasar el cursor; al tocar, el navegador simula el cursor y lo cerraría solo */
+   if(matchMedia('(hover:hover)').matches){gmh.addEventListener('mouseenter',()=>{if(!gTipOn)gTipOn_()});
+    gmh.addEventListener('mouseleave',()=>{if(gTipOn)gTipOff()})}
    /* el arco crece desde cero la primera vez que abres la app en esta sesión; después los cambios de meta se mueven suave pero rápido */
    const lento=!window.__gfill&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
    gf.style.transition='stroke-dasharray .25s ease';gUp();
@@ -12189,7 +12233,8 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
   const s2=h('span',null,fm(tot)+' de '+fm(st.meta)),r2=h('div','hb1r hb1m'),lk=h('button','hb1k','Cambiar meta');lk.type='button';r2.append(s2,lk);blk.appendChild(r2);
   const mp=h('div','hb1p hb1t'),mi1=h('i',c1.pct>100?'over':c1.pct>80?'warn':'');mi1.style.width=Math.min(100,c1.pct)+'%';mp.appendChild(mi1);blk.appendChild(mp);
   const rateBtn=h('button',c1.df>0?'hb1d up hb1q':'hb1d hb1q','A este ritmo: '+fm(c1.proy));rateBtn.type='button';rateBtn.onclick=()=>paceSheet(tot,nd,rit,total,c1.proy,st.meta);
-  const r3=h('div','hb1r');r3.append(h('span',null,'Quedan '+left+' '+(left==1?'día':'días')),rateBtn);blk.appendChild(r3);
+  const r3=h('div','hb1r'),rw=h('span');rw.style.cssText='display:inline-flex;align-items:center';rw.append(rateBtn,infoRitmo());
+  r3.append(h('span',null,'Quedan '+left+' '+(left==1?'día':'días')),rw);blk.appendChild(r3);
   const ms=h('div','hb1e'),stp1=h('div','step'),mi=h('button',null,'−'),pl=h('button',null,'+'),v1=h('span',null,fm(st.meta));mi.type=pl.type='button';mi.setAttribute('aria-label','Bajar la meta');pl.setAttribute('aria-label','Subir la meta');
   const ch1=d=>{setMeta(Math.max(500,st.meta+d));window.__metaOpen=1;c1=calc1();
    lbl1.textContent=c1.dq>=0?'Te quedan para hoy':'Hoy te pasaste por';big.textContent=f2(Math.abs(c1.dq));
