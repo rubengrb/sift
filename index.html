@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="15/12 17:48";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="15/12 18:24";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -11624,7 +11624,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="15/12 17:48";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="15/12 18:24";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -12170,7 +12170,7 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
    gw.innerHTML='<svg viewBox="0 0 '+GW+' '+GH+'" style="width:290px;height:184px;flex:none;display:block" aria-hidden="true">'
     +'<path fill="none" stroke="var(--track)" stroke-width="18" stroke-linecap="round" d="'+gd(0,1)+'"/>'
     +'<path class="gf" fill="none" stroke="var(--cf,var(--c))" stroke-width="18" stroke-linecap="round" pathLength="1" stroke-dasharray="0 1" d="'+gd(0,1)+'"/>'
-    +'<circle class="gm" r="7"/>'
+    +'<circle class="gm" r="7" stroke="var(--c2)" stroke-width="2.5"/>'
     +'<circle class="gmh" r="20" fill="transparent" style="cursor:pointer;pointer-events:auto"/>'
     +'<text x="'+gcx+'" y="104" text-anchor="middle" style="font-size:12px;fill:var(--mut)">Este mes</text>'
     +'<text class="gv" x="'+gcx+'" y="134" text-anchor="middle" style="font-size:26px;font-weight:600;fill:var(--fg)"></text>'
@@ -12190,7 +12190,8 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
    const gUp=()=>{const pm=Math.max(0,Math.min(1,tot/st.meta)),pp=Math.max(0,Math.min(1,c1.proy/st.meta)),mk=gp(pp);
     gf.setAttribute('stroke-dasharray',(pm>.004?pm:0)+' 1');gf.style.opacity=pm>.004?'':'0';
     gm.setAttribute('cx',mk[0].toFixed(1));gm.setAttribute('cy',mk[1].toFixed(1));
-    gmh.setAttribute('cx',mk[0].toFixed(1));gmh.setAttribute('cy',mk[1].toFixed(1));gm.setAttribute('fill',c1.df>0?'var(--bad)':'var(--cf, var(--c))');
+    gmh.setAttribute('cx',mk[0].toFixed(1));gmh.setAttribute('cy',mk[1].toFixed(1));/* el punto sigue siempre la paleta elegida; el aviso de que te pasas lo da el texto "A este ritmo" */
+    gm.setAttribute('fill','var(--cf, var(--c))');
     gv.textContent=fm(tot);gg.textContent=fm(st.meta);
     gRate.className=c1.df>0?'hb1d up hb1q':'hb1d hb1q';gRate.style.color=c1.df>0?'var(--bad)':'';
     gRate.textContent='A este ritmo: '+fm(c1.proy);gRate.onclick=()=>paceSheet(tot,nd,rit,total,c1.proy,st.meta);

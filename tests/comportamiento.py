@@ -1260,7 +1260,7 @@ with sync_playwright() as p:
       return out}""")
     chk('[Hoy] El medidor se dibuja al abrir la app y al tocarlo muestra el detalle del ritmo',
         _gi=={'seDibuja':True,'noRepite':True,'esTocable':True,'abreRitmo':True},_gi)
-    # El punto rojo del medidor explica a dónde llegarías, con el tooltip propio de la app, y no abre
+    # El punto del medidor explica a dónde llegarías, con el tooltip propio de la app, y no abre
     # el detalle del ritmo (ese es el arco).
     _gt=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
       try{localStorage.setItem('hoy.graf','medidor')}catch(e){};show('res');await esperar(200);
@@ -1322,6 +1322,26 @@ with sync_playwright() as p:
       return out}""")
     chk('[hora] Se muestra en 12 horas en toda la app y la lista trae el año',
         _hr=={'horaCorta':True,'enUnaLinea':True,'fechaConAnio':True,'sinHora24':True,'detalleLargo':True},_hr)
+    # El punto del medidor sigue la paleta elegida, sea cual sea, y no un color fijo.
+    _pc=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      try{localStorage.setItem('hoy.graf','medidor')}catch(e){};show('res');await esperar(300);
+      const col=()=>{const m=document.querySelector('#hoy .hb1 .gm');return m?getComputedStyle(m).fill:''};
+      const pal=()=>getComputedStyle(document.documentElement).getPropertyValue('--c').trim();
+      const mismo=()=>{const c=col(),p=pal();const n=s=>s.replace(/\\s/g,'').toLowerCase();
+        const rgb=s=>{const m=/rgba?\\((\\d+),(\\d+),(\\d+)/.exec(s);return m?m[1]+','+m[2]+','+m[3]:n(s)};
+        const d=document.createElement('span');d.style.color=p;document.body.append(d);
+        const ref=rgb(getComputedStyle(d).color);d.remove();return rgb(c)===ref};
+      out.conPaleta1=mismo();
+      const an=(window.PAL||[]).length;
+      try{localStorage.setItem('pal','3')}catch(e){};document.documentElement.style.setProperty('--c',(window.PAL||['#2f6fd6'])[3]||'#d4537e');
+      await esperar(300);show('res');await esperar(300);
+      out.conPaleta2=mismo();
+      document.documentElement.style.removeProperty('--c');
+      try{localStorage.setItem('pal','2')}catch(e){};show('res');await esperar(200);
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){};show('res');
+      return out}""")
+    chk('[Hoy] El punto del medidor usa el color de la paleta elegida',
+        _pc=={'conPaleta1':True,'conPaleta2':True},_pc)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
