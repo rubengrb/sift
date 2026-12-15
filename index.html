@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="15/12 10:32";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="15/12 11:55";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -9113,6 +9113,22 @@ html body .mlr.on {
 }
 
 /* "Cambiar meta" se abre y se cierra con la misma animación suave del resto de la app, en vez de aparecer de golpe */
+/* el medidor es tocable: responde al pulsar igual que las tarjetas */
+.hb1 .gsv {
+ border-radius: 16px;
+ transition: transform .12s ease
+}
+
+.hb1 .gsv:active {
+ transform: scale(.97)
+}
+
+@media (prefers-reduced-motion:reduce) {
+ .hb1 .gsv {
+  transition: none
+ }
+}
+
 .hb1e {
  display: flex;
  align-items: center;
@@ -11586,7 +11602,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="15/12 10:32";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="15/12 11:55";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -12120,18 +12136,18 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
   const calc1=()=>{const al=Math.max(0,(st.meta-tot+hy)/(left+1)),dq=al-hy,pz=al>0?hy/al*100:(hy>0?101:0),pct2=tot/st.meta*100,proy=rit*total;return{al,dq,pz,pct:pct2,proy,df:proy-st.meta}};let c1=calc1();
   /* Ajustes › Apariencia › "Gráfico de Hoy": con "Medidor" se dibuja el mes como semicírculo con la marca del ritmo; con "Actual" (por defecto) se arma exactamente la misma tarjeta de siempre, sin cambios */
   if(grafHoy()==='medidor'){
-   const gb=h('div','hb1'),GW=300,GH=170,gcx=150,gcy=150,GR=118;
+   const gb=h('div','hb1'),GW=300,GH=190,gcx=150,gcy=150,GR=118;
    const gp=p=>[gcx+GR*Math.cos(Math.PI*(1-p)),gcy-GR*Math.sin(Math.PI*(1-p))];
    const gd=(a,b)=>{const s=gp(a),e=gp(b);return 'M'+s[0].toFixed(1)+' '+s[1].toFixed(1)+' A '+GR+' '+GR+' 0 0 1 '+e[0].toFixed(1)+' '+e[1].toFixed(1)};
-   const gw=h('div');gw.style.cssText='display:flex;justify-content:center';
-   gw.innerHTML='<svg viewBox="0 0 '+GW+' '+GH+'" style="width:290px;height:164px;flex:none;display:block" aria-hidden="true">'
+   const gw=h('div','gsv');gw.style.cssText='display:flex;justify-content:center';gw.setAttribute('role','button');gw.tabIndex=0;gw.setAttribute('aria-label','Ver el detalle del ritmo');
+   gw.innerHTML='<svg viewBox="0 0 '+GW+' '+GH+'" style="width:290px;height:184px;flex:none;display:block" aria-hidden="true">'
     +'<path fill="none" stroke="var(--track)" stroke-width="18" stroke-linecap="round" d="'+gd(0,1)+'"/>'
-    +'<path class="gf" fill="none" stroke="var(--cf,var(--c))" stroke-width="18" stroke-linecap="round"/>'
+    +'<path class="gf" fill="none" stroke="var(--cf,var(--c))" stroke-width="18" stroke-linecap="round" pathLength="1" stroke-dasharray="0 1" d="'+gd(0,1)+'"/>'
     +'<circle class="gm" r="7"/>'
     +'<text x="'+gcx+'" y="104" text-anchor="middle" style="font-size:12px;fill:var(--mut)">Este mes</text>'
     +'<text class="gv" x="'+gcx+'" y="134" text-anchor="middle" style="font-size:26px;font-weight:600;fill:var(--fg)"></text>'
-    +'<text x="26" y="166" style="font-size:11px;fill:var(--mut)">S/ 0</text>'
-    +'<text class="gg" x="'+(GW-26)+'" y="166" text-anchor="end" style="font-size:11px;fill:var(--mut)"></text></svg>';
+    +'<text x="26" y="184" style="font-size:11px;fill:var(--mut)">S/ 0</text>'
+    +'<text class="gg" x="'+(GW-26)+'" y="184" text-anchor="end" style="font-size:11px;fill:var(--mut)"></text></svg>';
    const gf=gw.querySelector('.gf'),gm=gw.querySelector('.gm'),gv=gw.querySelector('.gv'),gg=gw.querySelector('.gg');
    const gRate=h('button','hb1d hb1q','');gRate.type='button';
    const gRow0=h('div','hb1r');gRow0.style.justifyContent='center';gRow0.append(gRate);
@@ -12144,18 +12160,27 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
    gMi.type=gPl.type='button';gMi.setAttribute('aria-label','Bajar la meta');gPl.setAttribute('aria-label','Subir la meta');
    gSt.append(gMi,gV,gPl);gMs.append(h('span',null,'Meta del mes'),gSt);
    const gUp=()=>{const pm=Math.max(0,Math.min(1,tot/st.meta)),pp=Math.max(0,Math.min(1,c1.proy/st.meta)),mk=gp(pp);
-    if(pm>.004)gf.setAttribute('d',gd(0,pm));else gf.removeAttribute('d');
+    gf.setAttribute('stroke-dasharray',(pm>.004?pm:0)+' 1');gf.style.opacity=pm>.004?'':'0';
     gm.setAttribute('cx',mk[0].toFixed(1));gm.setAttribute('cy',mk[1].toFixed(1));gm.setAttribute('fill',c1.df>0?'var(--bad)':'var(--cf, var(--c))');
     gv.textContent=fm(tot);gg.textContent=fm(st.meta);
     gRate.className=c1.df>0?'hb1d up hb1q':'hb1d hb1q';gRate.style.color=c1.df>0?'var(--bad)':'';
     gRate.textContent='A este ritmo: '+fm(c1.proy);gRate.onclick=()=>paceSheet(tot,nd,rit,total,c1.proy,st.meta);
     gL.textContent=c1.dq>=0?'Te quedan hoy':'Hoy te pasaste por';gN.textContent=f2(Math.abs(c1.dq));gV.textContent=fm(st.meta)};
-   gUp();
+   gw.onclick=()=>paceSheet(tot,nd,rit,total,c1.proy,st.meta);
+   gw.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();gw.click()}};
+   /* el arco crece desde cero la primera vez que abres la app en esta sesión; después los cambios de meta se mueven suave pero rápido */
+   const lento=!window.__gfill&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+   gf.style.transition='stroke-dasharray .25s ease';gUp();
+   /* el recorrido solo se ve si la tarjeta ya está en pantalla, así que se arranca después de insertarla */
+   /* el arco se dibuja una vez al abrir la app; la marca se pone al terminar */
+   const gIntro=()=>{if(!lento||window.__gfill||!gf.animate)return;window.__gfill=1;
+    const fin=gf.getAttribute('stroke-dasharray');
+    try{gf.animate([{strokeDasharray:'0 1'},{strokeDasharray:fin}],{duration:900,easing:'cubic-bezier(.2,.7,.2,1)'})}catch(e){}};
    const gCh=d=>{setMeta(Math.max(500,st.meta+d));window.__metaOpen=1;c1=calc1();gUp();try{alertas()}catch(e){}};
    gMi.onclick=()=>gCh(-500);gPl.onclick=()=>gCh(500);
    if(window.__metaOpen){gMs.classList.add('on');gLk.textContent='Cerrar meta'}
    gLk.onclick=()=>{window.__metaOpen=gMs.classList.toggle('on')?1:0;gLk.textContent=window.__metaOpen?'Cerrar meta':'Cambiar meta'};
-   gb.append(gw,gRow0,h('div','hb1s'),gRow1,gRow2,gMs);box.appendChild(gb)}
+   gb.append(gw,gRow0,h('div','hb1s'),gRow1,gRow2,gMs);box.appendChild(gb);gIntro()}
   else{
   const blk=h('div','hb1'),big=h('div','hb1n'),lbl1=h('div','hb1l',c1.dq>=0?'Te quedan para hoy':'Hoy te pasaste por');
   blk.append(lbl1);big.append(f2(Math.abs(c1.dq)));blk.appendChild(big);

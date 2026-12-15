@@ -1221,9 +1221,15 @@ with sync_playwright() as p:
       document.querySelectorAll('#hoy .hb1 .step button')[0].click();
       try{localStorage.setItem('hoy.graf','actual')}catch(e){}; show('res');
       out.vuelve=ver();
+      /* las etiquetas de los extremos no deben quedar debajo del trazo del medidor */
+      try{localStorage.setItem('hoy.graf','medidor')}catch(e){}; show('res');
+      {const sv=document.querySelector('#hoy .hb1 svg'),tx=[...sv.querySelectorAll('text')].filter(t=>/^S\//.test(t.textContent.trim())&&!t.classList.contains('gv'));
+       const arco=sv.querySelector('path').getBoundingClientRect();
+       out.sinSolape=tx.length>0&&tx.every(t=>t.getBoundingClientRect().top>=arco.bottom-1)}
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){}; show('res');
       return out}""")
     chk('[Hoy] El gráfico se elige en Ajustes y el medidor se actualiza al cambiar la meta',
-        _gf=={'pordefecto':'actual','filaEnAjustes':True,'medidor':'medidor','metaSube':True,'sinRehacer':True,'vuelve':'actual'},_gf)
+        _gf=={'pordefecto':'actual','filaEnAjustes':True,'medidor':'medidor','metaSube':True,'sinRehacer':True,'vuelve':'actual','sinSolape':True},_gf)
     # "Cambiar meta" debe abrirse y cerrarse con animación, no aparecer de golpe: a mitad del gesto la fila
     # tiene que estar a media altura, no en 0 ni en su alto final.
     _an=pg.evaluate("""async ()=>{window.__metaOpen=0;show('res');const H=()=>Math.round(document.querySelector('#hoy .hb1e').getBoundingClientRect().height);
@@ -1234,6 +1240,26 @@ with sync_playwright() as p:
       return {cerrado,abierto,final,abriendo:medio>2&&medio<abierto,cerrando:medioCierre>2&&medioCierre<abierto}}""")
     chk('[Hoy] "Cambiar meta" se abre y se cierra con animación suave',
         isinstance(_an,dict) and _an.get('cerrado')==0 and _an.get('final')==0 and _an.get('abierto')>40 and _an.get('abriendo') and _an.get('cerrando'),_an)
+    # El medidor es interactivo: al abrir la app el arco se dibuja solo una vez (no cada vez que se vuelve a Hoy)
+    # y al tocarlo abre el mismo detalle del ritmo que el enlace "A este ritmo".
+    _gi=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      try{localStorage.setItem('hoy.graf','medidor')}catch(e){}
+      window.__gfill=0;show('res');
+      const arco=()=>document.querySelector('#hoy .hb1 .gf');
+      out.seDibuja=(arco().getAnimations()||[]).length>0;
+      await esperar(1100);show('mov');show('res');
+      out.noRepite=(arco().getAnimations()||[]).length===0;
+      const zona=document.querySelector('#hoy .hb1 .gsv');
+      out.esTocable=!!zona&&zona.getAttribute('role')==='button';
+      if(zona)zona.click();
+      await esperar(500);
+      const m=document.querySelector('#msc');
+      out.abreRitmo=!!m&&/ritmo/i.test(m.textContent||'');
+      closeAll();await esperar(400);
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){};show('res');
+      return out}""")
+    chk('[Hoy] El medidor se dibuja al abrir la app y al tocarlo muestra el detalle del ritmo',
+        _gi=={'seDibuja':True,'noRepite':True,'esTocable':True,'abreRitmo':True},_gi)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
