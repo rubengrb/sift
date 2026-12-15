@@ -1187,6 +1187,20 @@ with sync_playwright() as p:
       window.__vsync=0;document.dispatchEvent(new Event('visibilitychange'));const tres=n;
       window.cloudSync=o;return [uno,dos,tres]}""")
     chk('[nube] Al volver a la app vuelve a leer la copia de OneDrive, sin pedirla repetidamente',_vis==[1,1,2],_vis)
+    # La imagen que se comparte no puede tener zonas transparentes: las apps que no manejan transparencia
+    # (WhatsApp, varias galerías) pintan de negro las esquinas redondeadas.
+    pg.evaluate("""()=>{closeAll();const r=(D.G||[])[0];if(r)popup(r,'g')}""");pg.wait_for_timeout(700)
+    _img=pg.evaluate("""async ()=>{
+      const b=document.querySelector('#pop .px.shr');if(!b)return 'sin boton';
+      const orig=HTMLCanvasElement.prototype.toBlob;let cv=null;
+      HTMLCanvasElement.prototype.toBlob=function(){cv=this};
+      b.click();await new Promise(r=>setTimeout(r,1200));
+      HTMLCanvasElement.prototype.toBlob=orig;
+      if(!cv)return 'sin imagen';
+      const g=cv.getContext('2d'),w=cv.width,h=cv.height,p=(x,y)=>g.getImageData(x,y,1,1).data[3];
+      return [p(1,1),p(w-2,1),p(1,h-2),p(w-2,h-2)].join(',')}""")
+    pg.evaluate("()=>closeAll()");pg.wait_for_timeout(400)
+    chk('[compartir] La imagen sale con el fondo relleno, sin esquinas transparentes',_img=='255,255,255,255',_img)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
