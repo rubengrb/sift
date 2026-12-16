@@ -1408,6 +1408,16 @@ with sync_playwright() as p:
        sinCCI:P('Constancia de transferencia','servicioalcliente@netinterbank.com.pe','Constancia de transferencia Código de operación: 00891064 Fecha y hora: 30 Oct 2026 07:43 PM Cuenta a cargo: Cuenta Simple 898 3400783979 Cuenta destino: Juan Perez 12345678 Tipo de operación: Transferencia inmediata Moneda y monto: S/ 20.00')}}""")
     chk('[correos] La cuenta de destino identifica el banco cuando el correo no lo nombra',
         _cci=={'interbank':'BCP','falabella':'Scotiabank','comprobante':'BBVA','sinCCI':'Entidad financiera'},_cci)
+    # Las constancias de Interbank vienen en dos plantillas ("Cuenta destino" y "Destinatario") y a veces
+    # el monto va al final con texto detrás: las dos se leen y ninguna queda sin reconocer.
+    _ib=pg.evaluate("""()=>{const P=t=>{const x=SYNC.parseMail({id:'i',subject:'Constancia de transferencia',from:'servicioalcliente@netinterbank.com.pe',received:'2026-10-05T16:16:00Z',text:t});
+        if(!x)return 'no lo leyó';if(x.unrec)return 'sin reconocer';return x.row.tipo+'|'+x.row.monto+'|'+(x.row.destino||'')};
+      return {
+       destinatario:P('Hola RUBEN, te enviamos tu Constancia de transferencia Código de operación 02464876 Fecha y hora 05 Oct 2026 11:16 AM Cuenta cargo Cuenta Simple Soles 898 3400783979 Destinatario AYRA HID** EST** LIS** 8983166102040 Moneda y monto S/ 900.00 Descarga tu constancia Interbank'),
+       cuentaDestino:P('Constancia de transferencia Código de operación: 00891062 Fecha y hora: 30 Oct 2026 07:43 PM Cuenta a cargo: Cuenta Simple 898 3400783979 Cuenta destino: Inmobiliaria San Andres S A C 00231000181407308213 Tipo de operación: Transferencia inmediata Moneda y monto: S/ 138.00 Comisión S/ 0.00'),
+       propia:P('Constancia de transferencia Código de operación 1 Fecha y hora 30 Oct 2026 07:43 PM Cuenta cargo Cuenta Simple 898 3400783979 Destinatario Cuenta Simple Soles 898 1234567890 Moneda y monto S/ 50.00 Descarga tu constancia')}}""")
+    chk('[correos] Las dos plantillas de constancia de Interbank se leen completas',
+        _ib=={'destinatario':'gasto|900|AYRA HID** EST** LIS**','cuentaDestino':'gasto|138|Inmobiliaria San Andres S A C','propia':'propia|50|Cuenta Simple Soles 898'},_ib)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
