@@ -1418,6 +1418,25 @@ with sync_playwright() as p:
        propia:P('Constancia de transferencia Código de operación 1 Fecha y hora 30 Oct 2026 07:43 PM Cuenta cargo Cuenta Simple 898 3400783979 Destinatario Cuenta Simple Soles 898 1234567890 Moneda y monto S/ 50.00 Descarga tu constancia')}}""")
     chk('[correos] Las dos plantillas de constancia de Interbank se leen completas',
         _ib=={'destinatario':'gasto|900|AYRA HID** EST** LIS**','cuentaDestino':'gasto|138|Inmobiliaria San Andres S A C','propia':'propia|50|Cuenta Simple Soles 898'},_ib)
+    # Mientras los correos se están leyendo, el estado de datos lo dice en vez de pedir que los leas,
+    # y al terminar la fila se actualiza sola.
+    _ly=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      try{localStorage.removeItem(window.REC_KEY||'rec.v15')}catch(e){}
+      const b=document.getElementById('upd');
+      const fila=()=>{const f=document.querySelector('#pov.on #pop [data-k=\"Descripciones\"]');return f?f.textContent.replace(/\\s+/g,' ').trim():'no está'};
+      healthSheet();await esperar(500);
+      out.quieto=/Relectura pendiente/.test(fila())&&/Toca para leerlas/.test(fila());
+      closePop();await esperar(400);
+      b.dataset.busy=1;healthSheet();await esperar(500);
+      out.leyendo=/Leyéndolas ahora/.test(fila());
+      out.sinInvitacion=!/Toca para leerlas/.test(fila());
+      out.sinFlecha=!document.querySelector('#pov.on #pop [data-k=\"Descripciones\"] .ajs-ch');
+      delete b.dataset.busy;await esperar(2200);
+      out.vuelveSolo=/Relectura pendiente/.test(fila());
+      closePop();await esperar(400);
+      return out}""")
+    chk('[datos] Mientras se leen los correos el estado lo dice y no pide volver a leerlos',
+        _ly=={'quieto':True,'leyendo':True,'sinInvitacion':True,'sinFlecha':True,'vuelveSolo':True},_ly)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
