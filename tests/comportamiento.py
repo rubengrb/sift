@@ -1398,6 +1398,16 @@ with sync_playwright() as p:
     chk('[correos] El envío a celular guarda su medio real y el BCP toma el banco de destino',
         _ec=={'medioCelular':'Celular','destinoPersona':'Elsy Elizabeth Anton Callirgos','respetaElBanco':'Interbank',
               'bcpTomaElBanco':'Interbank','bcpDestinoPersona':'Hebert Daniel La Rosa Ferre'},_ec)
+    # Cuando el correo no nombra el banco pero sí trae la cuenta de destino con sus 20 dígitos,
+    # los tres primeros dicen a qué entidad fue (registro de códigos del BCRP).
+    _cci=pg.evaluate("""()=>{const P=(s,f,t)=>{const x=SYNC.parseMail({id:'x',subject:s,from:f,received:'2026-12-10T00:00:00Z',text:t});return x&&x.row?x.row.medio:'no lo leyó'};
+      return {
+       interbank:P('Constancia de transferencia','servicioalcliente@netinterbank.com.pe','Constancia de transferencia Código de operación: 00891062 Fecha y hora: 30 Oct 2026 07:43 PM Cuenta a cargo: Cuenta Simple 898 3400783979 Cuenta destino: Inmobiliaria San Andres S A C 00231000181407308213 Tipo de operación: Transferencia inmediata Moneda y monto: S/ 138.00 Comisión S/ 0.00'),
+       falabella:P('Has realizado una transferencia','notificaciones@pe.notificaciones.bancofalabella.com','Has realizado una transferencia Moviste S/ 80.00 Desde Cuenta Sueldo Número de cuenta 123456789 Hacia Maria Lopez Número de cuenta 00900100012345678901 Fecha 09/12/2026 Hora 11:20 Número de operación 5544'),
+       comprobante:P('Comprobante de transferencia','notificaciones@pe.notificaciones.bancofalabella.com','Comprobante de transferencia Monto de transferencia S/ 45.00 Fecha 2026-12-09T00:00 Hora 09:15 Destinatario Luis Diaz CCI 01111000123456789012 Cuenta Cargo Cuenta Sueldo Nro. de cuenta 123 Nro. de operación 7788 Comisión S/ 0.00'),
+       sinCCI:P('Constancia de transferencia','servicioalcliente@netinterbank.com.pe','Constancia de transferencia Código de operación: 00891064 Fecha y hora: 30 Oct 2026 07:43 PM Cuenta a cargo: Cuenta Simple 898 3400783979 Cuenta destino: Juan Perez 12345678 Tipo de operación: Transferencia inmediata Moneda y monto: S/ 20.00')}}""")
+    chk('[correos] La cuenta de destino identifica el banco cuando el correo no lo nombra',
+        _cci=={'interbank':'BCP','falabella':'Scotiabank','comprobante':'BBVA','sinCCI':'Entidad financiera'},_cci)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.

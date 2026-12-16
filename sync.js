@@ -1,6 +1,9 @@
 /* Lectura de correos bancarios (Microsoft Graph) y lectura de cada formato. Todo corre en tu navegador. */
 (function(){
 const BANKS={'operaciones.agora.pe':'Agora','netinterbank.com.pe':'Interbank','scotiabank.com.pe':'Scotiabank','notificacionesbcp.com.pe':'BCP','bbva.com.pe':'BBVA','notificaciones.bancofalabella.com':'Banco Falabella'};
+/* los 3 primeros dígitos de un CCI (20 dígitos) dicen a qué entidad fue el dinero — registro de códigos del BCRP */
+const CCI={'002':'BCP','003':'Interbank','007':'CitiBank','009':'Scotiabank','011':'BBVA','018':'Banco de la Nación','023':'Banco de Comercio','035':'Banco Pichincha','038':'BanBif','043':'Financiera Santander Consumer','049':'MiBanco','053':'Banco GNB','054':'Banco Falabella','055':'Banco Ripley','056':'Banco Santander','058':'Alfin Banco','059':'CAT','060':'ICBC','062':'Bank of China','063':'Banco BCI','080':'SURGIR','091':'Banco Compartamos','093':'Financiera Qapaq','094':'Financiera OH!','096':'Financiera Efectiva','097':'Mitsui Auto Finance','098':'Financiera Proempresa','099':'Financiera Confianza','800':'Caja Metropolitana','801':'Caja Piura','802':'Caja Trujillo','803':'Caja Arequipa','806':'Caja Cusco','807':'Caja Del Santa','808':'Caja Huancayo','809':'Caja Ica','810':'Caja Paita','811':'Caja Maynas','813':'Caja Tacna','849':'CRAC Los Andes','850':'CRAC Prymera','852':'CRAC Incasur','853':'CRAC Del Centro','910':'COOPAC Abaco','911':'COOPAC Pacifico'};
+const bkCCI=s=>{const d=String(s==null?'':s).replace(/\D/g,'');return d.length===20?(CCI[d.slice(0,3)]||null):null};
 const SENDERS=['no-reply@operaciones.agora.pe','servicioalcliente@netinterbank.com.pe','bancadigital@scotiabank.com.pe','notificaciones@notificacionesbcp.com.pe','procesos@bbva.com.pe','notificaciones@pe.notificaciones.bancofalabella.com'];
 const MON={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,set:9,sep:9,oct:10,nov:11,dic:12,enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
 const pad=n=>String(n).padStart(2,'0');
@@ -80,7 +83,7 @@ function interbank(s,t){
   const dest=first(/Cuenta destino:?\s+(.+?)\s+(?:Tipo de operaci|Moneda y monto|Monto y moneda)/,t)||'';
   const base={banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación:?\s+(\d+)/,t),origen:first(/Cuenta (?:a )?cargo:?\s+(.+?)\s+Cuenta destino/,t),destino:dest.replace(/\s+\d{8,}.*$/,'').replace(/\s+Soles\s*$/,'')};
   if(/^(Cuenta\s+)?(Simple|Sueldo|Ahorro|Corriente|Digital|Millonaria)\b/i.test(dest)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkCCI(dest)||'Entidad financiera'}))}
  return null}
 
 function scotia(s,t,rcv){
@@ -128,7 +131,7 @@ function bcp(s,t){
   /* a tu nombre en otro banco: llega a ese banco (p. ej. Scotiabank Peru S.a.a → Scotiabank) */const bd=(first(/Banco destino\s+(.+?)\s+(?:Moneda|Tipo de env)/,t)||'').trim();
   if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'},bd?{destino:bkName(bd)}:{}));
   /* el correo trae "Banco destino": se usa también cuando el dinero va a otra persona, igual que en los demás bancos */
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkName(bd)||(bd?bd.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):'Entidad financiera')}))}
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkName(bd)||(bd?bd.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):(bkCCI(dest)||'Entidad financiera'))}))}
  if(/Entre mis Cuentas/i.test(s)){const monto=amt(first(/Monto transferido\s+(S\/\s*[\d,.]+)/,t));if(monto==null)return null;
   return mk({tipo:'propia',banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+Enviado a/,t),destino:first(/Enviado a\s+(.+?)\s+Canal/,t)||'Tus cuentas'})}
  if(/Realizaste un consumo/i.test(s)){const monto=amt(first(/Total del consumo\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(monto==null)return null;const e=first(/Empresa\s+(.+?)\s+Número de operación/,t)||'';
@@ -149,7 +152,7 @@ function bbva(s,t){
   /* BBVA ya dice en el propio correo si la cuenta de destino es tuya o no ("Esta cuenta es propia" / "Esta cuenta NO ES PROPIA"); eso es más confiable que comparar nombres, así que manda sobre eso cuando aparece */
   const noEsPropia=/Esta cuenta\s*NO\s*ES\s*PROPIA/i.test(t),esPropia=/Esta cuenta\s*es\s*propia/i.test(t);
   /* a tu nombre en otro banco: es tuya, y llega a ese banco (no a tu nombre) */if(/ctas\. propias/i.test(s)||esPropia||(!noEsPropia&&OWN.test(dest)))return mk(Object.assign(base,{tipo:'propia'},!/ctas\. propias/i.test(s)&&bd?{destino:bkName(bd)}:{}));
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkName(bd)||(bd?bd.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):'Entidad financiera')}))}
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkName(bd)||(bd?bd.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):(bkCCI(dest)||'Entidad financiera'))}))}
  if(/transferencia PLIN/i.test(s)){const monto=amt(first(/Plineaste\s+(S\/\s*[\d,.]+)/,t));const fh=/Fecha y hora:\s*(\d{1,2}) de ([a-zñáé]+),? (\d{4}) (\d{1,2}):(\d\d)/i.exec(t);if(monto==null||!fh||!mon(fh[2]))return null;
   return mk({tipo:'gasto',banco:'BBVA',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/Número de operación:\s*(\S+)/,t),destino:first(/Plineaste\s+S\/\s*[\d,.]+\s+a\s+(.+?)\s+Detalles/,t)||'',categoria:'Transferencias a terceros',medio:first(/Destino:\s*(.+?)\s+ITF/,t)||'Sin indicar',comision:parseFloat((first(/ITF:\s*S\/\s*([\d.]+)/,t)||'0'))||0})}
  return null}
@@ -160,13 +163,13 @@ function falabella(s,t){
   const hacia=first(/Hacia\s+(.+?)\s+(?:Número de cuenta|Fecha)/,t)||'',ctas=[...t.matchAll(/Número de cuenta\s+(\d+)/g)].map(x=>x[1]);
   const base={banco:'Banco Falabella',monto,fecha:f[3]+'-'+f[2]+'-'+f[1],hora:h[1]+':'+h[2],nro:first(/Número de operación\s+(\d+)/,t),origen:(first(/Desde\s+(.+?)\s+Número de cuenta/,t)||'Cta Banco Falabella')+(ctas[0]?' ****'+ctas[0].slice(-4):''),destino:hacia+(ctas[1]?' ****'+ctas[1].slice(-4):'')};
   if(/^cta\b|^cuenta\b/i.test(hacia)||OWN.test(hacia))return mk(Object.assign(base,{tipo:'propia'}));
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkCCI(ctas[1])||'Entidad financiera'}))}
  /* "Movimientos en cuentas" por una operación hecha desde la app (no un consumo): es el mismo movimiento que llega en otro correo */
  if(/Movimientos en cuentas/i.test(s)&&/realizado una operaci[oó]n/i.test(t)&&/Comercio:\s*(Mobile|App|Banca)/i.test(t))return SKIP;
  if(/Comprobante de transferencia/i.test(s)){const monto=amt(first(/Monto de transferencia\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const f=/Fecha\s+(\d{4}-\d\d-\d\d)T/.exec(t),h=/Hora\s+(\d\d):(\d\d)/.exec(t);if(monto==null||!f||!h)return null;
   const dest=first(/Destinatario\s+(.+?)\s+CCI/,t)||'';const base={banco:'Banco Falabella',monto,fecha:f[1],hora:h[1]+':'+h[2],nro:first(/Nro\. de operación\s+(\d+)/,t),origen:first(/Cuenta Cargo\s+(.+?)\s+Nro\. de cuenta/,t),destino:dest,comision:parseFloat((first(/Comisión\s+S\/\s*([\d.]+)/,t)||'0'))||0};
   if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:/número celular/i.test(t)?'Celular':'Entidad financiera'}))}
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:/número celular/i.test(t)?'Celular':(bkCCI(first(/CCI\s+([\d\s-]{18,})/,t))||'Entidad financiera')}))}
  if(/Transferencia entre mis cuentas/i.test(s)){const monto=amt(first(/Monto cargado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const fh=/Fecha:\s*(\d\d)-(\d\d)-(\d{4})\s+Hora:\s*(\d\d):(\d\d)/.exec(t);if(monto==null||!fh)return null;
   return mk({tipo:'propia',banco:'Banco Falabella',monto,fecha:fh[3]+'-'+fh[2]+'-'+fh[1],hora:fh[4]+':'+fh[5],nro:first(/Nº operación:\s*(\d+)/,t),origen:first(/Cuenta de origen Cuenta:\s*(.+?)\s+Monto cargado/,t),destino:first(/Cuenta de destino Cuenta:\s*(.+?)\s+Monto transferido/,t)||'Tus cuentas'})}
  if(!/Movimientos en cuentas/i.test(s))return null;const fh=/Fecha:\s*(\d{1,2})-([a-zñáé]+)-(\d{4})\s+Hora:\s*(\d{1,2}):(\d\d)/i.exec(t);const monto=amt(first(/Monto:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(!fh||monto==null||!mon(fh[2]))return null;
