@@ -892,7 +892,7 @@ with sync_playwright() as p:
     pg.evaluate("""(()=>{window.__bk4=JSON.stringify(D.G);
       D.G.push(['2026-09-05','09:00','Scotiabank','Otros gastos',10,'Prueba Fantasma','Yape',null,'fa1',0]);
       closeAll();popup(D.G.find(r=>r[8]==='fa1'),'g')})()""");pg.wait_for_timeout(600)
-    pg.evaluate("document.querySelector('#pov.on #pop button.cc-g').click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>/Cambiar categoría/.test(b.textContent)).click()");pg.wait_for_timeout(500)
     pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/Comida y ocio/i.test(b.textContent)).click()");pg.wait_for_timeout(500)
     pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>b.textContent==='Solo este movimiento').click()");pg.wait_for_timeout(1000)
     r=pg.evaluate("document.getElementById('pov').children.length")
@@ -946,7 +946,7 @@ with sync_playwright() as p:
       D.G.push(['2026-09-05','09:00','Scotiabank','Transferencias a terceros',10,'Prueba Manual','Yape',null,'pm1',0],['2026-09-06','09:00','Scotiabank','Transferencias a terceros',10,'Prueba Manual','Yape',null,'pm2',0]);
       window.__setRule('prueba manual','Transferencias a terceros');
       closeAll();popup(D.G.find(r=>r[8]==='pm1'),'g')})()""");pg.wait_for_timeout(600)
-    pg.evaluate("document.querySelector('#pov.on #pop button.cc-g').click()");pg.wait_for_timeout(500)
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>/Cambiar categoría/.test(b.textContent)).click()");pg.wait_for_timeout(500)
     pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/Comida y ocio/i.test(b.textContent)).click()");pg.wait_for_timeout(500)
     pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>b.textContent==='Solo este movimiento').click()");pg.wait_for_timeout(800)
     pg.evaluate("closeAll();openCats()");pg.wait_for_timeout(700)
@@ -1342,6 +1342,44 @@ with sync_playwright() as p:
       return out}""")
     chk('[Hoy] El punto del medidor usa el color de la paleta elegida',
         _pc=={'conPaleta1':True,'conPaleta2':True},_pc)
+    # El arco del medidor acaba donde dice el gasto (la punta redondeada no se come lo que falta),
+    # y el ícono de información queda alineado con el enlace en las dos tarjetas de Hoy.
+    _ar=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      const metaAnt=st.meta;setMeta(8000);
+      try{localStorage.setItem('hoy.graf','medidor')}catch(e){};show('res');await esperar(900);
+      const f=document.querySelector('#hoy .hb1 .gf');
+      const dib=parseFloat(f.getAttribute('stroke-dasharray'));
+      const pm=Math.min(1,(window.__tot||0)/8000);
+      out.quedaEspacio=dib<0.99;
+      const des=()=>{const l=document.querySelector('#hoy .hb1 .hb1d'),i=document.querySelector('#hoy .hb1 [aria-label=\"Qué significa\"]');
+        if(!l||!i)return 99;const a=l.getBoundingClientRect(),b=i.getBoundingClientRect();
+        return Math.abs((b.top+b.bottom)/2-(a.top+a.bottom)/2)};
+      out.alineadoMedidor=des()<=1.5;
+      out.colorDePaleta=!/rgb\\(209, 67, 47\\)/.test(getComputedStyle(document.querySelector('#hoy .hb1 .hb1d')).color);
+      try{localStorage.setItem('hoy.graf','actual')}catch(e){};show('res');await esperar(600);
+      out.alineadoActual=des()<=1.5;
+      setMeta(metaAnt);show('res');
+      return out}""")
+    chk('[Hoy] El arco deja ver lo que falta y el ícono queda alineado con el enlace',
+        _ar=={'quedaEspacio':True,'alineadoMedidor':True,'colorDePaleta':True,'alineadoActual':True},_ar)
+    # El detalle de un gasto cierra con el botón primario estándar (no con el del selector de categorías)
+    # y el estado de los datos refleja la relectura real de descripciones.
+    _bt=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      closeAll();await esperar(300);popup(D.G[0],'g');await esperar(700);
+      const b=[...document.querySelectorAll('#pop button')].find(x=>/Cambiar categoría/.test(x.textContent));
+      out.esPrimario=!!b&&b.className==='pc1';
+      out.enPiePropio=!!b&&!!b.closest('.pcf');
+      if(b)b.click();await esperar(800);
+      const p=document.querySelector('#pov.on #pop .pt');
+      out.abreCategorias=!!p&&/categoría/i.test(p.textContent||'');
+      closeAll();await esperar(400);show('res');
+      try{localStorage.removeItem(window.REC_KEY||'rec.v12')}catch(e){}
+      out.pendienteSinMarca=!healthInfo().recOk;
+      try{localStorage.setItem(window.REC_KEY||'rec.v12','1')}catch(e){}
+      out.alDiaConMarca=healthInfo().recOk;
+      return out}""")
+    chk('[detalle] Cambiar categoría usa el botón primario y el estado de datos sigue la relectura real',
+        _bt=={'esPrimario':True,'enPiePropio':True,'abreCategorias':True,'pendienteSinMarca':True,'alDiaConMarca':True},_bt)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
