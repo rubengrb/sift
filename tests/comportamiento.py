@@ -67,8 +67,8 @@ with sync_playwright() as p:
         chk(f'[{modo}] Cerrar todo deja la pantalla limpia',not popOpen(pg))
         # 3) Perfil: expandir "Cerrar sesión" y "Copia de seguridad"
         pg.evaluate("window.__pg=%s;openCfg(false)"%('true' if modo=='pagina' else 'false'));pg.wait_for_timeout(900)
-        for i,nom in ((1,'Cerrar sesión'),(2,'Copia de seguridad')):
-            ok=pg.evaluate(f"(()=>{{const x=document.querySelectorAll('#pov.on #pop .fr .sch')[{i}];if(!x)return 0;x.click();return 1}})()")
+        for nom in ('Cerrar sesión','Copia de seguridad'):
+            ok=pg.evaluate("((n)=>{const x=[...document.querySelectorAll('#pov.on #pop .fr .sch')].find(h=>h.textContent.includes(n));if(!x)return 0;x.click();return 1})(%r)"%nom)
             pg.wait_for_timeout(1300)
             if ok and nom=='Cerrar sesión':
                 chk(f'[{modo}] "Cerrar sesión" abre su ventana de aviso',pg.evaluate("!!document.querySelector('#pov.on #pop.pout')"))
@@ -97,7 +97,7 @@ with sync_playwright() as p:
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.goto(URL);pg.wait_for_timeout(1600)
         pg.evaluate("openCfg(false)");pg.wait_for_timeout(900)
-        pg.evaluate("document.querySelectorAll('#pop .fr .sch')[1].click()");pg.wait_for_timeout(900)
+        pg.evaluate("[...document.querySelectorAll('#pop .fr .sch')].find(h=>/Cerrar sesión/.test(h.textContent)).click()");pg.wait_for_timeout(900)
         if modo_s=='borrar':
             pg.evaluate("[...document.querySelectorAll('#pop button')].find(x=>x.textContent.includes('%s')).click()"%txt);pg.wait_for_timeout(900)
             chk('[sesión] Borrar datos pide confirmar y dice cuántos movimientos se borran',pg.evaluate("/movimiento/.test((document.querySelector('#pov.on #pop.pask .note')||{}).textContent||'')"))
@@ -1458,6 +1458,30 @@ with sync_playwright() as p:
       return out}""")
     chk('[correos] Un Yape o Plin a ti mismo va a Cuentas propias aunque el banco anteponga el medio',
         _mio=={'conPlin':'propia','conYape':'propia','sinPrefijo':'propia','otraPersona':'gasto','nombreParecido':'gasto'},_mio)
+    # En Perfil, cerrar sesión va al final; y en Ajustes, mantener pulsado un color dice su nombre sin aplicarlo.
+    _pf=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      let prev=null;try{prev=localStorage.getItem('cfg.clientId');localStorage.setItem('cfg.clientId','x')}catch(e){}
+      closeAll();await esperar(300);openCfg(false);await esperar(700);
+      const t=[...document.querySelectorAll('#pov.on #pop .scd .sch b')].map(e=>e.textContent);
+      out.ultima=t.length?t[t.length-1]:'sin opciones';
+      try{prev==null?localStorage.removeItem('cfg.clientId'):localStorage.setItem('cfg.clientId',prev)}catch(e){}
+      closeAll();await esperar(400);openCfg(0,'ajustes');await esperar(700);
+      const bs=[...document.querySelectorAll('#pov.on #pop .ajs-cir button')];
+      const otro=bs.find((b,i)=>i!==LOOK.pal&&/^Color /.test(b.getAttribute('aria-label')||''));
+      const antes=LOOK.pal;
+      otro.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+      await esperar(600);
+      const tp=document.getElementById('ctip');
+      out.diceNombre=!!tp&&(otro.getAttribute('aria-label')||'').endsWith(tp.textContent);
+      out.noLoAplica=LOOK.pal===antes;
+      otro.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));otro.click();await esperar(400);
+      out.noCambiaTrasPulsarLargo=LOOK.pal===antes;
+      otro.click();await esperar(400);
+      out.alTocarSiCambia=LOOK.pal!==antes;
+      LOOK.set({pal:antes});closeAll();await esperar(400);
+      return out}""")
+    chk('[perfil] Cerrar sesión va al final y el color dice su nombre al mantenerlo pulsado',
+        _pf=={'ultima':'Cerrar sesión','diceNombre':True,'noLoAplica':True,'noCambiaTrasPulsarLargo':True,'alTocarSiCambia':True},_pf)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
