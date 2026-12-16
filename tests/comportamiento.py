@@ -1380,6 +1380,24 @@ with sync_playwright() as p:
       return out}""")
     chk('[detalle] Cambiar categoría usa el botón primario y el estado de datos sigue la relectura real',
         _bt=={'esPrimario':True,'enPiePropio':True,'abreCategorias':True,'pendienteSinMarca':True,'alDiaConMarca':True},_bt)
+    # Un envío a celular queda con su medio real aunque el correo no diga a qué banco fue;
+    # una transferencia a cuenta cuyo correo no trae el banco sí sigue como "Entidad financiera".
+    _ec=pg.evaluate("""()=>{const out={};
+      const cel='Hola Rubén Guillermo Por tu seguridad, te enviamos los datos de tu operación. Operación realizada: Enviar a celular Monto S/ 60.00 Enviado a Elsy Elizabeth Anton Callirgos *** ***535 Destino Entidad Financiera Fecha y Hora 09/12/2026 - 19:46 Comisión Gratis Nro. de Operación 375455783';
+      const a=SYNC.parseMail({id:'c1',subject:'Realizaste una operación',from:'no-reply@operaciones.agora.pe',received:'2026-12-10T00:46:00Z',text:cel});
+      out.medioCelular=a&&a.row?a.row.medio:'no lo leyó';
+      out.destinoPersona=a&&a.row?a.row.destino:'';
+      const bco='Hola Realizaste una operación Operación realizada: Enviar a celular Monto S/ 20.00 Enviado a Juan Perez *** ***123 Destino Interbank Fecha y Hora 09/12/2026 - 10:00 Comisión Gratis Nro. de Operación 1';
+      const b=SYNC.parseMail({id:'c2',subject:'Realizaste una operación',from:'no-reply@operaciones.agora.pe',received:'2026-12-10T00:46:00Z',text:bco});
+      out.respetaElBanco=b&&b.row?b.row.medio:'';
+      const bcp='Transferencia exitosa 9 de Diciembre de 2026 - 10:33 AM Monto enviado S/ 150.00 Enviado a Hebert Daniel La Rosa Ferre ****7788 Desde Cuenta Soles ****6090 Mensaje Pago Banco destino Interbank Moneda Soles Comisión S/ 0.00 Número de operación 998877';
+      const c=SYNC.parseMail({id:'c3',subject:'Transferencia a Otros Bancos',from:'notificaciones@notificacionesbcp.com.pe',received:'2026-12-09T15:33:00Z',text:bcp});
+      out.bcpTomaElBanco=c&&c.row?c.row.medio:'';
+      out.bcpDestinoPersona=c&&c.row?c.row.destino:'';
+      return out}""")
+    chk('[correos] El envío a celular guarda su medio real y el BCP toma el banco de destino',
+        _ec=={'medioCelular':'Celular','destinoPersona':'Elsy Elizabeth Anton Callirgos','respetaElBanco':'Interbank',
+              'bcpTomaElBanco':'Interbank','bcpDestinoPersona':'Hebert Daniel La Rosa Ferre'},_ec)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.

@@ -47,7 +47,7 @@ function agora(s,t){const op=first(/Operación realizada:\s*(.+?)\s+Monto/,t);if
   {const bk=(/\s+(interbank|bcp|bbva|scotiabank|falabella|banbif|pichincha|caja\s+\S+|mibanco)\s*$/i.exec(d)||[]);return mk(Object.assign(base,{tipo:'gasto',origen:or,destino:bk[0]?d.slice(0,-bk[0].length).trim():d,categoria:'Transferencias a terceros',medio:bk[1]?bk[1].replace(/\b\w/g,c=>c.toUpperCase()).replace(/^(Bcp|Bbva)$/,x=>x.toUpperCase()):'Otro banco'}))}}
  if(/^Recarga celular/i.test(op)){const cel=first(/Celular\s+(\d{6,})/,t)||'',em=(first(/Empresa\s+(.+?)\s+Fecha y Hora/,t)||'').trim();return mk(Object.assign(base,{tipo:'gasto',destino:(em?em.replace(/\b\w/g,c=>c.toUpperCase()):'Recarga')+(cel?' · '+cel:''),categoria:'Telefonía e internet',medio:'Recarga'}))}
  if(/^Transferencia a cuentas/i.test(op)){const d0=(first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'').replace(/\s+(Tarjeta|Cuenta)\b.*$/i,'').trim(),or=first(/Origen\s+(.+?)\s+Destino/,t)||'';if(d0&&OWN.test(d0))return mk(Object.assign(base,{tipo:'propia',origen:or,destino:'Agora'}));return mk(Object.assign(base,{tipo:'gasto',destino:d0||'Sin nombre',categoria:'Transferencias a terceros',medio:'Agora'}))}
- if(/^Enviar a celular/i.test(op)){let me=first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'Sin indicar';if(/^entidad financiera$/i.test(me))me='Entidad financiera';
+ if(/^Enviar a celular/i.test(op)){let me=first(/Destino\s+(.+?)\s+Fecha y Hora/,t)||'Sin indicar';/* el correo no dice a qué banco fue, pero sí que se envió a un celular: ese es el medio real */if(/^entidad financiera$/i.test(me))me='Celular';
   const ea=first(/Enviado a\s+(.+?)\s+\*/,t)||first(/Enviado a\s+(.+?)\s+Destino/,t)||'';/* a tu propio Yape o cuenta: es entre tus cuentas */if(ea&&OWN.test(ea))return mk(Object.assign(base,{tipo:'propia',destino:me}));
   return mk(Object.assign(base,{tipo:'gasto',destino:ea,categoria:'Transferencias a terceros',medio:me}))}
  if(/^Pago (a comercios|de servicios)/i.test(op)){const e=first(/Empresa\s+(.+?)\s+Fecha y Hora/,t)||'';return mk(Object.assign(base,{tipo:'gasto',destino:e,categoria:cat(e)}))}
@@ -127,7 +127,8 @@ function bcp(s,t){
   const base={banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+(?:Mensaje|Canal)/,t),destino:dest,comision:parseFloat((first(/Comisión\s+S\/\s*([\d.]+)/,t)||'0'))||0};
   /* a tu nombre en otro banco: llega a ese banco (p. ej. Scotiabank Peru S.a.a → Scotiabank) */const bd=(first(/Banco destino\s+(.+?)\s+(?:Moneda|Tipo de env)/,t)||'').trim();
   if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'},bd?{destino:bkName(bd)}:{}));
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:'Entidad financiera'}))}
+  /* el correo trae "Banco destino": se usa también cuando el dinero va a otra persona, igual que en los demás bancos */
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkName(bd)||(bd?bd.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):'Entidad financiera')}))}
  if(/Entre mis Cuentas/i.test(s)){const monto=amt(first(/Monto transferido\s+(S\/\s*[\d,.]+)/,t));if(monto==null)return null;
   return mk({tipo:'propia',banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+Enviado a/,t),destino:first(/Enviado a\s+(.+?)\s+Canal/,t)||'Tus cuentas'})}
  if(/Realizaste un consumo/i.test(s)){const monto=amt(first(/Total del consumo\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(monto==null)return null;const e=first(/Empresa\s+(.+?)\s+Número de operación/,t)||'';
