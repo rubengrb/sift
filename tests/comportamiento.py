@@ -1445,6 +1445,19 @@ with sync_playwright() as p:
        yapeo:P('Yapeo a Celular','Yapeo a Celular Monto enviado S/ 25.00 Fecha y hora 14 de diciembre de 2026 - 10:00 AM Enviado a Juan Perez ****1234 Destino Yape Desde Cuenta de ahorro **** 6090 Moneda Soles Número de operación 555')}}""")
     chk('[correos] El pago con QR del BCP se lee como gasto y el yapeo sigue igual',
         _qr=={'qr':'gasto|4|Delia R Pirgo E.|Yape','yapeo':'gasto|25|Juan Perez|Yape'},_qr)
+    # Un Yape o Plin a ti mismo es entre tus cuentas aunque el banco anteponga el medio al nombre,
+    # y el prefijo no debe confundir a nombres de otras personas.
+    _mio=pg.evaluate("""()=>{let prev=null;try{prev=localStorage.getItem('perfil.cta')}catch(e){}
+      try{localStorage.setItem('perfil.cta',JSON.stringify({nombre:'RUBEN GUILLERMO RAMOS BERNARDO'}))}catch(e){}
+      const P=x=>{const m=SYNC.parseMail({id:'t',subject:'Yapeo a Celular',from:'notificaciones@notificacionesbcp.com.pe',received:'2026-01-06T12:34:00Z',
+        text:'Yapeo a Celular Monto enviado S/ 100.00 Fecha y hora 6 de Enero de 2026 - 07:34 AM Enviado a '+x+' Destino Plin Desde Tarjeta de Débito BCP ****8594 Moneda Soles Número de operación 829891'});
+        return m&&m.row?m.row.tipo:'no lo leyó'};
+      const out={conPlin:P('PLIN-RUBEN GUILLERMO RA'),conYape:P('YAPE RUBEN GUILLERMO'),sinPrefijo:P('RUBEN GUILLERMO RA'),
+                 otraPersona:P('PLIN-CARMEN ROSALES'),nombreParecido:P('Plinio Ruben Vargas')};
+      try{prev==null?localStorage.removeItem('perfil.cta'):localStorage.setItem('perfil.cta',prev)}catch(e){}
+      return out}""")
+    chk('[correos] Un Yape o Plin a ti mismo va a Cuentas propias aunque el banco anteponga el medio',
+        _mio=={'conPlin':'propia','conYape':'propia','sinPrefijo':'propia','otraPersona':'gasto','nombreParecido':'gasto'},_mio)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.

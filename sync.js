@@ -33,6 +33,8 @@ function buildOwnRe(nombre){const W=String(nombre||'').normalize('NFC').trim().s
  try{return new RegExp(alt.join('|'),'i')}catch(e){return null}}
 let __ownCache=null,__ownKey;
 const OWN={test(s){let n='';try{n=(JSON.parse(localStorage.getItem('perfil.cta')||'null')||{}).nombre||''}catch(e){}
+  /* los bancos anteponen el medio al nombre ("PLIN-RUBEN ...", "YAPE RUBEN ..."): se quita antes de comparar */
+  s=String(s==null?'':s).replace(/^\s*(?:plin|yape|lukita|tunki|bim|agora)\b\s*[-–:]?\s*/i,'');
   if(n!==__ownKey){__ownKey=n;__ownCache=(n&&buildOwnRe(n))||OWN_DEFAULT}
   return __ownCache.test(s)}};const bkName=v=>{v=String(v||'').trim();if(!v)return '';if(/agora|\bsip\b|\boh!?(\b|$)/i.test(v))return 'Agora';const K=[[/interbank/i,'Interbank'],[/\bbcp\b|cr[eé]dito del per/i,'BCP'],[/bbva|continental/i,'BBVA'],[/scotia/i,'Scotiabank'],[/falabella/i,'Banco Falabella'],[/ripley/i,'Banco Ripley'],[/pichincha/i,'Banco Pichincha'],[/banbif|interamericano/i,'BanBif'],[/mibanco/i,'Mibanco'],[/naci[oó]n/i,'Banco de la Nación'],[/gnb/i,'Banco GNB']];for(const[r,n]of K)if(r.test(v))return n;/* banco que no está en la lista: el nombre del correo, sin S.A. y con mayúscula inicial */return v.replace(/\s*S\.?\s*A\.?\s*A?\.?$/i,'').replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).slice(0,40)};
 const mk=(o)=>Object.assign({origen:null,nro:null,comision:0,porConfirmar:0},o);
