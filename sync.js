@@ -123,7 +123,8 @@ function scotia(s,t,rcv){
 function bcp(s,t){
  const fh=/(\d{1,2}) de ([A-Za-záéíóú]+) de (\d{4}) - (\d{1,2}):(\d\d) ([AP]M)/i.exec(t);if(!fh||!mon(fh[2]))return null;
  const fecha=fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora=hm(fh[4],fh[5],fh[6]),nro=first(/Número de operación\s+(\d+)/,t);
- if(/Yapeo a Celular/i.test(s)){const monto=amt(first(/Monto enviado\s+(S\/\s*[\d,.]+)/,t));if(monto==null)return null;const dest=first(/Enviado a\s+(.+?)\s+\*+/,t)||'';
+ /* el pago con QR llega con la misma estructura que el yapeo: solo cambia que el nombre no termina en asteriscos */
+ if(/Yapeo a Celular|Pago con QR/i.test(s)){const monto=amt(first(/Monto enviado\s+(S\/\s*[\d,.]+)/,t));if(monto==null)return null;const dest=(first(/Enviado a\s+(.+?)\s+Destino/,t)||first(/Enviado a\s+(.+?)\s+\*+/,t)||'').replace(/\s*\*+\s*\d*\s*$/,'').trim();
   const base={banco:'BCP',monto,fecha,hora,nro,origen:first(/Desde\s+(.+?)\s+Moneda/,t),destino:dest};
   if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:first(/Destino\s+(.+?)\s+Desde/,t)||'Sin indicar'}))}

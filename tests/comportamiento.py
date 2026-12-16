@@ -1437,6 +1437,14 @@ with sync_playwright() as p:
       return out}""")
     chk('[datos] Mientras se leen los correos el estado lo dice y no pide volver a leerlos',
         _ly=={'quieto':True,'leyendo':True,'sinInvitacion':True,'sinFlecha':True,'vuelveSolo':True},_ly)
+    # El pago con QR del BCP se lee como gasto, con el mismo formato que el yapeo, y el yapeo no cambia.
+    _qr=pg.evaluate("""()=>{const P=(s,t)=>{const x=SYNC.parseMail({id:'q',subject:s,from:'notificaciones@notificacionesbcp.com.pe',received:'2026-12-16T00:08:00Z',text:t});
+        if(!x)return 'no lo leyó';if(x.unrec)return 'sin reconocer';return x.row.tipo+'|'+x.row.monto+'|'+x.row.destino+'|'+(x.row.medio||'')};
+      return {
+       qr:P('Pago con QR','Pago con QR Monto enviado S/ 4.00 Fecha y hora 15 de diciembre de 2026 - 07:08 PM Enviado a Delia R Pirgo E. Destino Yape Desde Cuenta de ahorro **** 6090 Moneda Soles Mensaje Canal Banca Móvil BCP Número de operación 06921166'),
+       yapeo:P('Yapeo a Celular','Yapeo a Celular Monto enviado S/ 25.00 Fecha y hora 14 de diciembre de 2026 - 10:00 AM Enviado a Juan Perez ****1234 Destino Yape Desde Cuenta de ahorro **** 6090 Moneda Soles Número de operación 555')}}""")
+    chk('[correos] El pago con QR del BCP se lee como gasto y el yapeo sigue igual',
+        _qr=={'qr':'gasto|4|Delia R Pirgo E.|Yape','yapeo':'gasto|25|Juan Perez|Yape'},_qr)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
