@@ -1482,6 +1482,26 @@ with sync_playwright() as p:
       return out}""")
     chk('[perfil] Cerrar sesión va al final y el color dice su nombre al mantenerlo pulsado',
         _pf=={'ultima':'Cerrar sesión','diceNombre':True,'noLoAplica':True,'noCambiaTrasPulsarLargo':True,'alTocarSiCambia':True},_pf)
+    # Volver a leer el mismo correo no duplica el movimiento: lo reconoce y actualiza la fila que ya existe.
+    _dup=pg.evaluate("""()=>{const out={};const copia=D.G.slice();
+      const txt='Hola RUBEN, te enviamos tu Constancia de transferencia Código de operación 02468460 Fecha y hora 05 Oct 2026 11:19 AM Cuenta cargo Cuenta Simple Soles 898 3400783979 Destinatario AYRA HID** EST** LIS** 8983166102040 Moneda y monto S/ 500.00 Descarga tu constancia';
+      const correo={id:'dup1',subject:'Constancia de transferencia',from:'servicioalcliente@netinterbank.com.pe',received:'2026-10-05T16:19:00Z',text:txt};
+      const antes=D.G.length;
+      mergeMails([correo]);const tras1=D.G.length;
+      mergeMails([correo]);mergeMails([Object.assign({},correo,{id:'dup2'})]);const tras2=D.G.length;
+      out.alMaximoUnaFilaNueva=(tras1-antes)<=1;
+      out.noSeDuplica=tras2===tras1;
+      const f=D.G.filter(r=>r[8]==='02468460');
+      out.unaSolaFila=f.length===1;
+      out.conSuBanco=f.length?f[0][6]:'';
+      /* una fila vieja con el dato antiguo se corrige en su sitio, sin crear otra */
+      if(f.length){f[0][6]='Entidad financiera';mergeMails([correo]);
+        const g=D.G.filter(r=>r[8]==='02468460');
+        out.corrigeLaExistente=g.length===1&&g[0][6]==='Interbank'}
+      D.G=copia;try{saveD()}catch(e){}
+      return out}""")
+    chk('[correos] Releer el mismo correo corrige el movimiento en vez de duplicarlo',
+        _dup=={'alMaximoUnaFilaNueva':True,'noSeDuplica':True,'unaSolaFila':True,'conSuBanco':'Interbank','corrigeLaExistente':True},_dup)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.

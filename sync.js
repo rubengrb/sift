@@ -86,7 +86,9 @@ function interbank(s,t){
   const dest=first(/(?:Cuenta destino|Destinatario):?\s+(.+?)\s+(?:Tipo de operaci|Moneda y monto|Monto y moneda)/,t)||'';
   const base={banco:'Interbank',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),nro:first(/Código de operación:?\s+(\d+)/,t),origen:first(/Cuenta (?:a )?cargo:?\s+(.+?)\s+(?:Cuenta destino|Destinatario)/,t),destino:dest.replace(/\s+\d{8,}.*$/,'').replace(/\s+Soles\s*$/,'')};
   if(/^(Cuenta\s+)?(Simple|Sueldo|Ahorro|Corriente|Digital|Millonaria)\b/i.test(dest)||OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
-  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkCCI(dest)||'Entidad financiera'}))}
+  /* Interbank pone el CCI de 20 dígitos cuando el dinero sale a otro banco y el número de cuenta de 13 cuando se queda en casa */
+  const dg=String(dest||'').replace(/\D/g,'');
+  return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkCCI(dest)||(dg.length===13?'Interbank':'Entidad financiera')}))}
  return null}
 
 function scotia(s,t,rcv){
