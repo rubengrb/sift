@@ -1425,7 +1425,8 @@ with sync_playwright() as p:
       const b=document.getElementById('upd');
       const fila=()=>{const f=document.querySelector('#pov.on #pop [data-k=\"Descripciones\"]');return f?f.textContent.replace(/\\s+/g,' ').trim():'no está'};
       healthSheet();await esperar(500);
-      out.quieto=/Relectura pendiente/.test(fila())&&/Toca para leerlas/.test(fila());
+      /* ya no invita a tocar: la relectura la dispara el botón Actualizar */
+      out.quieto=/Relectura pendiente/.test(fila())&&!/Toca para leerlas/.test(fila());
       closePop();await esperar(400);
       b.dataset.busy=1;healthSheet();await esperar(500);
       out.leyendo=/Leyéndolas ahora/.test(fila());
@@ -1502,6 +1503,25 @@ with sync_playwright() as p:
       return out}""")
     chk('[correos] Releer el mismo correo corrige el movimiento en vez de duplicarlo',
         _dup=={'alMaximoUnaFilaNueva':True,'noSeDuplica':True,'unaSolaFila':True,'conSuBanco':'Interbank','corrigeLaExistente':True},_dup)
+    # Un solo botón para actualizar: si quedan reglas por aplicar, él mismo avisa que releerá el año,
+    # y la fila de Descripciones ya no ofrece su propia acción.
+    _un=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      const K=window.REC_KEY||'rec.v18';
+      const abrir=async()=>{closeAll();await esperar(300);healthSheet();await esperar(600)};
+      const aviso=async()=>{[...document.querySelectorAll('#pov.on #pop button')].find(b=>/Actualizar ahora/.test(b.textContent)).click();
+        await esperar(700);const p=document.querySelector('#pov.on #pop.pask');const t=p?p.textContent:'';closePop();await esperar(500);return t};
+      try{localStorage.removeItem(K)}catch(e){}
+      await abrir();
+      const f=document.querySelector('#pov.on #pop [data-k=\"Descripciones\"]');
+      out.filaSoloInforma=!!f&&!f.classList.contains('tap')&&!f.querySelector('.ajs-ch');
+      out.avisaRelectura=/vuelve a leer los del año/.test(await aviso());
+      try{localStorage.setItem(K,'1')}catch(e){}
+      await abrir();
+      out.sinPendientesNoRelee=!/vuelve a leer los del año/.test(await aviso());
+      closeAll();await esperar(400);
+      return out}""")
+    chk('[datos] Actualizar ahora aplica también las reglas pendientes y la fila solo informa',
+        _un=={'filaSoloInforma':True,'avisaRelectura':True,'sinPendientesNoRelee':True},_un)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.
