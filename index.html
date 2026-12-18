@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="18/12 14:57";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="18/12 15:24";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -11681,7 +11681,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="18/12 14:57";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="18/12 15:24";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -12362,9 +12362,19 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
    gf.style.transition='stroke-dasharray .25s ease';gUp();
    /* el recorrido solo se ve si la tarjeta ya está en pantalla, así que se arranca después de insertarla */
    /* el arco se dibuja una vez al abrir la app; la marca se pone al terminar */
-   const gIntro=()=>{if(!lento||window.__gfill||!gf.animate)return;window.__gfill=1;
-    const fin=gf.getAttribute('stroke-dasharray');
-    try{gf.animate([{strokeDasharray:'0 1'},{strokeDasharray:fin}],{duration:900,easing:'cubic-bezier(.2,.7,.2,1)'})}catch(e){}};
+   /* el arco se dibuja una vez al abrir la app y el punto sube montado en la punta: el mismo recorrido,
+      la misma duración y la misma curva, porque son lo mismo */
+   const gIntro=()=>{if(!lento||window.__gfill)return;window.__gfill=1;
+    const fin=parseFloat(gf.getAttribute('stroke-dasharray'))||0,pm=Math.max(0,Math.min(1,tot/st.meta));
+    if(!(fin>0))return;
+    const D=900,t0=(window.performance&&performance.now)?performance.now():Date.now(),sw=gf.style.transition;
+    gf.style.transition='none';
+    const paso=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);
+     gf.setAttribute('stroke-dasharray',(fin*e).toFixed(4)+' 1');
+     const q=gp(pm*e);gm.setAttribute('cx',q[0].toFixed(1));gm.setAttribute('cy',q[1].toFixed(1));
+     gmh.setAttribute('cx',q[0].toFixed(1));gmh.setAttribute('cy',q[1].toFixed(1));
+     if(k<1)requestAnimationFrame(paso);else{gf.style.transition=sw;gUp()}};
+    requestAnimationFrame(paso)};
    const gCh=d=>{setMeta(Math.max(500,st.meta+d));window.__metaOpen=1;c1=calc1();gUp();try{alertas()}catch(e){}};
    gMi.onclick=()=>gCh(-500);gPl.onclick=()=>gCh(500);
    if(window.__metaOpen){gMs.classList.add('on');gLk.textContent='Cerrar meta'}

@@ -1250,9 +1250,13 @@ with sync_playwright() as p:
       try{localStorage.setItem('hoy.graf','medidor')}catch(e){}
       window.__gfill=0;show('res');
       const arco=()=>document.querySelector('#hoy .hb1 .gf');
-      out.seDibuja=(arco().getAnimations()||[]).length>0;
-      await esperar(1100);show('mov');show('res');
-      out.noRepite=(arco().getAnimations()||[]).length===0;
+      const dib=()=>parseFloat(arco().getAttribute('stroke-dasharray'))||0;
+      /* recién empieza: lo dibujado tiene que ser menor que al terminar */
+      await esperar(90);const alEmpezar=dib();
+      await esperar(1100);const alFinal=dib();
+      out.seDibuja=alEmpezar<alFinal;
+      show('mov');show('res');await esperar(120);
+      out.noRepite=Math.abs(dib()-alFinal)<1e-6;
       const zona=document.querySelector('#hoy .hb1 .gsv');
       out.esTocable=!!zona&&zona.getAttribute('role')==='button';
       if(zona)zona.click();
@@ -1264,6 +1268,19 @@ with sync_playwright() as p:
       return out}""")
     chk('[Hoy] El medidor se dibuja al abrir la app y al tocarlo muestra el detalle del ritmo',
         _gi=={'seDibuja':True,'noRepite':True,'esTocable':True,'abreRitmo':True},_gi)
+    # Al abrir la app, el punto sube montado en la punta del arco: no aparece puesto al final.
+    _an=pg.evaluate("""async ()=>{const esp=ms=>new Promise(r=>setTimeout(r,ms));
+      localStorage.setItem('hoy.graf','medidor');window.__gfill=0;show('res');
+      const pos=[];for(let i=0;i<12;i++){await esp(60);const g=document.querySelector('#hoy .hb1 .gm');if(g)pos.push(+(+g.getAttribute('cx')).toFixed(0))}
+      await esp(500);const g=document.querySelector('#hoy .hb1 .gm'),f=document.querySelector('#hoy .hb1 .gf');
+      const cx=+(+g.getAttribute('cx')).toFixed(0),dib=parseFloat(f.getAttribute('stroke-dasharray'));
+      /* la punta del arco, con la media línea redondeada que se descuenta al dibujar */
+      const GR=118,pm=Math.min(1,dib+9/(Math.PI*GR)),tip=Math.round(150+GR*Math.cos(Math.PI*(1-pm)));
+      localStorage.setItem('hoy.graf','actual');show('res');await esp(200);
+      return {recorre:new Set(pos).size>=4,empiezaAtras:pos[0]<cx-20,terminaEnLaPunta:Math.abs(cx-tip)<=3}}""")
+    chk('[Hoy] El punto del medidor sube con la punta del arco, no aparece puesto al final',
+        _an=={'recorre':True,'empiezaAtras':True,'terminaEnLaPunta':True},_an)
+
     # El punto del medidor va en la punta del arco y dice cuánto llevas, con el tooltip propio de la app,
     # sin abrir el detalle del ritmo (ese es el arco).
     _gt=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
