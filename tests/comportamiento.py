@@ -1542,6 +1542,22 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # Dos operaciones del mismo banco, mismo minuto y mismo monto, una a tus cuentas y otra a un tercero,
+    # son movimientos distintos: ninguna debe tragarse a la otra, y releerlas no las duplica.
+    _col=pg.evaluate("""()=>{
+      const gG=D.G,gP=D.P,gI=D.I;D.G=[];D.P=[];D.I=[];
+      const propia='Hola, Ruben\\r\\n\\r\\nHas realizado con éxito la operación:\\r\\n\\r\\nTransferencia a cuentas propias\\r\\n\\r\\nImporte transferido\\r\\n\\r\\nS/ 200.00\\r\\nComision otra plaza S/ 0.00\\r\\nITF S/ 0.00\\r\\nImporte cargado S/ 200.00\\r\\nImporte abonado S/ 200.00\\r\\nCuenta de origen ****1234 Cuenta de destino ****5678\\r\\nNombre del beneficiario RUBEN GUILLERMO RAMOS BERNARDO\\r\\nNúmero de operación 123456\\r\\nFecha y hora de la operación 17 diciembre, 2026, 09:09\\r\\n';
+      const plin='Hola\\r\\n\\r\\nPlineaste S/ 200.00 a Yoisy T Shupingahua R\\r\\n\\r\\nDetalles de tu plineo\\r\\n\\r\\nCelular: 2891\\r\\nDestino: Yape\\r\\nITF: S/ 0.00\\r\\nFecha y hora: 17 de diciembre, 2026 09:09\\r\\nNúmero de operación: 824ACEBE2551\\r\\n';
+      const mk=(t,id,s)=>({id,subject:s,from:'procesos@bbva.com.pe',received:'2026-12-17T14:09:44Z',text:t});
+      mergeMails([mk(propia,'id1','BBVA - Constancia Transf. a ctas. propias')]);
+      mergeMails([mk(plin,'id2','Constancia de operación transferencia PLIN')]);
+      const tras=D.G.length===1&&D.P.length===1&&D.G[0][4]===200&&D.P[0][3]===200;
+      mergeMails([mk(propia,'id1','BBVA - Constancia Transf. a ctas. propias'),mk(plin,'id2','Constancia de operación transferencia PLIN')]);
+      const sinDuplicar=D.G.length===1&&D.P.length===1;
+      D.G=gG;D.P=gP;D.I=gI;return {ambos:tras,sinDuplicar}}""")
+    chk('[correos] Un gasto y un traspaso del mismo banco, minuto y monto conviven sin tragarse',
+        _col=={'ambos':True,'sinDuplicar':True},_col)
+
     # La relectura a pedido baja TODO el periodo aunque la app crea tenerlo, y lo que no pueda clasificar
     # queda a la vista en Avisos sin reconocer en vez de archivarse en silencio.
     _fz=pg.evaluate("""async ()=>{
