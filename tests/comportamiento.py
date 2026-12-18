@@ -1264,8 +1264,8 @@ with sync_playwright() as p:
       return out}""")
     chk('[Hoy] El medidor se dibuja al abrir la app y al tocarlo muestra el detalle del ritmo',
         _gi=={'seDibuja':True,'noRepite':True,'esTocable':True,'abreRitmo':True},_gi)
-    # El punto del medidor explica a dónde llegarías, con el tooltip propio de la app, y no abre
-    # el detalle del ritmo (ese es el arco).
+    # El punto del medidor va en la punta del arco y dice cuánto llevas, con el tooltip propio de la app,
+    # sin abrir el detalle del ritmo (ese es el arco).
     _gt=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
       try{localStorage.setItem('hoy.graf','medidor')}catch(e){};show('res');await esperar(200);
       const p=document.querySelector('#hoy .hb1 .gmh'),t=document.getElementById('tip');
@@ -1273,7 +1273,7 @@ with sync_playwright() as p:
       if(p)p.dispatchEvent(new MouseEvent('click',{bubbles:true}));
       await esperar(200);
       out.sale=!!t&&getComputedStyle(t).display==='block';
-      out.explica=!!t&&/ritmo.*mes/i.test(t.textContent||'');
+      out.explica=!!t&&/llevas.*meta/i.test(t.textContent||'');
       out.dentroDePantalla=!!t&&t.getBoundingClientRect().right<=window.innerWidth&&t.getBoundingClientRect().left>=0;
       const m=document.querySelector('#msc');
       out.noAbreLaHoja=!(m&&m.className.indexOf('on')>=0);
@@ -1282,7 +1282,7 @@ with sync_playwright() as p:
       out.seCierra=!!t&&getComputedStyle(t).display==='none';
       try{localStorage.setItem('hoy.graf','actual')}catch(e){};show('res');
       return out}""")
-    chk('[Hoy] El punto del medidor explica a dónde llegarías y no abre el detalle',
+    chk('[Hoy] El punto del medidor dice cuánto llevas y no abre el detalle',
         _gt=={'hayPunto':True,'sale':True,'explica':True,'dentroDePantalla':True,'noAbreLaHoja':True,'seCierra':True},_gt)
     # El ícono de información junto a "A este ritmo" explica el mes en palabras, en las dos tarjetas de Hoy,
     # y la ventana de números incluye cuánto se puede gastar al día para llegar a la meta.
@@ -1329,7 +1329,7 @@ with sync_playwright() as p:
     # El punto del medidor sigue la paleta elegida, sea cual sea, y no un color fijo.
     _pc=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
       try{localStorage.setItem('hoy.graf','medidor')}catch(e){};show('res');await esperar(300);
-      const col=()=>{const m=document.querySelector('#hoy .hb1 .gm');return m?getComputedStyle(m).fill:''};
+      const col=()=>{const m=document.querySelector('#hoy .hb1 .gm');return m?getComputedStyle(m).stroke:''};
       const pal=()=>getComputedStyle(document.documentElement).getPropertyValue('--c').trim();
       const mismo=()=>{const c=col(),p=pal();const n=s=>s.replace(/\\s/g,'').toLowerCase();
         const rgb=s=>{const m=/rgba?\\((\\d+),(\\d+),(\\d+)/.exec(s);return m?m[1]+','+m[2]+','+m[3]:n(s)};
@@ -1344,7 +1344,7 @@ with sync_playwright() as p:
       try{localStorage.setItem('pal','2')}catch(e){};show('res');await esperar(200);
       try{localStorage.setItem('hoy.graf','actual')}catch(e){};show('res');
       return out}""")
-    chk('[Hoy] El punto del medidor usa el color de la paleta elegida',
+    chk('[Hoy] El aro del punto del medidor usa el color de la paleta elegida',
         _pc=={'conPaleta1':True,'conPaleta2':True},_pc)
     # El arco del medidor acaba donde dice el gasto (la punta redondeada no se come lo que falta),
     # y el ícono de información queda alineado con el enlace en las dos tarjetas de Hoy.
@@ -1542,6 +1542,21 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # El correo del banco se muestra legible: junta los pedazos de una misma frase, quita enlaces sueltos
+    # y saca el pie que no aporta, sin tocar los datos de la operación.
+    _lm=pg.evaluate("""()=>{
+      const t=['Canjea tu código en la zona Sorteos PLIN','Si no puedes ver este correo, haz clic aquí','Viaja en',
+       ' y gana hasta','S/1,000 diarios','con Plin','Banco para recibir dinero','BBVA',
+       'Si crees que este correo es sospechoso, por favor reenvíalo a bbvaseguridadl.pe@bbva.com<mailto:bbvaseguridadl.pe@bbva.com>',
+       'Banca por Teléfono: (01) 595-0000<tel:015950000>','© 2019 BBVA. Derechos Reservados.'].join('\\n');
+      const o=limpiaCorreo(t),L=o.split('\\n');
+      return {juntaFrase:L.includes('Viaja en y gana hasta S/1,000 diarios con Plin'),
+              mantieneDatos:L.includes('Banco para recibir dinero')&&L.includes('BBVA'),
+              sinPie:!/sospechoso|Derechos Reservados|Banca por Teléfono|no puedes ver este correo/.test(o),
+              sinEnlaces:!/mailto:|tel:|https?:/.test(o)}}""")
+    chk('[correo] El texto del correo se muestra legible y sin el pie que no aporta',
+        _lm=={'juntaFrase':True,'mantieneDatos':True,'sinPie':True,'sinEnlaces':True},_lm)
+
     # Dos operaciones del mismo banco, mismo minuto y mismo monto, una a tus cuentas y otra a un tercero,
     # son movimientos distintos: ninguna debe tragarse a la otra, y releerlas no las duplica.
     _col=pg.evaluate("""()=>{

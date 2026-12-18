@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="18/12 12:51";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="18/12 14:57";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -10781,6 +10781,28 @@ function usdSheet(){let o=document.getElementById('msh');if(!o){o=h('div');o.id=
  const ls=h('div','xmr');if(!A.length)ls.append(h('p','note','No hay movimientos en dólares.'));A.slice(0,20).forEach(r=>{const w=h('div','xmw');w.append(h('span','xml',dmy(r.f)+' · '+r.b+' · '+(r.d||'')+(r.p?' (cuenta propia)':'')),h('span','xmv',u2(r.m)));ls.append(w)});
  bx.append(hd,ls);o.appendChild(bx);o.classList.add('on')}
 function closeMail(){const o=document.getElementById('msh');if(o)o.classList.remove('on')}
+/* El correo llega como texto plano con cortes de línea a mitad de frase y pie de página del banco.
+   Esto lo deja legible sin inventar nada: junta los pedazos de una misma frase, quita enlaces sueltos
+   y saca el pie que no aporta (aviso de seguridad, copyright, "si no puedes ver este correo"). */
+const SOBRA=[/^si no puedes ver este correo/i,/^si crees que este correo es sospechoso/i,/derechos reservados/i,
+ /^recuerda que,? por ning/i,/^ub[ií]canos$/i,/^sigamos conectados$/i,/^banca por tel[eé]fono/i,
+ /^para conocer los beneficios/i,/^nos preocupamos por tu seguridad/i,/^aviso de confidencialidad/i,
+ /^notice of confidentiality/i,/^este mensaje y sus anexos/i,/^haz clic aqu[ií]$/i];
+const NEXO=/\b(en|y|o|de|del|a|al|con|para|por|que|hasta|desde|sin|sobre|entre|tu|tus|su|sus|el|la|los|las|un|una|unos|unas|es|son|se|lo|le|mi|mis)$/i;
+function limpiaCorreo(t){
+ const li=String(t||'').replace(/\r/g,'')
+  .replace(/<(?:mailto|tel):[^>]*>/gi,'').replace(/<https?:[^>]*>/gi,'')
+  .replace(/\[[^\]]{0,600}\]/g,'').replace(/https?:\/\/\S+/g,'')
+  .split('\n').map(x=>x.replace(/[ \t]+/g,' ').trim())
+  .filter(x=>!/^[-_=·.\u2014\u2013\s]*$/.test(x)||x==='')
+  .filter(x=>!SOBRA.some(rx=>rx.test(x)));
+ const out=[];
+ li.forEach(ln=>{if(!ln)return;const prev=out[out.length-1];
+  /* se junta con la línea anterior cuando es la continuación de la misma frase */
+  const sigue=prev&&!/[.:;!?]$/.test(prev)&&(/^[a-záéíóúñ¿¡(]/.test(ln)||NEXO.test(prev)||/,$/.test(prev))&&!/^[•*\u2022]/.test(ln)&&prev.length<160;
+  if(sigue)out[out.length-1]=prev+' '+ln;else out.push(ln)});
+ return out.join('\n').trim()}
+
 async function mailSheet(r,k,xo){const g=k!=='p'&&k!=='i',id=g?r[11]:r[8],nro=g?r[8]:r[7],bk=r[2];let o=document.getElementById('msh');if(!o){o=h('div');o.id='msh';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)closeMail()}}
  o.replaceChildren();const bx=h('div');bx.id='msc';bx.setAttribute('role','dialog');const hd=h('div','ph'),tl=h('div');tl.append(h('div','pt','Correo de '+bk));const sub=h('div','note','Buscando el correo…');tl.append(sub);const x=h('button','px','✕');x.setAttribute('aria-label','Cerrar');x.onclick=closeMail;hd.append(tl,x);
  const body=h('div','mtx');bx.append(hd,body);o.appendChild(bx);o.classList.add('on');
@@ -10792,7 +10814,7 @@ async function mailSheet(r,k,xo){const g=k!=='p'&&k!=='i',id=g?r[11]:r[8],nro=g?
  if(P){const amt=g?r[4]:r[3];const hero=h('div','xmh');hero.append(h('div','xmt',P.title||m.subject||'Constancia'));if(typeof amt==='number'&&amt)hero.append(h('div','xma',f2(Math.abs(amt))));if(P.op)hero.append(h('div','xmo',P.op));body.append(hero);
   const amx=typeof amt==='number'&&amt?f2(Math.abs(amt)):'';const ls=h('div','xmr');P.rows.filter(z=>z[1].join(' ')!==amx).forEach(([a,b])=>{const w=h('div','xmw');w.append(h('span','xml',a),h('span','xmv',b.join('\n')));ls.append(w)});body.append(ls);
   if(P.foot.length)body.append(h('div','xmf',P.foot.join('\n')))}
- else body.append(h('div','mt',(m.text||'').replace(/\r/g,'').replace(/<https?:[^>]*>/g,'').replace(/\[[^\]]{0,600}\]/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n\s*\n+/g,'\n').replace(/^\s*\[[^\]\n]*\]\s*$/gm,'').replace(/\n{2,}/g,'\n').trim()));
+ else body.append(h('div','mt',limpiaCorreo(m.text||'')));
  {const acts=(Array.isArray(xo)?xo:xo?[xo]:[]).filter(q=>q&&q.label&&!(q.when&&!q.when(m,P)));const linkAct=m.link?{label:'Abrir en Outlook',link:m.link}:null;if(linkAct)acts.push(linkAct);
   /* una ventana con dos acciones: una primaria y otra secundaria; con una tercera, esa de más queda como enlace. El enlace "Abrir en Outlook" es siempre el último en tomar un puesto, para no quitarle el primario a una acción real */
   let hasP=false,hasS=false;acts.forEach(q=>{if(q.kind==='p')hasP=true;if(q.kind==='s')hasS=true});
@@ -11659,7 +11681,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="18/12 12:51";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="18/12 14:57";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -12287,7 +12309,8 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
    gw.innerHTML='<svg viewBox="0 0 '+GW+' '+GH+'" style="width:290px;height:184px;flex:none;display:block" aria-hidden="true">'
     +'<path fill="none" stroke="var(--track)" stroke-width="18" stroke-linecap="round" d="'+gd(0,1)+'"/>'
     +'<path class="gf" fill="none" stroke="var(--cf,var(--c))" stroke-width="18" stroke-linecap="round" pathLength="1" stroke-dasharray="0 1" d="'+gd(0,1)+'"/>'
-    +'<circle class="gm" r="7" stroke="var(--c2)" stroke-width="2.5"/>'
+    +'<defs><filter id="gmsh" x="-100%" y="-100%" width="300%" height="300%"><feDropShadow dx="0" dy="1" stdDeviation="1.4" flood-opacity=".18"/></filter></defs>'
+    +'<circle class="gm" r="9" stroke="var(--cf,var(--c))" stroke-width="4" fill="var(--card,#fff)" filter="url(#gmsh)"/>'
     +'<circle class="gmh" r="20" fill="transparent" style="cursor:pointer;pointer-events:auto"/>'
     +'<text x="'+gcx+'" y="104" text-anchor="middle" style="font-size:12px;fill:var(--mut)">Este mes</text>'
     +'<text class="gv" x="'+gcx+'" y="134" text-anchor="middle" style="font-size:26px;font-weight:600;fill:var(--fg)"></text>'
@@ -12304,12 +12327,13 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
    const gMs=h('div','hb1e'),gSt=h('div','step'),gMi=h('button',null,'−'),gPl=h('button',null,'+'),gV=h('span',null,fm(st.meta));
    gMi.type=gPl.type='button';gMi.setAttribute('aria-label','Bajar la meta');gPl.setAttribute('aria-label','Subir la meta');
    gSt.append(gMi,gV,gPl);gMs.append(h('span',null,'Meta del mes'),gSt);
-   const gUp=()=>{const pm=Math.max(0,Math.min(1,tot/st.meta)),pp=Math.max(0,Math.min(1,c1.proy/st.meta)),mk=gp(pp);
+   /* el punto va montado en la punta del arco: marca lo que llevas gastado este mes */
+   const gUp=()=>{const pm=Math.max(0,Math.min(1,tot/st.meta)),mk=gp(pm);
     /* la punta redondeada se extiende media línea más allá: se descuenta para que el arco acabe donde dice el gasto y siempre se vea lo que falta */
     const CAP=9/(Math.PI*GR),dib=pm>.004?Math.max(.001,pm-CAP):0;gf.setAttribute('stroke-dasharray',dib+' 1');gf.style.opacity=pm>.004?'':'0';
     gm.setAttribute('cx',mk[0].toFixed(1));gm.setAttribute('cy',mk[1].toFixed(1));
     gmh.setAttribute('cx',mk[0].toFixed(1));gmh.setAttribute('cy',mk[1].toFixed(1));/* el punto sigue siempre la paleta elegida; el aviso de que te pasas lo da el texto "A este ritmo" */
-    gm.setAttribute('fill','var(--cf, var(--c))');
+    gm.setAttribute('stroke','var(--cf, var(--c))');
     gv.textContent=fm(tot);gg.textContent=fm(st.meta);
     gRate.className=c1.df>0?'hb1d up hb1q':'hb1d hb1q';
     gRate.textContent='A este ritmo: '+fm(c1.proy);gRate.onclick=()=>paceSheet(tot,nd,rit,total,c1.proy,st.meta);
@@ -12320,7 +12344,7 @@ function hoyView(){const box=$('#hoy');if(!box)return;box.replaceChildren();cons
    let gTipOn=0;
    const gTipOff=()=>{gTipOn=0;clearTimeout(window.__gtipT);tip.style.display='none';tip.style.maxWidth=''};
    const gTipOn_=()=>{const r=gm.getBoundingClientRect();
-    tip.textContent='A este ritmo cerrarías el mes en '+f2(c1.proy)+', '+f2(Math.abs(c1.df))+(c1.df>0?' por encima':' por debajo')+' de tu meta.';
+    tip.textContent='Llevas '+f2(tot)+' de tu meta de '+f2(st.meta)+' este mes.';
     tip.style.maxWidth='240px';tip.style.display='block';void tip.offsetWidth;
     const w=tip.offsetWidth,hh=tip.offsetHeight;
     tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
