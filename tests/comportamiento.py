@@ -1538,6 +1538,30 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # Recuperar lo que falta baja solo los correos que la app no tiene, no los cientos que ya leyó,
+    # y si faltan demasiados toma un tope y deja el resto en espera.
+    _rec=pg.evaluate("""async ()=>{
+      const ci=SYNC.clientId,si=SYNC.signedIn,fm=SYNC.fetchMissing,gG=D.G,gP=D.P,gI=D.I;
+      SYNC.clientId=()=>'x';SYNC.signedIn=()=>true;localStorage.removeItem('mail.pend');
+      const t='Hola\\r\\n\\r\\nPlineaste S/ 200.00 a Yoisy T Shupingahua R\\r\\n\\r\\nDetalles de tu plineo\\r\\n\\r\\nCelular: 2891\\r\\nDestino: Yape\\r\\nITF: S/ 0.00\\r\\nFecha y hora: 17 de diciembre, 2026 09:09\\r\\nNúmero de operación: 824ACEBE2551\\r\\n';
+      const correo=id=>({id,subject:'Constancia de operación transferencia PLIN',from:'procesos@bbva.com.pe',received:'2026-12-17T14:09:44Z',text:t});
+      D.G=[];D.P=[];D.I=[];for(let i=0;i<309;i++)D.G.push(['2026-12-10','10:00','BBVA',1,'Otros','x','','',null,'','','v'+i]);
+      const todos=Array.from({length:309},(_,i)=>'v'+i).concat(['idFalta']);let bajados=0;
+      SYNC.fetchMissing=(a,b,tiene,prog,max)=>{const falta=todos.filter(i=>!tiene(i)),tope=max||80,toma=falta.slice(-tope);
+        bajados=toma.length;prog(0,toma.length,false,todos.length);return Promise.resolve(toma.map(correo))};
+      const tot=await recoverMissing();
+      const soloLoQueFalta=bajados===1&&tot===1&&D.G.some(r=>r[4]===200&&r[1]==='09:09');
+      D.G=[];const muchos=Array.from({length:300},(_,i)=>'z'+i);
+      SYNC.fetchMissing=(a,b,tiene,prog,max)=>{const tope=max||80,toma=muchos.slice(-tope);bajados=toma.length;
+        prog(0,toma.length,false,muchos.length);const out=toma.map(correo);
+        Object.defineProperty(out,'resto',{value:muchos.slice(0,muchos.length-tope),enumerable:false});return Promise.resolve(out)};
+      await recoverMissing();
+      const conTope=bajados===80&&JSON.parse(localStorage.getItem('mail.pend')||'[]').length>0;
+      SYNC.clientId=ci;SYNC.signedIn=si;SYNC.fetchMissing=fm;D.G=gG;D.P=gP;D.I=gI;localStorage.removeItem('mail.pend');
+      return {soloLoQueFalta,conTope}}""")
+    chk('[correos] Recuperar lo que falta baja solo los correos que la app no tiene, con tope',
+        _rec=={'soloLoQueFalta':True,'conTope':True},_rec)
+
     # Un correo que Outlook no alcanzó a entregar no se pierde: queda en espera y se reintenta en la siguiente lectura.
     _ret=pg.evaluate("""async ()=>{
       const ci=SYNC.clientId,si=SYNC.signedIn,rf=SYNC.fetchMails,rb=SYNC.fetchByIds,gG=D.G,gP=D.P,gI=D.I;

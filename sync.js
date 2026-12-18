@@ -263,7 +263,7 @@ async function bodies(ids,tk,onProg){const out=[];let pend=ids.slice(),round=0;c
    if(!r.ok){part.forEach(id=>again.push(id));wait=Math.max(wait,(+r.headers.get('Retry-After')||1)*1000)}
    else{const j=await r.json(),got=new Map();(j.responses||[]).forEach(x=>got.set(+x.id,x));part.forEach((id,k)=>{const x=got.get(k);if(x&&x.status===200&&x.body)out.push(packMail(x.body));else if(x&&x.status===404)return;else{again.push(id);const ra=x&&x.headers&&(x.headers['Retry-After']||x.headers['retry-after']);wait=Math.max(wait,(+ra||1)*1000)}})}
    if(onProg)onProg(out.length,ids.length)}
-  pend=again;round++;if(pend.length)await sl(Math.min(wait,8000))}
+  pend=again;round++;if(pend.length){if(onProg)onProg(out.length,ids.length,true);await sl(Math.min(wait,8000))}}
  /* los que Outlook no alcanzó a entregar se devuelven aparte para reintentarlos en la siguiente lectura, en vez de perderse en silencio */
  out.sort((a,b)=>a.received<b.received?-1:a.received>b.received?1:0);try{Object.defineProperty(out,'pend',{value:pend.slice(),enumerable:false})}catch(e){}return out}
 
@@ -271,6 +271,16 @@ async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!t
  const ids=await listBank('receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'receivedDateTime asc',tk,n=>onProg&&onProg(0,0,n));if(ids===null)return null;
  if(onProg)onProg(0,0,ids.length);
  return bodies(ids,tk,(d,t)=>onProg&&onProg(d,d,t))}
+
+/* recuperación rápida: la lista liviana dice cuáles son del banco y solo se descargan los que la app todavía no tiene */
+async function fetchMissing(sinceISO,untilISO,tieneId,onProg,max){const tk=await token();if(!tk)return null;
+ const ids=await listBank('receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'receivedDateTime asc',tk,null);if(ids===null)return null;
+ /* si faltan muchos, se toman los más recientes y el resto queda en espera: así una recuperación nunca se vuelve una descarga eterna */
+ const falta=ids.filter(i=>!tieneId(i)),tope=max||80,toma=falta.length>tope?falta.slice(-tope):falta,resto=falta.length>tope?falta.slice(0,falta.length-tope):[];
+ if(onProg)onProg(0,toma.length,false,ids.length);
+ const out=toma.length?await bodies(toma,tk,(d,t,w)=>onProg&&onProg(d,t,w,ids.length)):[];
+ if(out&&resto.length)try{Object.defineProperty(out,'resto',{value:resto,enumerable:false})}catch(e){}
+ return out}
 
 async function fetchModified(sinceISO,beforeISO){const tk=await token();if(!tk)return null;
  const ids=await listBank('lastModifiedDateTime ge '+sinceISO,'lastModifiedDateTime asc',tk,null,beforeISO);if(ids===null)return null;
@@ -312,5 +322,5 @@ async function cloudPut(obj,nm){try{const tk=await token();if(!tk)return{err:'au
  const r=await fetch(nm?CLOUD.replace('sift.json','sift-respaldo-'+nm+'.json'):CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:str});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
 async function myProfile(){try{return JSON.parse(LS.getItem('perfil.cta')||'null')}catch(e){return null}}
 /* vuelve a leer correos puntuales (avisos sin reconocer) cuando mejora la lectura */async function fetchByIds(ids){if(!ids||!ids.length)return [];const tk=await token();if(!tk)return null;return bodies(ids,tk)}
-window.SYNC={bankOf,fetchByIds,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+window.SYNC={bankOf,fetchByIds,fetchMissing,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();

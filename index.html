@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="18/12 08:31";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="18/12 09:46";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -11651,7 +11651,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="18/12 08:31";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="18/12 09:46";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11691,8 +11691,32 @@ const sync=()=>{if(!mq.matches)return;const n=open();if(n>hist){try{for(let k=hi
 new MutationObserver(sync).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class']});
 addEventListener('popstate',()=>{if(ign>0){ign--;return}if(!hist)return;hist--;for(const s of S){const el=document.querySelector(s.sel);if(el){s.close(el);if(s.keep)clear(el);break}}});
 })();</script>
+<script id="recup-js">
+/* Recuperar lo que falta: usa la lista liviana del buzón y descarga SOLO los correos cuyo identificador la app no tiene.
+   Es lo contrario de 'Volver a leer todo el año', que vuelve a bajar todo para reinterpretarlo. */
+window.recoverMissing=async function(){
+ /* nunca al mismo tiempo que una actualización: comparten la misma marca de ocupado */
+ const bt=document.getElementById('upd');if(bt&&bt.dataset.busy)return 0;if(bt)bt.dataset.busy=1;
+ try{if(!window.SYNC||!SYNC.clientId()||!SYNC.signedIn()||!SYNC.fetchMissing)return 0;
+  const vistos=new Set();(D.G||[]).forEach(r=>{if(r[11])vistos.add(r[11])});(D.P||[]).forEach(r=>{if(r[8])vistos.add(r[8])});(D.I||[]).forEach(r=>{if(r[8])vistos.add(r[8])});
+  (D.desc||[]).forEach(d=>{if(d.id)vistos.add(d.id)});(D.unrec||[]).forEach(u=>{if(u.id)vistos.add(u.id)});
+  const Y0=new Date(Date.now()-5*3600e3).getUTCFullYear();
+  window.PILL&&PILL.step('Revisando si falta algún movimiento',12);
+  const mails=await SYNC.fetchMissing(Y0+'-01-01T05:00:00Z',null,i=>vistos.has(i),(d,t,esperando,total)=>{
+   if(!window.PILL)return;
+   if(esperando)return PILL.step('Outlook pidió esperar un momento…',Math.round(12+70*(t?d/t:0)));
+   if(!t)return PILL.step('Revisé '+(total||0)+' correos: no falta ninguno',90);
+   PILL.step(d?('Leyendo '+d+' de '+t+' que faltaban'):('Faltan '+t+' correos por leer'),Math.round(12+70*(d/t)))});
+  if(!mails)return 0;
+  const enEspera=((mails.pend)||[]).concat((mails.resto)||[]);
+  if(enEspera.length){try{const pv=JSON.parse(localStorage.getItem('mail.pend')||'[]');localStorage.setItem('mail.pend',JSON.stringify([...new Set(pv.concat(enEspera))].slice(0,200)))}catch(e){}}
+  const r=mails.length?mergeMails(mails):{nG:[],nP:[],nI:[]};const tot=r.nG.length+r.nP.length+(r.nI||[]).length;
+  if(mails.length){D.actualizado=limaDay(new Date().toISOString());D.ts=nowLima();save();refresh()}
+  window.PILL&&PILL.done(tot?('Recuperé '+tot+(tot===1?' movimiento':' movimientos')):'No faltaba ningún movimiento');
+  return tot}catch(e){console.warn(e);window.PILL&&PILL.err('No pude revisar los que faltan');return 0}finally{if(bt)delete bt.dataset.busy}};
+</script>
 <script id="recl-js">window.REC_KEY='rec.v19';/* una sola constante: la relectura la escribe al terminar y el estado de datos la lee de aquí */
-addEventListener('load',()=>setTimeout(()=>{try{if(window.SYNC&&SYNC.clientId()&&SYNC.signedIn()&&D&&D.G&&D.G.length&&!localStorage.getItem(REC_KEY)){/* primero los correos nuevos, que se guardan en segundos; recién después la relectura del año, que puede tardar o quedarse a medias */Promise.resolve(updateNow(false,false)).catch(()=>{}).then(()=>{window.__recKey=REC_KEY;return updateNow(false,true)}).catch(()=>{});return}if(localStorage.getItem('rec.v3'))return;if(!window.SYNC||!SYNC.clientId()||!SYNC.signedIn()||!D||!D.G||!D.G.length)return;const c=new Set(D.G.map(r=>r[3]));if(c.size>3&&!c.has('Otros'))return;localStorage.setItem('rec.v3','1');updateNow(false,true)}catch(e){}},2500))</script>
+addEventListener('load',()=>setTimeout(()=>{try{if(window.SYNC&&SYNC.clientId()&&SYNC.signedIn()&&D&&D.G&&D.G.length&&!localStorage.getItem(REC_KEY)){/* primero los correos nuevos; después la recuperación rápida, que solo baja los correos que la app no tiene (releer todo el año queda en Ajustes, a pedido) */Promise.resolve(updateNow(false,false)).catch(()=>{}).then(()=>window.recoverMissing&&recoverMissing()).then(()=>{try{localStorage.setItem(REC_KEY,'1')}catch(e){}}).catch(()=>{});return}if(localStorage.getItem('rec.v3'))return;if(!window.SYNC||!SYNC.clientId()||!SYNC.signedIn()||!D||!D.G||!D.G.length)return;const c=new Set(D.G.map(r=>r[3]));if(c.size>3&&!c.has('Otros'))return;localStorage.setItem('rec.v3','1');updateNow(false,true)}catch(e){}},2500))</script>
 <script id="pill-js">(()=>{const el=document.createElement('div');el.id='pill';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.innerHTML='<div class="pr"><span class="pi"></span><span class="pt"></span></div><div class="pb"><i></i></div>';document.body.appendChild(el);const I=el.querySelector('.pi'),T=el.querySelector('.pt'),B=el.querySelector('.pb i');let tm=0;const RF='<span class="rg"></span>',OK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',ER='<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg>';function pos(){const n=document.getElementById('bn');if(n){const r=n.getBoundingClientRect();if(r.height&&r.top>0)el.style.setProperty('--pb',Math.round(innerHeight-r.top+10)+'px')}}function put(t,p,k,ic){clearTimeout(tm);pos();el.className='on '+k;I.innerHTML=ic;T.textContent=t;B.style.width=p+'%'}window.PILL={step(t,p){put(t,p,'sp',RF)},done(t){put(t,100,'ok',OK);tm=setTimeout(()=>el.classList.remove('on'),2600)},err(t){put(t,100,'er',ER);tm=setTimeout(()=>el.classList.remove('on'),4200)},hide(){clearTimeout(tm);el.classList.remove('on')}}})()</script><script id="ddfit-js">(()=>{let t=0;const go=()=>{cancelAnimationFrame(t);t=requestAnimationFrame(()=>document.querySelectorAll(".fpn .dd.open").forEach(d=>d._fit&&d._fit()))};addEventListener("resize",go);window.visualViewport&&visualViewport.addEventListener("resize",go);if(window.ResizeObserver){const f=document.querySelector(".fpn");f&&new ResizeObserver(go).observe(f)}})()</script><script id="cc-js">(()=>{
 const LS=localStorage,PAL=['#2f6fd6','#1d9e75','#ba7517','#d4537e','#7f77dd','#0ea5b7'];
 let CC;try{CC=JSON.parse(LS.getItem('cat.cc')||'null')}catch(e){}
