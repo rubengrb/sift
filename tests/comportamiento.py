@@ -994,13 +994,17 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#pov.on #pop .ph .px').click()");pg.wait_for_timeout(500)
     r=pg.evaluate("(()=>({open:!!document.querySelector('#pov.on')}))()")
     chk('[categorías] Volver con \'‹\' y luego cerrar no deja una pantalla anterior asomando',_t3=='Categorías' and r=={'open':False},[_t3,r])
-    # Estado de tus datos: "Volver a leer todo el año" pide confirmación y Cancelar no relee
+    # Estado de tus datos: "Volver a leer…" abre las opciones (hoy, ayer, este mes, todo el año)
+    # y la del año sigue pidiendo confirmación.
     pg.evaluate("()=>{closeAll();healthSheet()}");pg.wait_for_timeout(700)
-    _h=pg.evaluate("()=>{const b=[...document.querySelectorAll('#pov.on #pop button')].find(x=>x.textContent==='Volver a leer todo el año');if(!b)return null;b.click();return 1}");pg.wait_for_timeout(700)
+    _h=pg.evaluate("()=>{const b=[...document.querySelectorAll('#pov.on #pop button')].find(x=>x.textContent==='Volver a leer…');if(!b)return null;b.click();return 1}");pg.wait_for_timeout(700)
+    _ops=pg.evaluate("()=>[...document.querySelectorAll('#pov.on #pop .cc-r .cc-n span:first-child')].map(x=>x.textContent)")
+    pg.evaluate("()=>{const r=[...document.querySelectorAll('#pov.on #pop .cc-r')].find(x=>/Todo el año/.test(x.textContent));r&&r.click()}");pg.wait_for_timeout(700)
     _t=pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent")
     pg.evaluate("[...document.querySelectorAll('#pov.on #pop:not(.shold) .pcf button')].pop().click()");pg.wait_for_timeout(700)
-    _t2=pg.evaluate("(document.querySelector('#pov.on #pop .pt')||{}).textContent");pg.evaluate("closeAll()");pg.wait_for_timeout(300)
-    chk('[estado] Volver a leer todo el año pide confirmación',[_h,_t,_t2]==[1,'¿Volver a leer todo el año?','Estado de tus datos'],[_h,_t,_t2])
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    chk('[estado] Volver a leer ofrece hoy, ayer, este mes y el año, y el año pide confirmación',
+        [_h,_ops,_t]==[1,['Hoy','Ayer','Este mes','Todo el año'],'¿Volver a leer todo el año?'],[_h,_ops,_t])
     # Ingresos: el Yape recibido de otra persona se guarda como ingreso; el tuyo no; nunca suma a gastos
     _r=pg.evaluate("""()=>{const T=(n,de)=>({id:'inc'+n,from:'notificaciones@notificacionesbcp.com.pe',subject:'Constancia de recepción de Yapeo a celular BCP - Servicio de Notificaciones BCP',received:'2026-02-14T20:2'+n+':00Z',text:'Hola Ruben Guillermo, Recibiste un yapeo de S/ 26.0'+n+' de '+de+'. Monto Monto recibido S/ 26.0'+n+' Datos de la operación Operación realizada Yapeo a celular Fecha y hora 14 de febrero de 2026 - 03:2'+n+' PM Enviado por '+de+' ¿No reconoces esta operación?'});
       const g0=D.G.length,p0=D.P.length,i0=(D.I||[]).length;const r=mergeMails([T(1,'Ayrac Moreno Dick Fernando'),T(2,'Rubén Guillermo Ramos Bernardo')]);
@@ -1538,6 +1542,30 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # La relectura a pedido baja TODO el periodo aunque la app crea tenerlo, y lo que no pueda clasificar
+    # queda a la vista en Avisos sin reconocer en vez de archivarse en silencio.
+    _fz=pg.evaluate("""async ()=>{
+      const of=window.fetch,ci=SYNC.clientId,gG=D.G,gP=D.P,gI=D.I,gD=D.desc,gU=D.unrec;
+      localStorage.setItem('ms.tok',JSON.stringify({a:'t',r:'r',e:Date.now()+3600e3}));SYNC.clientId=()=>'x';
+      const t='Hola\\r\\n\\r\\nPlineaste S/ 200.00 a Yoisy T Shupingahua R\\r\\n\\r\\nDetalles de tu plineo\\r\\n\\r\\nCelular: 2891\\r\\nDestino: Yape\\r\\nITF: S/ 0.00\\r\\nFecha y hora: 17 de diciembre, 2026 09:09\\r\\nNúmero de operación: 824ACEBE2551\\r\\n';
+      D.G=[];D.P=[];D.I=[];D.unrec=[];
+      D.desc=[{id:'idAtascado',banco:'BBVA',asunto:'PLIN',recibido:'2026-12-17T14:09:44Z',v:window.RULES_VER}];
+      const ayer=new Date(Date.now()-864e5).toISOString().slice(0,19)+'Z';
+      window.fetch=async(u,o)=>{u=String(u);
+        if(u.includes('/$batch')){const q=JSON.parse(o.body).requests;
+          return new Response(JSON.stringify({responses:q.map(x=>{const id=decodeURIComponent(x.url.split('/')[3].split('?')[0]),raro=id==='idRaro';
+            return {id:x.id,status:200,body:{id,subject:raro?'Constancia de operación rara':'Constancia de operación transferencia PLIN',
+              from:{emailAddress:{address:'procesos@bbva.com.pe'}},receivedDateTime:'2026-12-17T14:09:44Z',body:{content:raro?'texto que no se entiende':t}}}})}),{status:200})}
+        if(u.includes('/me/messages?'))return new Response(JSON.stringify({value:[
+          {id:'idAtascado',from:{emailAddress:{address:'procesos@bbva.com.pe'}},receivedDateTime:ayer},
+          {id:'idRaro',from:{emailAddress:{address:'procesos@bbva.com.pe'}},receivedDateTime:ayer}]}),{status:200});
+        return of(u,o)};
+      let r;try{r=await releerPeriodo(ayer,null,'ayer')}finally{window.fetch=of;SYNC.clientId=ci}
+      const out={recuperado:D.G.some(x=>x[4]===200&&x[1]==='09:09'),porRevisar:(D.unrec||[]).length===1};
+      D.G=gG;D.P=gP;D.I=gI;D.desc=gD;D.unrec=gU;return out}""")
+    chk('[correos] La relectura a pedido rescata lo atascado y deja a la vista lo que no pudo clasificar',
+        _fz=={'recuperado':True,'porRevisar':True},_fz)
+
     # Un aviso guardado como descripción o por revisar se vuelve a leer una vez con las reglas nuevas,
     # y si ahora sí se entiende, pasa a ser movimiento y deja de figurar por revisar.
     _rel=pg.evaluate("""async ()=>{

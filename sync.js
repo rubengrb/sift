@@ -250,7 +250,7 @@ async function listBank(filter,orderby,tk,onPage,beforeISO){let url=GRAPH+'/me/m
  while(url&&n<60){const r=await gf(url,{headers:{Authorization:'Bearer '+tk,Prefer:'IdType="ImmutableId"'}});
   if(r.status===401){LS.removeItem('ms.tok');return null}
   if(!r.ok){let e='';try{e=(await r.json()).error.message}catch(x){}throw new Error('Outlook respondió '+r.status+(e?': '+e:''))}
-  const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a)&&(!beforeISO||m.receivedDateTime<beforeISO))ids.push(m.id)});
+  const j=await r.json();(j.value||[]).forEach(m=>{const a=m.from&&m.from.emailAddress&&m.from.emailAddress.address;if(bankOf(a)&&(!beforeISO||m.receivedDateTime<beforeISO))ids.push({id:m.id,r:m.receivedDateTime||''})});
   url=j['@odata.nextLink'];n++;if(onPage)onPage(ids.length)}
  return ids}
 /* Paso 2: el texto completo solo de los correos del banco, de 20 en 20 en un mismo pedido */
@@ -268,23 +268,28 @@ async function bodies(ids,tk,onProg){const out=[];let pend=ids.slice(),round=0;c
  out.sort((a,b)=>a.received<b.received?-1:a.received>b.received?1:0);try{Object.defineProperty(out,'pend',{value:pend.slice(),enumerable:false})}catch(e){}return out}
 
 async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!tk)return null;
- const ids=await listBank('receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'receivedDateTime asc',tk,n=>onProg&&onProg(0,0,n));if(ids===null)return null;
- if(onProg)onProg(0,0,ids.length);
+ const li=await listBank('receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'receivedDateTime asc',tk,n=>onProg&&onProg(0,0,n));if(li===null)return null;
+ const ids=li.map(x=>x.id);if(onProg)onProg(0,0,ids.length);
  return bodies(ids,tk,(d,t)=>onProg&&onProg(d,d,t))}
 
 /* recuperación rápida: la lista liviana dice cuáles son del banco y solo se descargan los que la app todavía no tiene */
-async function fetchMissing(sinceISO,untilISO,tieneId,onProg,max){const tk=await token();if(!tk)return null;
- const ids=await listBank('receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'receivedDateTime asc',tk,null);if(ids===null)return null;
+async function fetchMissing(sinceISO,untilISO,tieneId,onProg,max,forzarDesde){const tk=await token();if(!tk)return null;
+ const li=await listBank('receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'receivedDateTime asc',tk,null);if(li===null)return null;
+ /* los días más recientes se releen completos aunque la app crea tenerlos: así ningún correo se queda atascado en una lista interna */
+ const ids=li.map(x=>x.id),fz=forzarDesde||'';
  /* si faltan muchos, se toman los más recientes y el resto queda en espera: así una recuperación nunca se vuelve una descarga eterna */
- const falta=ids.filter(i=>!tieneId(i)),tope=max||80,toma=falta.length>tope?falta.slice(-tope):falta,resto=falta.length>tope?falta.slice(0,falta.length-tope):[];
+ /* los forzados entran siempre; de los demás que falten se toman los más recientes hasta el tope y el resto queda en espera */
+ const forzados=fz?li.filter(x=>x.r>=fz).map(x=>x.id):[],fset=new Set(forzados);
+ const otros=li.filter(x=>!fset.has(x.id)&&!tieneId(x.id)).map(x=>x.id),tope=max||80;
+ const toma=forzados.concat(otros.length>tope?otros.slice(-tope):otros),resto=otros.length>tope?otros.slice(0,otros.length-tope):[];
  if(onProg)onProg(0,toma.length,false,ids.length);
  const out=toma.length?await bodies(toma,tk,(d,t,w)=>onProg&&onProg(d,t,w,ids.length)):[];
  if(out&&resto.length)try{Object.defineProperty(out,'resto',{value:resto,enumerable:false})}catch(e){}
  return out}
 
 async function fetchModified(sinceISO,beforeISO){const tk=await token();if(!tk)return null;
- const ids=await listBank('lastModifiedDateTime ge '+sinceISO,'lastModifiedDateTime asc',tk,null,beforeISO);if(ids===null)return null;
- return bodies(ids.slice(0,40),tk)}
+ const li=await listBank('lastModifiedDateTime ge '+sinceISO,'lastModifiedDateTime asc',tk,null,beforeISO);if(li===null)return null;
+ return bodies(li.map(x=>x.id).slice(0,40),tk)}
 
 async function getMail(id,nro,fecha,hora){if(!signedIn())return{err:'auth'};const tk=await token();if(!tk)return{err:'auth'};
  const H={Authorization:'Bearer '+tk,Prefer:'outlook.body-content-type="text", IdType="ImmutableId"'},SEL='id,subject,from,receivedDateTime,body,webLink',B='https://graph.microsoft.com/v1.0/me/messages';

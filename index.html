@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="18/12 10:51";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="18/12 11:50";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -11286,7 +11286,7 @@ function healthSheet(){/* si se abre desde otra ventana (Ajustes, Perfil), se ab
  const up=h('button','pc1','Actualizar ahora');up.type='button';up.onclick=()=>{const falta=!healthInfo().recOk;
   askSheet({ico:'ref',title:'¿Actualizar ahora?',msg:[falta?'Trae los correos nuevos y vuelve a leer los del año para aplicar las mejoras de lectura. Puede tardar unos minutos.':'Trae los correos nuevos. La app también lo hace sola al abrirla.'],ok:'Sí, actualizar',
    onOk:()=>{closeAll();setTimeout(()=>{if(falta){Promise.resolve(updateNow(true,false)).catch(()=>{}).then(()=>{window.__recKey=window.REC_KEY;return updateNow(true,true)}).catch(()=>{})}else{const b=$('#upd');b&&b.click()}},200)}})};
- const un=document.createTextNode('');/* relectura completa del año a pedido: la versión final no depende de nuevas publicaciones */const rl=h('button','pc3','Volver a leer todo el año');rl.type='button';rl.onclick=()=>askSheet({ico:'ref',title:'¿Volver a leer todo el año?',msg:['Se leen otra vez todos tus correos del banco desde el ',['1 de enero'],'. Tus categorías, nombres y cambios se mantienen. Puede tardar unos minutos; si cierras la app, sigue donde quedó.'],ok:'Sí, volver a leer',onOk:()=>{closeAll();setTimeout(()=>{try{updateNow(true,true)}catch(e){}},250)}});const pf=h('div','pcf');pf.append(up,un,rl);cf.append(ls,pf);bx.append(hd,cf);ov.appendChild(bx);ov.classList.add('on');if(_h0){try{pgOr(bx,_h0)}catch(e){}}}
+ const un=document.createTextNode('');/* relectura completa del año a pedido: la versión final no depende de nuevas publicaciones */const rl=h('button','pc3','Volver a leer…');rl.type='button';rl.onclick=()=>{try{releerSheet()}catch(e){}};const pf=h('div','pcf');pf.append(up,un,rl);cf.append(ls,pf);bx.append(hd,cf);ov.appendChild(bx);ov.classList.add('on');if(_h0){try{pgOr(bx,_h0)}catch(e){}}}
 function showTs(){try{const u=$('#usdl');if(u){const n=(D.GU||[]).length+(D.PU||[]).length;u.style.display=n?'':'none';const a=u.querySelector('a');if(a)a.onclick=ev=>{ev.preventDefault();usdSheet()}}}catch(e){}const e=$('#updts');if(!e)return;const a=agoShort(D.ts);e.replaceChildren();if(a){const hi=healthInfo(),dot=document.createElement('i');dot.className='udot '+(hi.bad.length?'mid':(a.mi<720?'ok':a.mi<2880?'mid':'old'));const sp=document.createElement('span');sp.textContent=a.txt+(hi.bad.length?' · '+hi.bad.length+' por revisar':'');if(hi.bad.length){sp.style.textDecoration='underline';sp.style.textUnderlineOffset='3px'}e.append(' · ',dot,sp);e.style.cursor='pointer';e.onclick=healthSheet;e.title='Actualizado el '+dmy(D.ts.slice(0,10))+' a las '+h12(D.ts.slice(11,16))}else if(D.actualizado){e.append(' · datos hasta el '+dmy(D.actualizado));e.title=''}}
 setInterval(()=>{try{showTs()}catch(x){}},30000);
 function nowLima(){return new Date(Date.now()-5*3600e3).toISOString().slice(0,16)}
@@ -11651,7 +11651,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="18/12 10:51";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="18/12 11:50";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11695,6 +11695,30 @@ addEventListener('popstate',()=>{if(ign>0){ign--;return}if(!hist)return;hist--;f
 window.RULES_VER='r177';/* subir esta marca cuando mejore la lectura de algún banco: hace que los avisos guardados se relean una vez */
 /* Recuperar lo que falta: usa la lista liviana del buzón y descarga SOLO los correos cuyo identificador la app no tiene.
    Es lo contrario de 'Volver a leer todo el año', que vuelve a bajar todo para reinterpretarlo. */
+/* Relectura forzada de un periodo (un día, un mes): baja TODOS los correos del banco de esas fechas
+   sin confiar en ninguna marca interna, y lo que no logre volverse movimiento queda a la vista para revisar. */
+window.releerPeriodo=async function(desdeISO,hastaISO,etiqueta){
+ const bt=document.getElementById('upd');if(bt&&bt.dataset.busy)return 0;if(bt)bt.dataset.busy=1;
+ try{if(!window.SYNC||!SYNC.clientId()||!SYNC.signedIn()||!SYNC.fetchMissing)return 0;
+  window.PILL&&PILL.step('Volviendo a leer '+etiqueta,10);
+  const mails=await SYNC.fetchMissing(desdeISO,hastaISO,()=>false,(n,t,esperando)=>{
+   if(!window.PILL)return;
+   if(esperando)return PILL.step('Outlook pidió esperar un momento…',Math.round(10+70*(t?n/t:0)));
+   PILL.step(n?('Leyendo '+n+' de '+t+' correos'):('Encontré '+t+' correos del banco'),Math.round(10+70*(t?n/t:0)));},999);
+  if(!mails)return 0;
+  const r=mails.length?mergeMails(mails):{nG:[],nP:[],nI:[]},tot=r.nG.length+r.nP.length+(r.nI||[]).length;
+  /* lo que no se pudo clasificar no se archiva en silencio: pasa a Avisos sin reconocer para que lo revises */
+  const esMov=new Set();(D.G||[]).forEach(x=>{if(x[11])esMov.add(x[11])});(D.P||[]).forEach(x=>{if(x[8])esMov.add(x[8])});(D.I||[]).forEach(x=>{if(x[8])esMov.add(x[8])});
+  const yaU=new Set((D.unrec||[]).map(u=>u.id));let rev=0;
+  mails.forEach(m=>{if(!m.id||esMov.has(m.id)||yaU.has(m.id))return;
+   if(!/constancia|operaci|transferen|pago|consumo|retiro|yape|plin|abono|cargo/i.test(m.subject||''))return;
+   let p=null;try{p=SYNC.parseMail(m)}catch(e){}
+   if(p&&p.row)return;
+   D.unrec=D.unrec||[];D.unrec.push({id:m.id,banco:(SYNC.bankOf&&SYNC.bankOf(m.from))||'',asunto:m.subject||'',recibido:m.received||''});yaU.add(m.id);rev++});
+  D.actualizado=limaDay(new Date().toISOString());D.ts=nowLima();save();refresh();
+  window.PILL&&PILL.done((tot?('Recuperé '+tot+(tot===1?' movimiento':' movimientos')):'No había movimientos nuevos')+(rev?' · '+rev+' por revisar':''));
+  return tot}catch(e){console.warn(e);window.PILL&&PILL.err('No pude volver a leer '+etiqueta);return 0}finally{if(bt)delete bt.dataset.busy}};
+
 window.recoverMissing=async function(dias){
  /* nunca al mismo tiempo que una actualización: comparten la misma marca de ocupado */
  const bt=document.getElementById('upd');if(bt&&bt.dataset.busy)return 0;if(bt)bt.dataset.busy=1;
@@ -11709,11 +11733,13 @@ window.recoverMissing=async function(dias){
   const Y0=new Date(Date.now()-5*3600e3).getUTCFullYear(),d=dias||30;
   const desde=d>=365?(Y0+'-01-01T05:00:00Z'):(new Date(Date.now()-d*864e5).toISOString().slice(0,19)+'Z');
   window.PILL&&PILL.step('Revisando si falta algún movimiento',12);
+  /* la revisión de cada apertura no fuerza nada: pide la lista liviana y baja solo lo que no tiene */
+  const forzar='';
   const mails=await SYNC.fetchMissing(desde,null,i=>vistos.has(i),(n,t,esperando,total)=>{
    if(!window.PILL)return;
    if(esperando)return PILL.step('Outlook pidió esperar un momento…',Math.round(12+70*(t?n/t:0)));
    if(!t)return PILL.step('Revisé '+(total||0)+' correos: no falta ninguno',90);
-   PILL.step(n?('Leyendo '+n+' de '+t+' que faltaban'):('Faltan '+t+' correos por leer'),Math.round(12+70*(n/t)))});
+   PILL.step(n?('Leyendo '+n+' de '+t+' correos'):('Revisando '+t+' correos'),Math.round(12+70*(n/t)))},0,forzar);
   if(!mails)return 0;
   const enEspera=((mails.pend)||[]).concat((mails.resto)||[]);
   if(enEspera.length){try{const pv=JSON.parse(localStorage.getItem('mail.pend')||'[]');localStorage.setItem('mail.pend',JSON.stringify([...new Set(pv.concat(enEspera))].slice(0,200)))}catch(e){}}
@@ -11901,6 +11927,22 @@ window.entFinSheet=()=>{const cf=shell('Bancos sin identificar',()=>healthSheet(
    else window.PILL&&PILL.done('Sigue sin poder identificarse');
   }});r.innerHTML='<span class="cc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span>';const nm=E('span','cc-n');nm.append(E('span',null,u.destino||'(sin nombre)'),E('small',null,(u.banco||'')+' · '+(u._row[0]||'').split('-').reverse().join('/')+(u._row[1]?' · '+u._row[1]:'')));r.append(nm,E('span','cc-k','›'));mg.appendChild(r)}
   ft.replaceChildren();if(U.length<=20)return;ft.appendChild(E('span','note',n.toLocaleString('es-PE')+' de '+U.length.toLocaleString('es-PE')));if(n<U.length){const bt=E('button','chip lnk2','Ver '+Math.min(20,U.length-n)+' más');bt.type='button';bt.onclick=draw;ft.appendChild(bt)}};draw()};
+/* Ventana con las opciones de relectura, en el mismo estilo de las demás listas */
+window.releerSheet=function(){const cf=shell('Volver a leer',()=>healthSheet());
+ cf.append(E('p','note','Vuelve a leer todos los correos del banco de ese periodo, sin importar lo que la app crea tener guardado. Lo que no pueda clasificar te lo deja en Avisos sin reconocer.'));
+ const dia=t=>new Date(Date.now()+t*864e5),iso=d=>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),5)).toISOString().slice(0,19)+'Z';
+ const hoy=new Date(Date.now()-5*3600e3),ayer=new Date(Date.now()-5*3600e3-864e5);
+ const mesIni=new Date(Date.UTC(hoy.getUTCFullYear(),hoy.getUTCMonth(),1,5)).toISOString().slice(0,19)+'Z';
+ const dmy2=d=>String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0');
+ const OP=[['Hoy',dmy2(hoy),()=>releerPeriodo(iso(hoy),null,'hoy')],
+  ['Ayer',dmy2(ayer),()=>releerPeriodo(iso(ayer),iso(hoy),'ayer')],
+  ['Este mes',(MF&&MF[hoy.getUTCMonth()])||'',()=>releerPeriodo(mesIni,null,'este mes')],
+  ['Todo el año',String(hoy.getUTCFullYear())+' · tarda varios minutos',()=>askSheet({ico:'ref',title:'¿Volver a leer todo el año?',msg:['Se leen otra vez todos tus correos del banco desde el ',['1 de enero'],'. Tus categorías, nombres y cambios se mantienen. Puede tardar unos minutos; si cierras la app, sigue donde quedó.'],ok:'Sí, volver a leer',onOk:()=>{closeAll();setTimeout(()=>{try{updateNow(true,true)}catch(e){}},250)}})]];
+ OP.forEach(([t,s,fn])=>{const r=E('button','cc-r');r.type='button';
+  r.innerHTML='<span class="cc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></span>';
+  const nm=E('span','cc-n');nm.append(E('span',null,t),E('small',null,s));r.append(nm,E('span','cc-k','›'));
+  r.onclick=()=>{if(t==='Todo el año'){try{fn()}catch(e){}return}closeAll();setTimeout(()=>{try{fn()}catch(e){}},250)};cf.appendChild(r)})};
+
 window.unrecSheet=()=>{const cf=shell('Avisos sin reconocer',()=>healthSheet()),U=(D.unrec||[]).slice().reverse();cf.append(E('p','note',U.length?U.length.toLocaleString('es-PE')+' correos de tus bancos con un formato que la app todavía no sabe leer. Por eso no se cuentan en tus gastos. Toca uno para ver el correo.':'No hay avisos pendientes.'));
  const mg=E('div'),ft=E('div','pmore');cf.append(mg,ft);let n=0;const draw=()=>{const e=Math.min(n+20,U.length);for(;n<e;n++){const u=U[n],r=E('button','cc-r');r.type='button';r._u=u;r.onclick=()=>mailOf(u,[{label:'Registrar movimiento',kind:'p',when:(m,P)=>!!regInfo(u,m,P),fn:(m,P)=>askReg(u,regInfo(u,m,P))},{label:'Ocultar aviso',fn:()=>askHide(u)}]);r.innerHTML='<span class="cc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span>';const nm=E('span','cc-n');nm.append(E('span',null,u.asunto||'(sin asunto)'),E('small',null,(u.banco||'')+' · '+(limaDay(u.recibido)||'').split('-').reverse().join('/')));r.append(nm,E('span','cc-k','›'));mg.appendChild(r)}
   ft.replaceChildren();if(mg._deco)mg._deco();if(U.length<=20)return;ft.appendChild(E('span','note',n.toLocaleString('es-PE')+' de '+U.length.toLocaleString('es-PE')));if(n<U.length){const bt=E('button','chip lnk2','Ver '+Math.min(20,U.length-n)+' más');bt.type='button';bt.onclick=draw;ft.appendChild(bt)}};draw();
