@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="18/12 15:24";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="18/12 16:20";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -10824,7 +10824,10 @@ async function mailSheet(r,k,xo){const g=k!=='p'&&k!=='i',id=g?r[11]:r[8],nro=g?
    if(!kind&&q.link){const a=h('a',null,q.label);a.href=q.link;a.target='_blank';a.rel='noopener';body.append(a);return}
    const el=h('button',kind?(kind==='p'?'pc1':'pc3'):'pc2 mxa',q.label);el.type='button';
    el.onclick=q.link?()=>window.open(q.link,'_blank','noopener'):()=>{closeMail();setTimeout(()=>q.fn(m,P),180)};
-   if(kind){if(!bf){bf=h('div','pcf mxb');body.append(bf)}bf.append(el)}else body.append(el)})}}
+   if(kind){if(!bf){bf=h('div','pcf mxb');body.append(bf)}bf.append(el)}else body.append(el)});
+  /* si no se ofrece registrarlo, se explica en una línea en vez de dejarlo sin respuesta */
+  if(xo&&xo.some(q=>/Registrar movimiento/i.test(q.label))&&!acts.some(q=>/Registrar movimiento/i.test(q.label)))
+   body.append(h('p','note','No puedo registrarlo como movimiento: este correo no trae el monto de una operación.'))}}
 function mailClean(t){return t.replace(/\r/g,'').replace(/<https?:[^>]*>/g,'').replace(/\s*\[[^\]]{0,600}\]/g,'').split('\n').filter(l=>!/^\s*\[[^\]]*\]\s*$/.test(l)).join('\n')}
 const MLAB=['cuenta propia (exoneración de itf)','número de cuenta origen','numero de cuenta origen','número de cuenta destino','numero de cuenta destino','moneda del importe','alias de la operación','alias de la operacion','medio de pago','monto y moneda','moneda y monto','código de operación','codigo de operacion','cuenta cargo','cuenta a cargo','cuenta destino','cuenta de destino','cuenta de origen','destinatario','tipo de operación','tipo de operacion','empresa o institución','monto enviado','monto transferido','monto pagado','monto recibido','monto de transferencia','total del consumo','total cobrado','importe transferido','importe cargado','importe abonado','importe','itf','titular de la cuenta','nombre del beneficiario','banco de destino','banco destino','fecha y hora de la operación','fecha y hora de la operacion','nro. de cuenta','nro. de operación','nro. de operacion','cci','tipo de transferencia','tipo de moneda','tipo de envío','tipo de envio','celular','realizado por','monto','enviado a','destino','fecha y hora','comisión','comision','número de operación','numero de operacion','origen','desde','moneda','canal','empresa','descripción','descripcion','mensaje','servicio','comercio','número de tarjeta de débito','tarjeta','fecha','hora'];
 const MLS=MLAB.slice().sort((a,b)=>b.length-a.length),MSTOP=/^(aviso de confidencialidad|notice of confidentiality|¿?no reconoces|si no reconoces|por tu seguridad|recuerda que|este correo|mensaje autom|nota:|información importante|esta cuenta|conoce más|realiza más)/i;
@@ -11681,7 +11684,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="18/12 15:24";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="18/12 16:20";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11739,9 +11742,14 @@ window.releerPeriodo=async function(desdeISO,hastaISO,etiqueta){
   const r=mails.length?mergeMails(mails):{nG:[],nP:[],nI:[]},tot=r.nG.length+r.nP.length+(r.nI||[]).length;
   /* lo que no se pudo clasificar no se archiva en silencio: pasa a Avisos sin reconocer para que lo revises */
   const esMov=new Set();(D.G||[]).forEach(x=>{if(x[11])esMov.add(x[11])});(D.P||[]).forEach(x=>{if(x[8])esMov.add(x[8])});(D.I||[]).forEach(x=>{if(x[8])esMov.add(x[8])});
+  /* los avisos de publicidad que entraron con la regla anterior salen de la lista */
+  if(D.unrec)D.unrec=D.unrec.filter(u=>!/sorteo|premio|campa[ñn]a|participa|canjea|promoci[oó]n/i.test(u.asunto||''));
   const yaU=new Set((D.unrec||[]).map(u=>u.id));let rev=0;
   mails.forEach(m=>{if(!m.id||esMov.has(m.id)||yaU.has(m.id))return;
-   if(!/constancia|operaci|transferen|pago|consumo|retiro|yape|plin|abono|cargo/i.test(m.subject||''))return;
+   const asu=m.subject||'';
+   if(!/constancia|comprobante|operaci|transferen|pago|consumo|retiro|abono|cargo/i.test(asu))return;
+   /* la publicidad del banco no es un movimiento por revisar */
+   if(/sorteo|premio|campa[ñn]a|participa|canjea|promoci[oó]n|descuento|beneficio/i.test(asu+' '+(m.text||'').slice(0,400)))return;
    let p=null;try{p=SYNC.parseMail(m)}catch(e){}
    if(p&&p.row)return;
    D.unrec=D.unrec||[];D.unrec.push({id:m.id,banco:(SYNC.bankOf&&SYNC.bankOf(m.from))||'',asunto:m.subject||'',recibido:m.received||''});yaU.add(m.id);rev++});
@@ -11933,11 +11941,18 @@ const askHide=u=>askSheet({ico:'eye',title:'Ocultar aviso',msg:['Este correo de 
 /* registrar a mano un aviso que la app no sabe leer: toma monto, fecha y destino del correo */
 const regInfo=(u,m,P)=>{const t=mailClean(m.text||'').replace(/\s+/g,' '),rows=(P&&P.rows)||[],rv=re=>{const z=rows.find(x=>re.test(x[0]));return z?z[1].join(' ').replace(/\s+/g,' ').trim():''};
  const pm=v=>{const q=/S\/\s*([\d,]+(?:\.\d{1,2})?)/.exec(v||'');return q?Math.round(parseFloat(q[1].replace(/,/g,''))*100)/100:null};
- let monto=pm(rv(/^(monto|importe|total)/i));if(monto==null)monto=pm(t);if(!monto||!(monto>0))return null;
+ /* el monto solo se toma en serio si viene de un campo con nombre (Monto, Importe, Total);
+    si hay que adivinarlo del texto, se exige además que el correo traiga número de operación,
+    porque si no se termina registrando el premio de un sorteo como si fuera un gasto */
+ let monto=pm(rv(/^(monto|importe|total)/i));const conCampo=monto!=null;if(monto==null)monto=pm(t);if(!monto||!(monto>0))return null;
  const fh=/(\d{2})\/(\d{2})\/(\d{4})\s*-?\s*(\d{1,2}):(\d{2})/.exec(t),d0=new Date(new Date(m.received||u.recibido).getTime()-5*36e5).toISOString();
  const fecha=fh?fh[3]+'-'+fh[2]+'-'+fh[1]:d0.slice(0,10),hora=fh?fh[4].padStart(2,'0')+':'+fh[5]:d0.slice(11,16);
  const dest=(rv(/^(destino|enviado a|destinatario|comercio|empresa|beneficiario)/i)||'').replace(/\s+\d[\d-]{8,}\d\s*$/,'').trim();
  const nro=(rv(/^(n(ro|[úu]m(ero)?)\.?\s*de\s*operaci|c[óo]digo de operaci)/i).match(/\d+/)||[''])[0],origen=rv(/^(origen|desde|cuenta (a )?cargo|cuenta de origen)/i)||null;
+ const nroTxt=/(n(ro|[úu]m(ero)?)\.?\s*de\s*operaci|c[óo]digo de operaci)/i.test(t);
+ if(!conCampo&&!nro&&!nroTxt)return null;
+ /* campañas y sorteos: traen cifras grandes en la letra chica y no son movimientos */
+ if(!conCampo&&/sorteo|premio|campa[ñn]a|participa|canjea|t[eé]rminos y condiciones|promoci[oó]n/i.test(t))return null;
  const own=/^\s*rub[eé]n|ramos bernardo|^ru\*+/i.test(dest)||/mis cuentas/i.test((P&&(P.title+' '+P.op))||'');
  return{monto,fecha,hora,banco:u.banco,destino:dest,nro:nro||null,origen,own,id:u.id||m.id||''}};
 const RG_IC={p:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',g:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'};
@@ -12251,7 +12266,7 @@ function pnmBtn(b2,label,onTap){b2.style.position='relative';const onLeft=b2.cla
  lk.addEventListener('click',()=>{if(held){held=false;return}onTap()});
  b2.appendChild(lk);return lk}
 const _pop=window.popup;window.popup=function(r,k){_pop.apply(this,arguments);const L=document.querySelector('#pop .pl');if(!L)return;{/* el lápiz va siempre en la tarjeta de la derecha ("Llega a"), igual en Gastos que en Ingresos, aunque el nombre que edita sea el de quien envió */const b2=document.querySelector('#pop .pb2'),nm=(k==='p'||k==='i')?r[4]:r[5];if(b2&&nm&&aliasPat(nm)){const cur=!/\*{2,}/.test(nm);let nmNow=nm;const lk=pnmBtn(b2,cur?'Cambiar nombre':'Ponerle nombre',()=>askAlias(nmNow,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;const lbl=/\*{2,}/.test(v)?'Ponerle nombre':'Cambiar nombre';lk.setAttribute('aria-label',lbl);lk.querySelector('.pnmtip').textContent=lbl;nmNow=v}))}else if(b2&&(!nm||nm==='Sin nombre'||nm==='Destino no visible'||BANCOS.has(nm))){/* el correo no trae destinatario (o solo trae el banco, sin la persona): nombre a mano para este movimiento */pnmBtn(b2,'Ponerle nombre',()=>askName(r,k,v=>{const bb=b2.querySelector('b');if(bb)bb.textContent=v;const lk=b2.querySelector('.pnm2');if(lk){lk.remove();b2.style[b2.classList.contains('pb1')?'paddingLeft':'paddingRight']=''}}))}}const xb=document.querySelector('#pop .ph .px');if(xb&&!document.querySelector('#pop .ph .px.shr')){const sb=E('button','px shr');sb.type='button';sb.setAttribute('aria-label','Compartir');sb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 8l5-5 5 5M6 13v5a2 2 0 002 2h8a2 2 0 002-2v-5"/></svg>';sb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}shareDetailImg(document.querySelector('#pop'))};xb.before(sb)}
- if(xb&&!document.querySelector('#pop .ph .px.mb')&&!(k==='i'&&!r[8])&&!(k!=='p'&&k!=='i'&&manG(r))){const mb=E('button','px mb');mb.type='button';mb.setAttribute('aria-label','Ver correo del banco');mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';mb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}mailSheet(r,k)};xb.before(mb)}if(k==='p'){propActs(r,L);return}if(k==='i'){incActs(r,L);return}if(manG(r)){manActs(r,L);return}/* única acción de la ventana: botón primario estándar, igual que en los ingresos */const w=E('div','pcf'),b=E('button','pc1','Cambiar categoría');b.type='button';b.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}choose(rowOf(r))};w.append(b);L.parentNode.appendChild(w)};
+ if(xb&&!document.querySelector('#pop .ph .px.mb')&&!(k==='i'&&!r[8])&&!(k!=='p'&&k!=='i'&&manG(r))){const mb=E('button','px mb');mb.type='button';mb.setAttribute('aria-label','Ver correo del banco');mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';mb.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}mailSheet(r,k)};xb.before(mb)}if(k==='p'){propActs(r,L);return}if(k==='i'){incActs(r,L);return}if(manG(r)){manActs(r,L);return}/* única acción de la ventana: va como botón secundario, no primario */const w=E('div','pcf'),b=E('button','pc3','Cambiar categoría');b.type='button';b.onclick=()=>{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}choose(rowOf(r))};w.append(b);L.parentNode.appendChild(w)};
 function choose(row){
  /* guarda el detalle actual (viene de popup(), no de un "sheet") para que al deslizar o tocar ✕ aquí se vuelva solo a él, no se cierre todo */
  {const cur=document.querySelector('#pov.on #pop');if(cur)(window.__ps=window.__ps||[]).push({n:cur,st:cur.scrollTop,pg:false,keep:true,pop:true})}

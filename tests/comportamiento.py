@@ -892,6 +892,13 @@ with sync_playwright() as p:
     pg.evaluate("""(()=>{window.__bk4=JSON.stringify(D.G);
       D.G.push(['2026-09-05','09:00','Scotiabank','Otros gastos',10,'Prueba Fantasma','Yape',null,'fa1',0]);
       closeAll();popup(D.G.find(r=>r[8]==='fa1'),'g')})()""");pg.wait_for_timeout(600)
+    # En el detalle de un gasto, "Cambiar categoría" va como botón secundario (con borde), no primario.
+    _cb=pg.evaluate("""()=>{const b=[...document.querySelectorAll('#pov.on #pop button')].find(x=>/Cambiar categoría/.test(x.textContent));
+      if(!b)return 'sin botón';const cs=getComputedStyle(b);
+      return {secundario:b.classList.contains('pc3'),conBorde:parseFloat(cs.borderTopWidth)>0,
+              sinRelleno:/rgba\\(0, 0, 0, 0\\)|transparent/.test(cs.backgroundColor)}}""")
+    chk('[movimiento] "Cambiar categoría" usa el botón secundario, no el primario',
+        _cb=={'secundario':True,'conBorde':True,'sinRelleno':True},_cb)
     pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>/Cambiar categoría/.test(b.textContent)).click()");pg.wait_for_timeout(500)
     pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/Comida y ocio/i.test(b.textContent)).click()");pg.wait_for_timeout(500)
     pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>b.textContent==='Solo este movimiento').click()");pg.wait_for_timeout(1000)
@@ -1388,7 +1395,7 @@ with sync_playwright() as p:
     _bt=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
       closeAll();await esperar(300);popup(D.G[0],'g');await esperar(700);
       const b=[...document.querySelectorAll('#pop button')].find(x=>/Cambiar categoría/.test(x.textContent));
-      out.esPrimario=!!b&&b.className==='pc1';
+      out.esSecundario=!!b&&b.className==='pc3';
       out.enPiePropio=!!b&&!!b.closest('.pcf');
       if(b)b.click();await esperar(800);
       const p=document.querySelector('#pov.on #pop .pt');
@@ -1399,8 +1406,8 @@ with sync_playwright() as p:
       try{localStorage.setItem(window.REC_KEY||'rec.v12','1')}catch(e){}
       out.alDiaConMarca=healthInfo().recOk;
       return out}""")
-    chk('[detalle] Cambiar categoría usa el botón primario y el estado de datos sigue la relectura real',
-        _bt=={'esPrimario':True,'enPiePropio':True,'abreCategorias':True,'pendienteSinMarca':True,'alDiaConMarca':True},_bt)
+    chk('[detalle] Cambiar categoría usa el botón secundario y el estado de datos sigue la relectura real',
+        _bt=={'esSecundario':True,'enPiePropio':True,'abreCategorias':True,'pendienteSinMarca':True,'alDiaConMarca':True},_bt)
     # Un envío a celular queda con su medio real aunque el correo no diga a qué banco fue;
     # una transferencia a cuenta cuyo correo no trae el banco sí sigue como "Entidad financiera".
     _ec=pg.evaluate("""()=>{const out={};
@@ -1559,6 +1566,19 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # Un correo de campaña nunca se puede registrar como movimiento (su cifra es un premio, no un gasto),
+    # y una constancia de verdad sí, con el monto de la operación.
+    _rg=pg.evaluate("""()=>{
+      const promo='Canjea tu código en la zona Sorteos PLIN\\nViaja en y gana hasta S/1,000 diarios con Plin\\nAdemás, participas por premios de S/25 y S/100\\nCampaña válida del 07 al 31 de diciembre de 2026.';
+      const cons='Hola Ruben, Esta es la constancia de tu transferencia: 10/12/2026 - 19:55 Transferencia a otro banco Número de operación 01592810 Cuenta de origen: Cuenta Simple Soles ***898 Monto enviado: S/ 160.00 Total cargado: S/ 160.00 YOISY SHUPINGAHUA ROMERO BANCO FALABELLA Muchas gracias.';
+      const u={id:'x',banco:'Scotiabank',asunto:'x',recibido:'2026-12-16T23:57:00Z'};
+      const mk=(t,s)=>({id:'x',subject:s,from:'bancadigital@scotiabank.com.pe',received:'2026-12-16T23:57:00Z',text:t});
+      const I1=regInfo(u,mk(promo,'Canjea tu código en la zona Sorteos PLIN'),window.mailParse?mailParse(promo):null);
+      const I2=regInfo(u,mk(cons,'Constancia de operación - Transferencia a otro banco'),window.mailParse?mailParse(cons):null);
+      return {campanaNo:!I1, constanciaSi:!!I2&&I2.monto===160}}""")
+    chk('[correo] Una campaña no se ofrece para registrar; una constancia sí, con su monto',
+        _rg=={'campanaNo':True,'constanciaSi':True},_rg)
+
     # El correo del banco se muestra legible: junta los pedazos de una misma frase, quita enlaces sueltos
     # y saca el pie que no aporta, sin tocar los datos de la operación.
     _lm=pg.evaluate("""()=>{
