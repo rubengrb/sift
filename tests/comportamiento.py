@@ -1538,6 +1538,26 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # La ventana de lectura de correos sale de la marca del último correo leído, nunca del último movimiento:
+    # así los correos más antiguos del mismo día no quedan en un hueco, y una fecha futura no la desplaza.
+    _vent=pg.evaluate("""async ()=>{
+      const ci=SYNC.clientId,si=SYNC.signedIn,real=SYNC.fetchMails;
+      SYNC.clientId=()=>'x';SYNC.signedIn=()=>true;
+      localStorage.setItem('mail.wk',String(Date.now()));localStorage.setItem('rr.y26b','1');
+      localStorage.removeItem('mail.last');localStorage.removeItem('rec.d7');
+      const gG=D.G,gP=D.P;const ped=[];SYNC.fetchMails=a=>{ped.push(a);return Promise.resolve([])};
+      const hoy=new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
+      D.G=[[hoy,'20:46','Prueba',12,'Otros','Agora']];D.P=[];
+      try{await updateNow(true,false)}catch(e){}
+      try{await updateNow(true,false)}catch(e){}
+      D.G=[['2026-12-31','23:00','Futuro',5,'Otros','Agora']];
+      try{await updateNow(true,false)}catch(e){}
+      SYNC.fetchMails=real;SYNC.clientId=ci;SYNC.signedIn=si;D.G=gG;D.P=gP;
+      const h=n=>(Date.now()-new Date(ped[n]).getTime())/3600e3;
+      return {recupera7dias:Math.abs(h(0)-168)<1,luegoUnDia:Math.abs(h(1)-24)<1,fechaFuturaNoDesplaza:Math.abs(h(2)-24)<1}}""")
+    chk('[datos] La lectura de correos no deja huecos: ventana por último correo leído y tope de 24 h',
+        _vent=={'recupera7dias':True,'luegoUnDia':True,'fechaFuturaNoDesplaza':True},_vent)
+
     # En el calendario de Movimientos el monto entra en una sola línea, con el "S/" como superíndice,
     # y los días sin gasto no muestran símbolo suelto.
     _cal=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
