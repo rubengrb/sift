@@ -1538,6 +1538,28 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # Un correo que Outlook no alcanzó a entregar no se pierde: queda en espera y se reintenta en la siguiente lectura.
+    _ret=pg.evaluate("""async ()=>{
+      const ci=SYNC.clientId,si=SYNC.signedIn,rf=SYNC.fetchMails,rb=SYNC.fetchByIds,gG=D.G,gP=D.P,gI=D.I;
+      SYNC.clientId=()=>'x';SYNC.signedIn=()=>true;localStorage.setItem('rr.y26b','1');localStorage.removeItem('mail.pend');
+      D.G=[];D.P=[];D.I=[];
+      SYNC.fetchMails=()=>{const a=[];Object.defineProperty(a,'pend',{value:['idA','idB'],enumerable:false});return Promise.resolve(a)};
+      SYNC.fetchByIds=()=>Promise.resolve([]);
+      try{await updateNow(true,false)}catch(e){}
+      const guardado=JSON.parse(localStorage.getItem('mail.pend')||'[]');
+      let ped=null;SYNC.fetchMails=()=>Promise.resolve([]);
+      SYNC.fetchByIds=ids=>{ped=ids;return Promise.resolve([{id:'idA',subject:'Constancia de operación transferencia PLIN',
+        from:'procesos@bbva.com.pe',received:'2026-12-17T14:09:44Z',
+        text:'Hola\\r\\n\\r\\nPlineaste S/ 200.00 a Yoisy T Shupingahua R\\r\\n\\r\\nDetalles de tu plineo\\r\\n\\r\\nCelular: 2891\\r\\nDestino: Yape\\r\\nITF: S/ 0.00\\r\\nFecha y hora: 17 de diciembre, 2026 09:09\\r\\nNúmero de operación: 824ACEBE2551\\r\\n'}])};
+      try{await updateNow(true,false)}catch(e){}
+      const queda=JSON.parse(localStorage.getItem('mail.pend')||'[]');
+      const vino=D.G.some(r=>r[4]===200&&r[1]==='09:09');
+      SYNC.clientId=ci;SYNC.signedIn=si;SYNC.fetchMails=rf;SYNC.fetchByIds=rb;D.G=gG;D.P=gP;D.I=gI;
+      localStorage.removeItem('mail.pend');
+      return {queda:guardado.join(','),reintenta:(ped||[]).join(','),movimiento:vino,sigueEnEspera:queda.join(',')}}""")
+    chk('[correos] Un correo que Outlook no entregó queda en espera y se lee en la siguiente actualización',
+        _ret=={'queda':'idA,idB','reintenta':'idA,idB','movimiento':True,'sigueEnEspera':'idB'},_ret)
+
     # La ventana de lectura de correos sale de la marca del último correo leído, nunca del último movimiento:
     # así los correos más antiguos del mismo día no quedan en un hueco, y una fecha futura no la desplaza.
     _vent=pg.evaluate("""async ()=>{

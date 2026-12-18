@@ -264,7 +264,8 @@ async function bodies(ids,tk,onProg){const out=[];let pend=ids.slice(),round=0;c
    else{const j=await r.json(),got=new Map();(j.responses||[]).forEach(x=>got.set(+x.id,x));part.forEach((id,k)=>{const x=got.get(k);if(x&&x.status===200&&x.body)out.push(packMail(x.body));else if(x&&x.status===404)return;else{again.push(id);const ra=x&&x.headers&&(x.headers['Retry-After']||x.headers['retry-after']);wait=Math.max(wait,(+ra||1)*1000)}})}
    if(onProg)onProg(out.length,ids.length)}
   pend=again;round++;if(pend.length)await sl(Math.min(wait,8000))}
- out.sort((a,b)=>a.received<b.received?-1:a.received>b.received?1:0);return out}
+ /* los que Outlook no alcanzó a entregar se devuelven aparte para reintentarlos en la siguiente lectura, en vez de perderse en silencio */
+ out.sort((a,b)=>a.received<b.received?-1:a.received>b.received?1:0);try{Object.defineProperty(out,'pend',{value:pend.slice(),enumerable:false})}catch(e){}return out}
 
 async function fetchMails(sinceISO,onProg,untilISO){const tk=await token();if(!tk)return null;
  const ids=await listBank('receivedDateTime ge '+sinceISO+(untilISO?' and receivedDateTime lt '+untilISO:''),'receivedDateTime asc',tk,n=>onProg&&onProg(0,0,n));if(ids===null)return null;
