@@ -1522,6 +1522,39 @@ with sync_playwright() as p:
       return out}""")
     chk('[datos] Actualizar ahora aplica también las reglas pendientes y la fila solo informa',
         _un=={'filaSoloInforma':True,'avisaRelectura':True,'sinPendientesNoRelee':True},_un)
+    # Al actualizar con reglas pendientes, primero trae los correos nuevos y recién después relee el año:
+    # así lo de hoy se guarda aunque la relectura larga quede a medias.
+    _ord=pg.evaluate("""async ()=>{const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      try{localStorage.removeItem(window.REC_KEY||'rec.v18')}catch(e){}
+      const orig=window.updateNow,llam=[];
+      window.updateNow=(m,f)=>{llam.push((f?'año':'nuevos')+(window.__recKey?' con marca':''));return new Promise(r=>setTimeout(r,80))};
+      closeAll();await esperar(300);healthSheet();await esperar(600);
+      [...document.querySelectorAll('#pov.on #pop button')].find(b=>/Actualizar ahora/.test(b.textContent)).click();
+      await esperar(600);
+      const ok=[...document.querySelectorAll('#pov.on #pop button')].find(b=>/Sí, actualizar/.test(b.textContent));
+      if(ok)ok.click();
+      await esperar(900);
+      window.updateNow=orig;window.__recKey=null;closeAll();
+      return llam.join(' → ')}""")
+    chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
+        _ord=='nuevos → año con marca',_ord)
+    # En el calendario de Movimientos el monto entra en una sola línea, con el "S/" como superíndice,
+    # y los días sin gasto no muestran símbolo suelto.
+    _cal=pg.evaluate("""async ()=>{const out={};const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+      closeAll();show('mov');await esperar(1200);
+      const bs=[...document.querySelectorAll('#cal button')];
+      out.hayCalendario=bs.length>20;
+      const con=bs.filter(b=>{const m=b.querySelector('small');return m&&/\\d/.test(m.textContent)});
+      out.todosConSimbolo=con.length>0&&con.every(b=>!!b.querySelector('small i.sol'));
+      out.sinSimboloSuelto=bs.every(b=>{const m=b.querySelector('small');return !m||m.textContent.trim()!=='S/'});
+      /* con cinco dígitos tiene que seguir siendo una sola línea */
+      const b=con[0],m=b.querySelector('small');
+      m.innerHTML='<i class="sol">S/</i>36,252';await esperar(120);
+      out.cincoDigitosEnUnaLinea=m.getBoundingClientRect().height<=16;
+      show('res');
+      return out}""")
+    chk('[movimientos] El monto del calendario entra en una línea con el "S/" en superíndice',
+        _cal=={'hayCalendario':True,'todosConSimbolo':True,'sinSimboloSuelto':True,'cincoDigitosEnUnaLinea':True},_cal)
     # Controles propios: el navegador no debe dibujar los suyos. Un <datalist> (o un list= en un campo) le hace
     # pintar a Chrome su flechita dentro de la caja de texto, y un <select> nativo trae su propio desplegable;
     # ninguno de los dos combina con los controles de la app, así que no deben existir en ninguna pantalla.

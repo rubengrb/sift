@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="16/12 12:17";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="17/12 22:28";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -8601,6 +8601,14 @@ html .mcb i {
  opacity: 1
 }
 
+#cal .sol {
+ font-size: 7px;
+ vertical-align: super;
+ opacity: .8;
+ font-style: normal;
+ margin-right: 1px
+}
+
 .cal2c span {
  font-size: 9.5px;
  font-weight: 400;
@@ -10607,6 +10615,7 @@ let D;const $=s=>document.querySelector(s);
 const fm=n=>'S/ '+Math.round(n).toLocaleString('es-PE'),f2=n=>'S/ '+n.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const MN=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],MF=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const WF=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+const fmDia=v=>{if(v<10000)return fm(v);const m=v/1000,t=m>=100?Math.round(m).toLocaleString('es-PE'):m.toFixed(1).replace('.0','').replace('.',',');return 'S/ '+t+' mil'};
 const dmy=s=>s.split('-').reverse().join('/'),cap=s=>s[0].toUpperCase()+s.slice(1);
 /* la hora siempre se guarda en 24 h; esta es la única forma de mostrarla, para que todas las pantallas coincidan */
 const h12=(t,corto)=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(t==null?'':t));if(!m)return t==null?'':String(t);let hh=+m[1];const su=hh<12?(corto?'am':'a. m.'):(corto?'pm':'p. m.');hh=hh%12||12;return hh+':'+m[2]+' '+su};
@@ -10689,7 +10698,7 @@ function dayBars(items){const svg=$('#cd');let dv='';try{dv=localStorage.getItem
    const row=h('div','cal2g');ds.forEach(c=>{if(c.o){otro(c,row);return}const d=c.d,it=by[d];if(!it){row.appendChild(h('span','cal2e'));return}
     const t=it.v>0?Math.min(1,Math.sqrt(it.v/mx)):0,b=h('button','cal2c'+(it.note?' t':''));b.type='button';
     b.style.background=it.v>0?'color-mix(in srgb,var(--c) '+Math.round(10+t*80)+'%,var(--card))':'';if(t>.55)b.style.color='#fff';
-    b.append(h('b',null,String(d)),h('span',null,it.v>0?fm(it.v):'—'));if(it.click)b.onclick=it.click;b.title=dmy(it.day)+': '+f2(it.v);row.appendChild(b)});grid.appendChild(row)}
+    /* en el cuadradito del calendario el espacio es mínimo: desde diez mil se abrevia en miles, y el monto exacto está al tocar el día */b.append(h('b',null,String(d)),h('span',null,it.v>0?fmDia(it.v):'—'));if(it.click)b.onclick=it.click;b.title=dmy(it.day)+': '+f2(it.v);row.appendChild(b)});grid.appendChild(row)}
   const lg=h('div','cal2lg');lg.append(h('span',null,'Menos'),h('i'),h('span',null,'Más'));
   bx.append(grid,lg,h('p','note cal2n','Los 3 días más altos van con borde. Los días en gris punteado son de otro mes o aún no llegan. Toca un día para ver sus movimientos.'))}
  function part(svg,items,mode,sub,keep,all){svg.style.display='none';let bx=document.getElementById(svg.id+'p');if(!bx){bx=h('div','part');bx.id=svg.id+'p';svg.after(bx)}bx.replaceChildren();
@@ -10931,7 +10940,7 @@ function calendar(){const m=curM(),R=mvP()?FP().filter(r=>r[0].startsWith(m)):mv
  const [y,mo]=m.split('-').map(Number),pad=(new Date(Date.UTC(y,mo-1,1)).getUTCDay()+6)%7;for(let i=0;i<pad;i++)c.appendChild(h('button','e'));
  if(!st.sel||!st.sel.startsWith(m)){const lst=Object.keys(bd).sort().pop();st.sel=m===D.actualizado.slice(0,7)?(lst&&lst>D.actualizado?lst:D.actualizado):(lst||m+'-01')}
  for(let d=1;d<=new Date(Date.UTC(y,mo,0)).getUTCDate();d++){const k=m+'-'+String(d).padStart(2,'0'),v=bd[k]||0,b=h('button',(k===st.sel&&(!scoped()||st.qs==='day'))?'sel':''),a=v?Math.min(.9,.12+.78*Math.sqrt(v/mx)):0;b.style.background=v?`color-mix(in srgb,var(--c) ${Math.round(a*100)}%,var(--card))`:'';b.style.color=a>.5?'#fff':'';
-  b.append(h('span',null,String(d)),h('small',null,v?fm(v):''));if(a>.5)b.lastChild.style.color='var(--on)';b.onclick=()=>{st.sel=k;if(scoped()&&st.qs!=='day'){st.qs='day';document.querySelectorAll('#qs button').forEach(x=>x.classList.toggle('on',x.dataset.s==='day'))}calendar();dayView();fsum();if(matchMedia('(max-width:700px)').matches)goDay()};b.title=v?`${dmy(k)}: ${f2(v)} · ${bc[k]} mov.`:'';c.appendChild(b)}}
+  /* el "S/" va como superíndice pegado al número: así el monto entra en una línea aunque tenga cinco dígitos */const mt=h('small');if(v){mt.append(h('i','sol','S/'),document.createTextNode(fm(v).replace(/^S\/\s*/,'')))}b.append(h('span',null,String(d)),mt);if(a>.5)b.lastChild.style.color='var(--on)';b.onclick=()=>{st.sel=k;if(scoped()&&st.qs!=='day'){st.qs='day';document.querySelectorAll('#qs button').forEach(x=>x.classList.toggle('on',x.dataset.s==='day'))}calendar();dayView();fsum();if(matchMedia('(max-width:700px)').matches)goDay()};b.title=v?`${dmy(k)}: ${f2(v)} · ${bc[k]} mov.`:'';c.appendChild(b)}}
 function goDay(){const t=$('#dayt');if(!t)return;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,from=scrollY,off=(parseFloat(getComputedStyle(t).top)||8)+2,to=Math.max(0,from+t.getBoundingClientRect().top-off),dist=Math.abs(to-from),dur=reduce?0:Math.round(Math.min(1150,560+dist*.4)),box=$('#dayd'),c=document.querySelector('.dtot'),trk=$('#trk');
  box.style.setProperty('--dl',Math.round(dur*.5)+'ms');[...box.children].forEach((e,k)=>{if(!e.classList.contains('dhead'))e.style.setProperty('--i',Math.min(k,14))});
  box.classList.remove('cas');void box.offsetWidth;box.classList.add('cas');
@@ -11276,7 +11285,7 @@ function healthSheet(){/* si se abre desde otra ventana (Ajustes, Perfil), se ab
  /* un solo botón: trae lo nuevo y, si quedaron reglas por aplicar, sigue con la relectura en vez de pedir otro toque */
  const up=h('button','pc1','Actualizar ahora');up.type='button';up.onclick=()=>{const falta=!healthInfo().recOk;
   askSheet({ico:'ref',title:'¿Actualizar ahora?',msg:[falta?'Trae los correos nuevos y vuelve a leer los del año para aplicar las mejoras de lectura. Puede tardar unos minutos.':'Trae los correos nuevos. La app también lo hace sola al abrirla.'],ok:'Sí, actualizar',
-   onOk:()=>{closeAll();setTimeout(()=>{if(falta){try{updateNow(true,true)}catch(e){}}else{const b=$('#upd');b&&b.click()}},200)}})};
+   onOk:()=>{closeAll();setTimeout(()=>{if(falta){Promise.resolve(updateNow(true,false)).catch(()=>{}).then(()=>{window.__recKey=window.REC_KEY;return updateNow(true,true)}).catch(()=>{})}else{const b=$('#upd');b&&b.click()}},200)}})};
  const un=document.createTextNode('');/* relectura completa del año a pedido: la versión final no depende de nuevas publicaciones */const rl=h('button','pc3','Volver a leer todo el año');rl.type='button';rl.onclick=()=>askSheet({ico:'ref',title:'¿Volver a leer todo el año?',msg:['Se leen otra vez todos tus correos del banco desde el ',['1 de enero'],'. Tus categorías, nombres y cambios se mantienen. Puede tardar unos minutos; si cierras la app, sigue donde quedó.'],ok:'Sí, volver a leer',onOk:()=>{closeAll();setTimeout(()=>{try{updateNow(true,true)}catch(e){}},250)}});const pf=h('div','pcf');pf.append(up,un,rl);cf.append(ls,pf);bx.append(hd,cf);ov.appendChild(bx);ov.classList.add('on');if(_h0){try{pgOr(bx,_h0)}catch(e){}}}
 function showTs(){try{const u=$('#usdl');if(u){const n=(D.GU||[]).length+(D.PU||[]).length;u.style.display=n?'':'none';const a=u.querySelector('a');if(a)a.onclick=ev=>{ev.preventDefault();usdSheet()}}}catch(e){}const e=$('#updts');if(!e)return;const a=agoShort(D.ts);e.replaceChildren();if(a){const hi=healthInfo(),dot=document.createElement('i');dot.className='udot '+(hi.bad.length?'mid':(a.mi<720?'ok':a.mi<2880?'mid':'old'));const sp=document.createElement('span');sp.textContent=a.txt+(hi.bad.length?' · '+hi.bad.length+' por revisar':'');if(hi.bad.length){sp.style.textDecoration='underline';sp.style.textUnderlineOffset='3px'}e.append(' · ',dot,sp);e.style.cursor='pointer';e.onclick=healthSheet;e.title='Actualizado el '+dmy(D.ts.slice(0,10))+' a las '+h12(D.ts.slice(11,16))}else if(D.actualizado){e.append(' · datos hasta el '+dmy(D.actualizado));e.title=''}}
 setInterval(()=>{try{showTs()}catch(x){}},30000);
@@ -11635,7 +11644,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="16/12 12:17";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="17/12 22:28";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
@@ -11676,7 +11685,7 @@ new MutationObserver(sync).observe(document.body,{attributes:true,subtree:true,a
 addEventListener('popstate',()=>{if(ign>0){ign--;return}if(!hist)return;hist--;for(const s of S){const el=document.querySelector(s.sel);if(el){s.close(el);if(s.keep)clear(el);break}}});
 })();</script>
 <script id="recl-js">window.REC_KEY='rec.v18';/* una sola constante: la relectura la escribe al terminar y el estado de datos la lee de aquí */
-addEventListener('load',()=>setTimeout(()=>{try{if(window.SYNC&&SYNC.clientId()&&SYNC.signedIn()&&D&&D.G&&D.G.length&&!localStorage.getItem(REC_KEY)){window.__recKey=REC_KEY;updateNow(false,true);return}if(localStorage.getItem('rec.v3'))return;if(!window.SYNC||!SYNC.clientId()||!SYNC.signedIn()||!D||!D.G||!D.G.length)return;const c=new Set(D.G.map(r=>r[3]));if(c.size>3&&!c.has('Otros'))return;localStorage.setItem('rec.v3','1');updateNow(false,true)}catch(e){}},2500))</script>
+addEventListener('load',()=>setTimeout(()=>{try{if(window.SYNC&&SYNC.clientId()&&SYNC.signedIn()&&D&&D.G&&D.G.length&&!localStorage.getItem(REC_KEY)){/* primero los correos nuevos, que se guardan en segundos; recién después la relectura del año, que puede tardar o quedarse a medias */Promise.resolve(updateNow(false,false)).catch(()=>{}).then(()=>{window.__recKey=REC_KEY;return updateNow(false,true)}).catch(()=>{});return}if(localStorage.getItem('rec.v3'))return;if(!window.SYNC||!SYNC.clientId()||!SYNC.signedIn()||!D||!D.G||!D.G.length)return;const c=new Set(D.G.map(r=>r[3]));if(c.size>3&&!c.has('Otros'))return;localStorage.setItem('rec.v3','1');updateNow(false,true)}catch(e){}},2500))</script>
 <script id="pill-js">(()=>{const el=document.createElement('div');el.id='pill';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.innerHTML='<div class="pr"><span class="pi"></span><span class="pt"></span></div><div class="pb"><i></i></div>';document.body.appendChild(el);const I=el.querySelector('.pi'),T=el.querySelector('.pt'),B=el.querySelector('.pb i');let tm=0;const RF='<span class="rg"></span>',OK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',ER='<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg>';function pos(){const n=document.getElementById('bn');if(n){const r=n.getBoundingClientRect();if(r.height&&r.top>0)el.style.setProperty('--pb',Math.round(innerHeight-r.top+10)+'px')}}function put(t,p,k,ic){clearTimeout(tm);pos();el.className='on '+k;I.innerHTML=ic;T.textContent=t;B.style.width=p+'%'}window.PILL={step(t,p){put(t,p,'sp',RF)},done(t){put(t,100,'ok',OK);tm=setTimeout(()=>el.classList.remove('on'),2600)},err(t){put(t,100,'er',ER);tm=setTimeout(()=>el.classList.remove('on'),4200)},hide(){clearTimeout(tm);el.classList.remove('on')}}})()</script><script id="ddfit-js">(()=>{let t=0;const go=()=>{cancelAnimationFrame(t);t=requestAnimationFrame(()=>document.querySelectorAll(".fpn .dd.open").forEach(d=>d._fit&&d._fit()))};addEventListener("resize",go);window.visualViewport&&visualViewport.addEventListener("resize",go);if(window.ResizeObserver){const f=document.querySelector(".fpn");f&&new ResizeObserver(go).observe(f)}})()</script><script id="cc-js">(()=>{
 const LS=localStorage,PAL=['#2f6fd6','#1d9e75','#ba7517','#d4537e','#7f77dd','#0ea5b7'];
 let CC;try{CC=JSON.parse(LS.getItem('cat.cc')||'null')}catch(e){}
