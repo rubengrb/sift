@@ -1538,6 +1538,25 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # Un aviso guardado como descripción o por revisar se vuelve a leer una vez con las reglas nuevas,
+    # y si ahora sí se entiende, pasa a ser movimiento y deja de figurar por revisar.
+    _rel=pg.evaluate("""async ()=>{
+      const ci=SYNC.clientId,si=SYNC.signedIn,fm=SYNC.fetchMissing,gG=D.G,gP=D.P,gI=D.I,gD=D.desc,gU=D.unrec;
+      SYNC.clientId=()=>'x';SYNC.signedIn=()=>true;
+      const t='Hola\\r\\n\\r\\nPlineaste S/ 200.00 a Yoisy T Shupingahua R\\r\\n\\r\\nDetalles de tu plineo\\r\\n\\r\\nCelular: 2891\\r\\nDestino: Yape\\r\\nITF: S/ 0.00\\r\\nFecha y hora: 17 de diciembre, 2026 09:09\\r\\nNúmero de operación: 824ACEBE2551\\r\\n';
+      D.G=[];D.P=[];D.I=[];D.unrec=[];
+      D.desc=[{id:'idFalta',banco:'BBVA',asunto:'PLIN',recibido:'2026-12-17T14:09:44Z',motivo:'x'}];
+      let veces=0;SYNC.fetchMissing=(a,b,tiene,prog,max)=>{const falta=['idFalta'].filter(i=>!tiene(i));veces+=falta.length;
+        prog(0,falta.length,false,1);
+        return Promise.resolve(falta.map(id=>({id,subject:'Constancia de operación transferencia PLIN',from:'procesos@bbva.com.pe',received:'2026-12-17T14:09:44Z',text:t})))};
+      await recoverMissing(30);
+      const lo1=D.G.some(r=>r[4]===200&&r[1]==='09:09'),descVacio=(D.desc||[]).length===0,bajo1=veces;
+      await recoverMissing(30);   /* la segunda vez ya no lo vuelve a bajar */
+      SYNC.clientId=ci;SYNC.signedIn=si;SYNC.fetchMissing=fm;D.G=gG;D.P=gP;D.I=gI;D.desc=gD;D.unrec=gU;
+      return {seVuelveMovimiento:lo1,saleDeRevisar:descVacio,bajoUnaVez:bajo1===1&&veces===1}}""")
+    chk('[correos] Un aviso guardado por revisar se relee una vez y, si ahora se entiende, pasa a movimiento',
+        _rel=={'seVuelveMovimiento':True,'saleDeRevisar':True,'bajoUnaVez':True},_rel)
+
     # Recuperar lo que falta baja solo los correos que la app no tiene, no los cientos que ya leyó,
     # y si faltan demasiados toma un tope y deja el resto en espera.
     _rec=pg.evaluate("""async ()=>{
