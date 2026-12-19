@@ -1566,6 +1566,32 @@ with sync_playwright() as p:
       return llam.join(' → ')}""")
     chk('[datos] Al actualizar, los correos nuevos van antes que la relectura del año',
         _ord=='nuevos → año con marca',_ord)
+    # Ingreso a mano: el medio de envío se pregunta solo donde aplica (en efectivo no hay medio),
+    # cambiar el tipo limpia lo elegido, y la fila no sale en el detalle cuando no corresponde.
+    _md=pg.evaluate("""async ()=>{const esp=ms=>new Promise(r=>setTimeout(r,ms));
+      closeAll();quickForm('i');await esp(500);
+      const pick=t=>{const b=[...document.querySelectorAll('#pop .qk button')].find(x=>x.textContent.trim()===t);b&&b.click()};
+      const est=()=>{const f=[...document.querySelectorAll('#pop .cc-f')].find(x=>/Cómo te llegó/.test(x.textContent));
+        const g=f?f.nextElementSibling:null,n=[...document.querySelectorAll('#pop p.note')].find(p=>/Yape o Plin cae/.test(p.textContent));
+        return {pregunta:!!f&&f.style.display!=='none',ops:g?[...g.querySelectorAll('button')].map(b=>b.textContent.trim()).join(','):'',
+                elegido:g?[...g.querySelectorAll('button.on')].map(b=>b.textContent.trim()).join(','):'',aviso:!!n&&n.style.display!=='none'}};
+      pick('Yape y Plin recibidos');await esp(250);pick('BBVA');await esp(250);
+      const a=est();pick('Yape');await esp(250);const conYape=est().elegido;
+      pick('Efectivo');await esp(250);const b=est();
+      pick('BBVA');await esp(200);pick('Yape');await esp(200);pick('Sueldo');await esp(250);const c=est();
+      closeAll();await esp(300);
+      /* y en el detalle: en efectivo no se muestra la fila */
+      const gI=D.I;D.I=[['2026-12-18','19:31','Efectivo',500,'Quien sea','Yape y Plin recibidos','',null,'man:t1','',1]];
+      popup(D.I[0],'i');await esp(500);
+      const hayFila=[...document.querySelectorAll('#pop .dt, #pop .kv, #pop div')].some(e=>/^Medio de envío/.test(e.textContent||''));
+      closeAll();await esp(300);D.I=gI;
+      const fila=()=>!hayFila;
+      return {preguntaEnBanco:a.pregunta&&a.ops==='Yape,Plin',guardaElegido:conYape==='Yape',
+              nadaEnEfectivo:!b.pregunta&&b.aviso===true,cambiaConTipo:c.ops==='Transferencia,Depósito'&&c.elegido==='',
+              filaOculta:fila()}}""")
+    chk('[ingreso] El medio de envío se pregunta solo donde aplica y la fila no sale en efectivo',
+        _md=={'preguntaEnBanco':True,'guardaElegido':True,'nadaEnEfectivo':True,'cambiaConTipo':True,'filaOculta':True},_md)
+
     # Un correo de campaña nunca se puede registrar como movimiento (su cifra es un premio, no un gasto),
     # y una constancia de verdad sí, con el monto de la operación.
     _rg=pg.evaluate("""()=>{
