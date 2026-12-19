@@ -1573,8 +1573,8 @@ with sync_playwright() as p:
       const pick=t=>{const b=[...document.querySelectorAll('#pop .qk button')].find(x=>x.textContent.trim()===t);b&&b.click()};
       const est=()=>{const f=[...document.querySelectorAll('#pop .cc-f')].find(x=>/Cómo te llegó/.test(x.textContent));
         const g=f?f.nextElementSibling:null,n=[...document.querySelectorAll('#pop p.note')].find(p=>/Yape o Plin cae/.test(p.textContent));
-        return {pregunta:!!f&&f.style.display!=='none',ops:g?[...g.querySelectorAll('button')].map(b=>b.textContent.trim()).join(','):'',
-                elegido:g?[...g.querySelectorAll('button.on')].map(b=>b.textContent.trim()).join(','):'',aviso:!!n&&n.style.display!=='none'}};
+        return {pregunta:!!f&&f.closest('.qx').classList.contains('on'),ops:g?[...g.querySelectorAll('button')].map(b=>b.textContent.trim()).join(','):'',
+                elegido:g?[...g.querySelectorAll('button.on')].map(b=>b.textContent.trim()).join(','):'',aviso:!!n&&n.closest('.qx').classList.contains('on')}};
       pick('Yape y Plin recibidos');await esp(250);pick('BBVA');await esp(250);
       const a=est();pick('Yape');await esp(250);const conYape=est().elegido;
       pick('Efectivo');await esp(250);const b=est();
@@ -1591,6 +1591,43 @@ with sync_playwright() as p:
               filaOculta:fila()}}""")
     chk('[ingreso] El medio de envío se pregunta solo donde aplica y la fila no sale en efectivo',
         _md=={'preguntaEnBanco':True,'guardaElegido':True,'nadaEnEfectivo':True,'cambiaConTipo':True,'filaOculta':True},_md)
+
+    # "Llegó a": a la vista los 2 bancos más usados y Efectivo; el resto en "Más (N)"; el elegido siempre se ve.
+    _lb=pg.evaluate("""async ()=>{const esp=ms=>new Promise(r=>setTimeout(r,ms));
+      const gI=D.I,gG=D.G,gP=D.P;
+      const fi=(b,n)=>['2026-12-1'+n,'10:00',b,10,'X','Sueldo','',null,'t'+b+n,'',1];
+      D.I=[fi('Interbank',1),fi('Interbank',2),fi('Interbank',3),fi('Scotiabank',4),fi('Scotiabank',5),fi('BBVA',6)];D.G=[];D.P=[];
+      closeAll();quickForm('i');await esp(500);
+      const lab=()=>[...document.querySelectorAll('#pop .cc-f')].find(x=>/^Llegó a/.test(x.textContent));
+      const vis=()=>[...lab().nextElementSibling.querySelectorAll('button:not(.qm)')].map(b=>b.textContent.trim());
+      const mas=()=>lab().nextElementSibling.querySelector('button.qm');
+      const ocul=()=>lab().nextElementSibling.nextElementSibling;
+      const a={vis:vis().join(','),mas:mas()&&mas().textContent.trim(),cerrado:!ocul().classList.contains('on')};
+      mas().click();await esp(450);
+      const b={abierto:ocul().classList.contains('on'),menos:mas().textContent.trim(),dentro:[...ocul().querySelectorAll('button')].map(x=>x.textContent.trim()).join(',')};
+      [...ocul().querySelectorAll('button')].find(x=>x.textContent.trim()==='BBVA').click();await esp(450);
+      const c={vis:vis().join(','),sel:[...lab().nextElementSibling.querySelectorAll('button.on')].map(x=>x.textContent.trim()).join(','),cerrado:!ocul().classList.contains('on')};
+      closeAll();await esp(300);D.I=gI;D.G=gG;D.P=gP;
+      return {a,b,c}}""")
+    # "¿Cómo te llegó?" se despliega y se pliega con transición (como "Más"), no de golpe.
+    _an=pg.evaluate("""async ()=>{const esp=ms=>new Promise(r=>setTimeout(r,ms));
+      const gI=D.I;D.I=[['2026-12-11','10:00','Interbank',10,'X','Sueldo','',null,'tz1','',1]];
+      closeAll();quickForm('i');await esp(500);
+      const f=[...document.querySelectorAll('#pop .cc-f')].find(x=>/Cómo te llegó/.test(x.textContent));const bx=f.closest('.qx');
+      const pick=t=>[...document.querySelectorAll('#pop .qk button')].find(x=>x.textContent.trim()===t).click();
+      const abierto0=bx.classList.contains('on'),tr=getComputedStyle(bx).transitionProperty+' '+getComputedStyle(bx).transitionDuration;
+      pick('Otros ingresos');await esp(60);
+      const hMed=bx.getBoundingClientRect().height;const plegando=!bx.classList.contains('on')&&hMed>0&&bx.inert!==true;
+      await esp(600);const cerrado=bx.getBoundingClientRect().height<2&&bx.firstElementChild.inert===true;
+      pick('Sueldo');await esp(60);const h2=bx.getBoundingClientRect().height;await esp(600);const h3=bx.getBoundingClientRect().height;
+      closeAll();await esp(300);D.I=gI;
+      return {abierto0,trans:/grid-template-rows/.test(tr),plegando,cerrado,desplegando:h2>0&&h2<h3}}""")
+    chk('[ingreso] "¿Cómo te llegó?" se despliega y se pliega con transición suave',
+        _an['abierto0'] and _an['trans'] and _an['plegando'] and _an['cerrado'] and _an['desplegando'],_an)
+    chk('[ingreso] "Llegó a" muestra 2 bancos y Efectivo, con "Más" para el resto',
+        _lb['a']=={'vis':'Interbank,Scotiabank,Efectivo','mas':'Más (1)','cerrado':True}
+        and _lb['b']['abierto'] and _lb['b']['menos']=='Menos' and _lb['b']['dentro']=='BBVA'
+        and _lb['c']=={'vis':'Interbank,BBVA,Efectivo','sel':'BBVA','cerrado':True},_lb)
 
     # Un correo de campaña nunca se puede registrar como movimiento (su cifra es un premio, no un gasto),
     # y una constancia de verdad sí, con el monto de la operación.
