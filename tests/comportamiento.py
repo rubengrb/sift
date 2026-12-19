@@ -750,6 +750,24 @@ with sync_playwright() as p:
       text:'Hola Ruben, Esta es la constancia de tu operación: Scotiabank 11 dic., 06:45 pm Pago con QR Pagaste con: Plin Monto: S/ 137.90 Pagaste a: FOOTLOOSE CHIMBOTE Con Plin envías dinero gratis, de inmediato y a toda hora. Muchas gracias. Nota: Mensaje automático, por favor no responder.',
       id:'qr1',received:'2026-12-11T23:45:00Z'}).row)()""")
     chk('[scotiabank] Pago con QR: el destino no arrastra el texto promocional del correo',r['destino']=='FOOTLOOSE CHIMBOTE',r)
+    # Avisos descartados: cada aviso de "Se ocultan siempre" se puede abrir para ver sus correos; la ✕ pide confirmación y no abre el detalle.
+    _hd=pg.evaluate("""async ()=>{const esp=ms=>new Promise(r=>setTimeout(r,ms));
+      const g=D.hid;const T='BBVA - Has guardado una operación frecuente';
+      const mk=(id,d)=>({id,banco:'BBVA',asunto:T,recibido:d});
+      D.hid={ids:[mk('a1','2026-12-17T23:22:12Z'),mk('a2','2026-12-10T10:00:00Z')],pats:[{banco:'BBVA',asunto:T.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\\s+/g,' ').trim(),t:T}]};
+      closeAll();await esp(300);hidSheet();await esp(700);
+      const fila=document.querySelector('#pop .cc-r.mtr');
+      fila.querySelector('.px').click();await esp(800);
+      const conf=/Dejar de ocultar/.test(document.querySelector('#pov.on #pop').innerText);
+      const aun=D.hid.pats.length===1;
+      closeAll();await esp(500);hidSheet();await esp(700);
+      document.querySelector('#pop .cc-r.mtr').click();await esp(900);
+      const t=document.querySelector('#pov.on #pop').innerText;
+      const detalle=/Se ocultan siempre los correos de BBVA/.test(t)&&document.querySelectorAll('#pop button.cc-r').length===2;
+      closeAll();await esp(400);D.hid=g;
+      return {conf,aun,detalle}}""")
+    chk('[avisos] Un aviso que se oculta siempre se abre para ver sus correos, y la ✕ pide confirmación antes de quitarlo',
+        _hd=={'conf':True,'aun':True,'detalle':True},_hd)
     # Un envío a tu propio nombre es entre tus cuentas aunque el perfil lleve tilde ("Rubén") y el banco no ("Ruben Ram***").
     _po=pg.evaluate("""async ()=>{const esp=ms=>new Promise(r=>setTimeout(r,ms));
       const old=localStorage.getItem('perfil.cta');localStorage.setItem('perfil.cta',JSON.stringify({nombre:'Rubén Guillermo Ramos Bernardo'}));
