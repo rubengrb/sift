@@ -1655,8 +1655,8 @@ with sync_playwright() as p:
     chk('[ingreso] "¿Cómo te llegó?" se despliega y se pliega con transición suave',
         _an['abierto0'] and _an['trans'] and _an['plegando'] and _an['cerrado'] and _an['desplegando'],_an)
     chk('[ingreso] "Llegó a" muestra 2 bancos y Efectivo, con "Más" para el resto',
-        _lb['a']=={'vis':'Interbank,Scotiabank,Efectivo','mas':'Más (1)','cerrado':True}
-        and _lb['b']['abierto'] and _lb['b']['menos']=='Menos' and _lb['b']['dentro']=='BBVA'
+        _lb['a']=={'vis':'Interbank,Scotiabank,Efectivo','mas':'Más (5)','cerrado':True}
+        and _lb['b']['abierto'] and _lb['b']['menos']=='Menos' and _lb['b']['dentro']=='BBVA,BCP,Banco Falabella,Agora,BanBif'
         and _lb['c']=={'vis':'Interbank,BBVA,Efectivo','sel':'BBVA','cerrado':True},_lb)
 
     # Un correo de campaña nunca se puede registrar como movimiento (su cifra es un premio, no un gasto),
