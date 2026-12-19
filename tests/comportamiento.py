@@ -750,6 +750,18 @@ with sync_playwright() as p:
       text:'Hola Ruben, Esta es la constancia de tu operación: Scotiabank 11 dic., 06:45 pm Pago con QR Pagaste con: Plin Monto: S/ 137.90 Pagaste a: FOOTLOOSE CHIMBOTE Con Plin envías dinero gratis, de inmediato y a toda hora. Muchas gracias. Nota: Mensaje automático, por favor no responder.',
       id:'qr1',received:'2026-12-11T23:45:00Z'}).row)()""")
     chk('[scotiabank] Pago con QR: el destino no arrastra el texto promocional del correo',r['destino']=='FOOTLOOSE CHIMBOTE',r)
+    # Un envío a tu propio nombre es entre tus cuentas aunque el perfil lleve tilde ("Rubén") y el banco no ("Ruben Ram***").
+    _po=pg.evaluate("""async ()=>{const esp=ms=>new Promise(r=>setTimeout(r,ms));
+      const old=localStorage.getItem('perfil.cta');localStorage.setItem('perfil.cta',JSON.stringify({nombre:'Rubén Guillermo Ramos Bernardo'}));
+      const mail=n=>SYNC.parseMail({from:'bancadigital@scotiabank.com.pe',subject:'Constancia de operación - Transferencia Plin',text:'Hola Ruben, Esta es la constancia de tu transferencia Plin: Pagaste con Plin '+n+' S/ 50.00 Fecha y hora 19 dic. 2026 - 11:06 a. m. Origen Cuenta Sueldo *** ***7341 Destino *** *** 159 Plin Comisión Gratis N° de operación 784.444.019.6735 Muchas gracias.',id:'po1',received:'2026-12-19T16:06:00Z'}).row;
+      const a=mail('Ruben Ram***'),b=mail('Rubén Ramos B***'),c=mail('Carmen Ros***');
+      const gG=D.G,gP=D.P,gC=D.conf;D.conf={};
+      D.G=[['2026-12-19','11:06','Scotiabank','Transferencias a terceros',50,'Ruben Ram***','Plin','Cuenta Sueldo ***7341','784.444.019.6735',0,'','po1'],['2026-12-19','11:07','Scotiabank','Transferencias a terceros',1.5,'Carmen Ros***','Plin',null,'9',0,'','po2']];D.P=[];
+      fixMedio();const rep={g:D.G.map(r=>r[5]).join('|'),p:D.P.map(r=>r[4]+':'+r[3]+':'+r[8]).join('|')};
+      D.G=gG;D.P=gP;D.conf=gC;if(old===null)localStorage.removeItem('perfil.cta');else localStorage.setItem('perfil.cta',old);
+      return {a:a.tipo,b:b.tipo,c:c.tipo,rep}}""")
+    chk('[scotiabank] Un envío a tu propio nombre es entre tus cuentas aunque el banco omita la tilde, y lo ya guardado como gasto se corrige',
+        _po=={'a':'propia','b':'propia','c':'gasto','rep':{'g':'Carmen Ros***','p':'Ruben Ram***:50:po1'}},_po)
     # Interbank: consumo con tarjeta (campos Tarjeta/Comercio/Monto/Fecha/Hora separados); "BIM-<nombre>" es un envío a una persona, no una compra
     r=pg.evaluate("""(()=>SYNC.parseMail({from:'servicioalcliente@netinterbank.com.pe',subject:'Ruben, realizaste un consumo con tu Tarjeta Interbank Visa Débito Clásica',
       text:'Ruben, realizaste un consumo con tu Tarjeta Interbank Visa Débito Clásica Conoce el detalle: Tarjeta: ****7148 Comercio: BIM-DORIS MARGARITA RON Monto: S/. 10.00 Fecha: 05/05/2026 Hora: 02:03 PM',

@@ -25,7 +25,7 @@ function cat(s){s=String(s||'').toLowerCase();
 /* "soy yo mismo" (traspaso entre tus cuentas, no gasto ni ingreso): se arma a partir del nombre de quien inició sesión, para que funcione con cualquier usuario, no solo con un nombre fijo */
 const OWN_DEFAULT=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos[\s-]+bernardo|^ru\*+|^(?=.*\bru\*)\s*(?:(?:ru|gu|ra|be)\*+\s*){2,4}$/i;
 function buildOwnRe(nombre){const W=String(nombre||'').normalize('NFC').trim().split(/\s+/).filter(Boolean);if(W.length<2)return null;
- const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),first=W[0],last=W[W.length-1],secondLast=W.length>2?W[W.length-2]:'';
+ /* las tildes no cuentan: el perfil dice "Rubén" y el banco puede escribir "Ruben" (o al revés) */const AC={a:'áàä',e:'éèë',i:'íìï',o:'óòö',u:'úùü'},acc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[aeiou]/gi,c=>'['+c+AC[c.toLowerCase()]+']'),esc=s=>acc(s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),first=W[0],last=W[W.length-1],secondLast=W.length>2?W[W.length-2]:'';
  const alt=['^\\s*'+esc(first)+'\\b'];/* el nombre, solo o seguido de lo que sea */
  if(secondLast&&last)alt.push(esc(secondLast)+'[\\s-]+'+esc(last));/* los apellidos juntos, sin el nombre */
  const inits=W.map(w=>esc(w.slice(0,2)));alt.push('^'+inits[0]+'\\*+');/* nombre enmascarado solo: "Ru***" */
@@ -327,5 +327,5 @@ async function cloudPut(obj,nm){try{const tk=await token();if(!tk)return{err:'au
  const r=await fetch(nm?CLOUD.replace('sift.json','sift-respaldo-'+nm+'.json'):CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:str});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
 async function myProfile(){try{return JSON.parse(LS.getItem('perfil.cta')||'null')}catch(e){return null}}
 /* vuelve a leer correos puntuales (avisos sin reconocer) cuando mejora la lectura */async function fetchByIds(ids){if(!ids||!ids.length)return [];const tk=await token();if(!tk)return null;return bodies(ids,tk)}
-window.SYNC={bankOf,fetchByIds,fetchMissing,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+window.SYNC={isOwn:s=>OWN.test(s),bankOf,fetchByIds,fetchMissing,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();
