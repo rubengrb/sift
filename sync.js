@@ -19,8 +19,17 @@ function cat(s){s=String(s||'').toLowerCase();
  if(/hidrandina|luz del sur|sedapal|enel|agua/.test(s))return'Luz y agua';
  if(/entel|movistar|claro|bitel|wow ?tel|internet|inlearning/.test(s))return'Telefonía e internet';
  if(/anthropic|netflix|spotify|prime|youtube|apple|google/.test(s))return'Suscripciones';
- if(/kfc|chicken|cevicher|restaur|pizza|tai loy|chifa|izi\*|bembos|burger|quebotana|pollo|cafe|coffee|starbucks|cinerama|rex|plaza/.test(s))return'Comida y ocio';
- if(/falabella|ecommerce|tizza|carteras|compra|dp |pvea|tienda|saga|ripley|mercado/.test(s))return'Compras';
+ if(/sodimac|promart|maestro|ferreter|cocinas|muebles|colchon|colchón|limpieza/.test(s))return'Hogar';
+ if(/veterinar|petshop|pet ?shop|mascota|kivet/.test(s))return'Mascotas';
+ if(/seguro|rimac|rímac|la positiva|mapfre|sunarp|reniec|notari|migraciones|tramite|trámite/.test(s))return'Seguros y trámites';
+ if(/gimnasio|\bgym\b|piscina|natacion|nataci[oó]n|futbol|fútbol|fulbito|smart ?fit|sportlife|bodytech/.test(s))return'Deporte y actividades';
+ if(/supermerc|tottus|wong|vivanda|plaza ?vea|pvea|mercado|bodega|minimarket/.test(s))return'Mercado y supermercado';
+ if(/universidad|colegio|instituto|curso|udemy|coursera|libreria|librería|matricula|matrícula|senati/.test(s))return'Educación';
+ if(/peluquer|barber|sephora|zara|h&m|ropa|boutique/.test(s))return'Ropa y cuidado personal';
+ if(/cinerama|cineplanet|cinemark|cinestar|teleticket|joinnus/.test(s))return'Entretenimiento';
+ if(/kfc|chicken|cevicher|restaur|pizza|tai loy|chifa|izi\*|bembos|burger|quebotana|pollo|cafe|coffee|starbucks|rappi|pedidosya|delivery/.test(s))return'Restaurantes y delivery';
+ if(/rex|plaza/.test(s))return'Comida y ocio';
+ if(/falabella|ecommerce|tizza|carteras|compra|dp |tienda|saga|ripley/.test(s))return'Compras';
  return'Otros'}
 /* "soy yo mismo" (traspaso entre tus cuentas, no gasto ni ingreso): se arma a partir del nombre de quien inició sesión, para que funcione con cualquier usuario, no solo con un nombre fijo */
 const OWN_DEFAULT=/^\s*rub[eé]n(\s+g|\s+gu|\b.*ramos)|ramos[\s-]+bernardo|^ru\*+|^(?=.*\bru\*)\s*(?:(?:ru|gu|ra|be)\*+\s*){2,4}$/i;

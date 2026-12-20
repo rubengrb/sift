@@ -1837,6 +1837,45 @@ with sync_playwright() as p:
         select:document.querySelectorAll('select').length})""")
     chk('[controles] Ninguna pantalla usa controles nativos del navegador (datalist/select)',
         _nat=={'datalist':0,'conLista':[],'select':0},_nat)
+    # Elegir categoría: orden por uso, chips y las 3 categorías extra
+    pg.evaluate("""(()=>{window.__bk5=JSON.stringify(D.G);localStorage.removeItem('cat.orden');localStorage.removeItem('cat.vista');
+      for(let i=0;i<40;i++)D.G.push(['2026-09-06','09:00','BBVA','Mascotas',5,'Veterinaria Test','Yape',null,'ord'+i,0,'','ord'+i])})()""")
+    def _abre():
+        pg.evaluate("(()=>{closeAll();popup(D.G.find(r=>r[8]==='ord0'),'g')})()");pg.wait_for_timeout(600)
+        pg.evaluate("[...document.querySelectorAll('#pov.on #pop button')].find(b=>/Cambiar categoría/.test(b.textContent)).click()");pg.wait_for_timeout(600)
+    _nm="[...document.querySelectorAll('#pov.on #pop .cc-r .cc-n')].map(e=>e.textContent)"
+    _abre();_uso=pg.evaluate(_nm)
+    pg.evaluate("localStorage.setItem('cat.orden','fijo')");_abre();_fijo=pg.evaluate(_nm)
+    pg.evaluate("localStorage.setItem('cat.vista','chips')");_abre()
+    _chips=pg.evaluate("[document.querySelectorAll('#pov.on #pop .qk button').length,document.querySelectorAll('#pov.on #pop .cc-r').length]")
+    pg.evaluate("localStorage.setItem('cat.vista','lista')")
+    _cat={'uso':_uso,'fijo':_fijo,'chips':_chips[0],'sinFilas':_chips[1]}
+    chk('[categorías] Elegir categoría ordena por uso (la más usada primero, "Otros gastos" al final)',_cat['uso'].index('Mascotas')<_cat['fijo'].index('Mascotas') and _cat['uso'][-1]=='Otros gastos',(_cat['uso'],_cat['fijo']))
+    # Volver (‹) desde "Aplicar a..." y cerrar (✕) no debe reabrir la ventana anterior
+    _abre()
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/Hogar/.test(b.textContent)).click()");pg.wait_for_timeout(700)
+    pg.evaluate("document.querySelector('#pov.on #pop .cc-hb').click()");pg.wait_for_timeout(800)
+    pg.evaluate("document.querySelector('#pov.on #pop .px[aria-label=Cerrar]').click()");pg.wait_for_timeout(900)
+    _vv=pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop');return [window.__ps.length,p?p.innerText.slice(0,30):'cerrado']})()")
+    chk('[categorías] Tras volver (‹) desde "Aplicar a..." y cerrar (✕), no reaparece "Aplicar a..." sino el detalle',_vv[0]==0 and 'Aplicar' not in _vv[1] and 'Hogar' not in _vv[1],_vv)
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    # Ajustes: opciones para elegir categoría (lista/chips) y orden
+    pg.evaluate("openCfg(false,'ajustes')");pg.wait_for_timeout(900)
+    _aj=pg.evaluate("document.querySelector('#pov.on #pop').innerText")
+    chk('[ajustes] Aparecen "Categorías" (Lista/Chips) y "Orden" (Más usadas/Fijo) en Apariencia',all(x in _aj for x in ['Chips','Más usadas','Fijo']) and _aj.index('Chips')<_aj.index('TUS DATOS'),_aj[:400])
+    pg.evaluate("closeAll();localStorage.removeItem('cat.orden');localStorage.removeItem('cat.vista');D.G=JSON.parse(window.__bk5);save()");pg.wait_for_timeout(300)
+    # tarjeta fija con el movimiento en "Elegir categoría" y en "Aplicar a..."
+    pg.evaluate("D.G.push(['2026-09-06','09:00','BBVA','Mascotas',5,'Veterinaria Test','Yape',null,'ord0',0,'','ord0'])")
+    _abre()
+    _mk1=pg.evaluate("(()=>{const w=document.querySelector('#pov.on #pop .mvk');return w?[getComputedStyle(w).position,w.innerText.includes('Veterinaria Test'),w.innerText.includes('S/ 5.00')]:null})()")
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(b=>/Hogar/.test(b.textContent)).click()");pg.wait_for_timeout(700)
+    _mk2=pg.evaluate("(()=>{const w=document.querySelector('#pov.on #pop .mvk');return !!w&&w.innerText.includes('Veterinaria Test')})()")
+    pg.evaluate("closeAll();D.G=D.G.filter(r=>r[8]!=='ord0');save()");pg.wait_for_timeout(200)
+    chk('[categorías] Elegir categoría y "Aplicar a..." muestran fija la tarjeta del movimiento (nombre y monto)',_mk1==['sticky',True,True] and _mk2,(_mk1,_mk2))
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    chk('[categorías] Con orden fijo se mantiene el orden de siempre',_cat['fijo'][0]=='Transferencias a terceros' and _cat['fijo']!=_cat['uso'],_cat['fijo'][:3])
+    chk('[categorías] Incluye Hogar, Mascotas y Seguros y trámites',all(x in _cat['fijo'] for x in ['Hogar','Mascotas','Seguros y trámites','Deporte y actividades','Familia y regalos']),_cat['fijo'])
+    chk('[categorías] En modo chips se muestran como chips, sin filas',_cat['chips']==len(_cat['fijo']) and _cat['sinFilas']==0,(_cat['chips'],_cat['sinFilas']))
     chk('[correos/filtros] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     b.close()
