@@ -27,7 +27,7 @@ function cat(s){s=String(s||'').toLowerCase();
  if(/universidad|colegio|instituto|curso|udemy|coursera|libreria|librería|matricula|matrícula|senati/.test(s))return'Educación';
  if(/peluquer|barber|sephora|zara|h&m|ropa|boutique/.test(s))return'Ropa y cuidado personal';
  if(/cinerama|cineplanet|cinemark|cinestar|teleticket|joinnus/.test(s))return'Entretenimiento';
- if(/kfc|chicken|cevicher|restaur|pizza|tai loy|chifa|izi\*|bembos|burger|quebotana|pollo|cafe|coffee|starbucks|rappi|pedidosya|delivery/.test(s))return'Restaurantes y delivery';
+ if(/kfc|chicken|cevicher|restaur|pizza|tai loy|chifa|izi\*|bembos|burger|quebotana|pollo|poller|cafe|coffee|starbucks|rappi|pedidosya|delivery/.test(s))return'Restaurantes y delivery';
  if(/rex|plaza/.test(s))return'Comida y ocio';
  if(/falabella|ecommerce|tizza|carteras|compra|dp |tienda|saga|ripley/.test(s))return'Compras';
  return'Otros'}
