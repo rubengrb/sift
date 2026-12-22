@@ -5,6 +5,8 @@ Sale con código 1 si algo falla (bloquea la publicación)."""
 import sys,datetime
 from playwright.sync_api import sync_playwright
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8921/index.html'
+# titular de los datos de prueba (la app lo aprende del saludo del banco); la relectura única se prueba aparte
+TIT="""try{if(!localStorage.getItem('perfil.tit'))localStorage.setItem('perfil.tit',JSON.stringify({full:'RUBEN GUILLERMO RAMOS BERNARDO',nom:2}));localStorage.setItem('nm.v','1')}catch(e){}"""
 FALLOS=[];OK=[]
 def chk(nombre,cond,det=''):
     (OK if cond else FALLOS).append(nombre+('' if cond else f'  → {det}'))
@@ -15,7 +17,7 @@ def popOpen(pg): return pg.evaluate("!!document.querySelector('#pov.on #pop')")
 with sync_playwright() as p:
     b=p.chromium.launch()
     for modo in ('hoja',):
-        ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+        ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);ctx.add_init_script(TIT);pg=ctx.new_page()
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         # Sin reloj congelado: los cierres usan temporizadores reales
         pg.goto(URL);pg.wait_for_timeout(250)
@@ -93,7 +95,7 @@ with sync_playwright() as p:
         ctx.close()
     # 5) Sesión: borrar datos muestra el tour; conservar va directo al inicio; volver de Microsoft no deja el botón colgado
     for modo_s,txt in (('conservar','conservarlos'),('borrar','borrarlos')):
-        ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+        ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);ctx.add_init_script(TIT);pg=ctx.new_page()
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.goto(URL);pg.wait_for_timeout(1600)
         pg.evaluate("openCfg(false)");pg.wait_for_timeout(900)
@@ -126,7 +128,7 @@ with sync_playwright() as p:
     # 7) Con la sesión abierta, volver atrás nunca muestra el tour ni el inicio de sesión
     src=open(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','sync.js')).read() if __import__('os').path.exists(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','sync.js')) else ''
     chk('[sesión] Ir a Microsoft no deja el tour en el historial',bool(src) and 'location.href=AUTH' not in src and src.count("location.replace(AUTH+'authorize?'")==2,'sync.js usa location.href')
-    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);ctx.add_init_script(TIT);pg=ctx.new_page()
     pg.goto(URL);pg.wait_for_timeout(1500)
     pg.evaluate("localStorage.setItem('sess.out','1');localStorage.removeItem('ms.tok');0")
     pg.reload();pg.wait_for_timeout(1800)
@@ -143,7 +145,7 @@ with sync_playwright() as p:
     else: chk('[sesión] Preparar el caso de volver atrás',False,'no apareció el inicio de sesión para probar')
     ctx.close()
     # 9) Pendientes de "Estado de tus datos": filas tocables que llevan a resolverlos
-    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);ctx.add_init_script(TIT);pg=ctx.new_page()
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL);pg.wait_for_timeout(1600);pg.click('#updts');pg.wait_for_timeout(900)
     n=pg.evaluate("document.querySelectorAll('#pop .hv.bad').length");tp=pg.evaluate("document.querySelectorAll('#pop .hlr.tap').length")
@@ -160,7 +162,7 @@ with sync_playwright() as p:
     chk('[pendientes] Sin errores de JavaScript',not errs,errs[:2])
     ctx.close()
     # 10) Perfil y Ajustes en ventana flotante (como antes), con sus funciones
-    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);pg=ctx.new_page()
+    ctx=b.new_context(viewport={'width':360,'height':804},is_mobile=True,has_touch=True);ctx.add_init_script(TIT);pg=ctx.new_page()
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(URL);pg.wait_for_timeout(1600);pg.click('#prf');pg.wait_for_timeout(900)
     chk('[perfil] Perfil se abre en ventana flotante, no en página',pg.evaluate("!!document.querySelector('#pov.on.sheet:not(.pgm) #pop')") and not pg.evaluate("document.documentElement.classList.contains('pgon')"))
@@ -775,11 +777,11 @@ with sync_playwright() as p:
       const a=mail('Ruben Ram***'),b=mail('Rubén Ramos B***'),c=mail('Carmen Ros***');
       const gG=D.G,gP=D.P,gC=D.conf;D.conf={};
       D.G=[['2026-12-19','11:06','Scotiabank','Transferencias a terceros',50,'Ruben Ram***','Plin','Cuenta Sueldo ***7341','784.444.019.6735',0,'','po1'],['2026-12-19','11:07','Scotiabank','Transferencias a terceros',1.5,'Carmen Ros***','Plin',null,'9',0,'','po2']];D.P=[];
-      fixMedio();const rep={g:D.G.map(r=>r[5]).join('|'),p:D.P.map(r=>r[4]+':'+r[3]+':'+r[8]).join('|')};
+      fixMedio();applyConf();const antes=D.G.length,lst=nmList().map(o=>o.id+o.to).join();D.nmv={po1:{to:'P'}};applyNmv();delete D.nmv;const rep={antes,lst,g:D.G.map(r=>r[5]).join('|'),p:D.P.map(r=>r[4]+':'+r[3]+':'+r[8]).join('|')};
       D.G=gG;D.P=gP;D.conf=gC;if(old===null)localStorage.removeItem('perfil.cta');else localStorage.setItem('perfil.cta',old);
       return {a:a.tipo,b:b.tipo,c:c.tipo,rep}}""")
     chk('[scotiabank] Un envío a tu propio nombre es entre tus cuentas aunque el banco omita la tilde, y lo ya guardado como gasto se corrige',
-        _po=={'a':'propia','b':'propia','c':'gasto','rep':{'g':'Carmen Ros***','p':'Ruben Ram***:50:po1'}},_po)
+        _po=={'a':'propia','b':'propia','c':'gasto','rep':{'antes':2,'lst':'po1P','g':'Carmen Ros***','p':'Ruben Ram***:50:po1'}},_po)
     # Interbank: consumo con tarjeta (campos Tarjeta/Comercio/Monto/Fecha/Hora separados); "BIM-<nombre>" es un envío a una persona, no una compra
     r=pg.evaluate("""(()=>SYNC.parseMail({from:'servicioalcliente@netinterbank.com.pe',subject:'Ruben, realizaste un consumo con tu Tarjeta Interbank Visa Débito Clásica',
       text:'Ruben, realizaste un consumo con tu Tarjeta Interbank Visa Débito Clásica Conoce el detalle: Tarjeta: ****7148 Comercio: BIM-DORIS MARGARITA RON Monto: S/. 10.00 Fecha: 05/05/2026 Hora: 02:03 PM',
@@ -1864,6 +1866,59 @@ with sync_playwright() as p:
     _aj=pg.evaluate("document.querySelector('#pov.on #pop').innerText")
     chk('[ajustes] Aparecen "Categorías" (Lista/Chips) y "Orden" (Más usadas/Fijo) en Apariencia',all(x in _aj for x in ['Chips','Más usadas','Fijo']) and _aj.index('Chips')<_aj.index('TUS DATOS'),_aj[:400])
     pg.evaluate("closeAll();localStorage.removeItem('cat.orden');localStorage.removeItem('cat.vista');D.G=JSON.parse(window.__bk5);save()");pg.wait_for_timeout(300)
+    # ---- Nombre del titular: palabra por palabra, para cualquier usuario ----
+    _nm=pg.evaluate("""()=>{const K=['perfil.cta','perfil.tit','perfil.nombre'],old=K.map(k=>localStorage.getItem(k));const malos=[];
+      const U=[[{full:'RUBEN GUILLERMO RAMOS BERNARDO',nom:2},{'Rubn Guillermo Ramos Bernardo':'mia','RubnGuillermoRamosBernardo':'mia','RUBEN GUILLERMO RAMOS BERNARDO':'mia','Ruben Ram***':'mia','Ru*** Gu*** Ra*** Be***':'mia','PLIN-RUBEN G RAMOS B':'mia','Ramos Bernardo Ruben':'mia','Ruben Guillermo Ramos Bernardo Interbank':'mia','RUBEN GUILLERMO RAMO S BERNARDO':'mia','Ramos-bernardo-ruben Guiller':'mia','Ruben Guillermo Ramos Bernardo (Sip / Ag':'mia','Ruben Quispe Torres':'otro','Ruben Ramos Quispe':'otro','Carlos Ramos Bernardo':'otro','Ruben':'duda','Ru***':'duda','ALEXANDER ALFONSO DAMIAN CAMAC':'otro'}],
+       [{full:'MARIA JOSE NUÑEZ PEÑA'},{'Mara Jose Nuez Pea':'mia','Maria Jose Nunez Pena':'mia','Maria Nun***':'mia','Maria Lopez Diaz':'otro','Mar***':'duda'}],
+       [{full:'JOSE LUIS DE LA CRUZ GARCIA'},{'Jos Luis De La Cruz Garca':'mia','Jose Cruz G':'mia','JOSE LUIS CR':'mia','Jose Perez':'otro','Jose De La Torre':'otro'}]];
+      localStorage.removeItem('perfil.cta');localStorage.removeItem('perfil.nombre');
+      U.forEach(([t,C])=>{localStorage.setItem('perfil.tit',JSON.stringify(t));Object.keys(C).forEach(n=>{const g=SYNC.ownCls(n);if(g!==C[n])malos.push(n+': '+g)})});
+      /* solo con el nombre corto de Microsoft: lo que no alcanza queda en duda, no se adivina */
+      localStorage.removeItem('perfil.tit');localStorage.setItem('perfil.cta',JSON.stringify({nombre:'Rubén Ramos',correo:'a@b.c'}));
+      const corto=['Ruben Ram***','Rubn Guillermo Ramos Bernardo','Ruben Quispe Torres'].map(n=>SYNC.ownCls(n)).join();
+      const fb=(n,quien)=>({id:'nmf',from:'notificaciones@pe.notificaciones.bancofalabella.com',subject:'Comprobante de transferencia',received:'2026-12-22T13:06:49Z',text:(quien||'RUBEN GUILLERMO RAMOS BERNARDO')+', tu transferencia está lista La transferencia al número celular de '+n+' de S/60.00 se ha realizado exitosamente. Detalle Cuenta Cargo Cuenta Ahorro Soles Nro. de cuenta 54888828880257 Destinatario '+n+' CCI 999 Monto de transferencia S/60.00 Comisión S/0.00 Fecha 2026-12-22T08:06:00 Hora 08:06 Nro. de operación 122208063910'});
+      SYNC.aprender([fb('X','PEDRO PABLO SOTO DIAZ')]);const ajeno=!!(JSON.parse(localStorage.getItem('perfil.tit')||'{}').full);
+      SYNC.aprender([fb('Rubn Guillermo Ramos Bernardo')]);const ap=JSON.parse(localStorage.getItem('perfil.tit')).full;
+      const t=n=>{const x=SYNC.parseMail(fb(n)).row;return x.tipo+(x.porConfirmar?'?':'')};
+      const r={malos,corto,ajeno,ap,f:[t('Rubn Guillermo Ramos Bernardo'),t('ALEXANDER ALFONSO DAMIAN CAMAC'),t('Ruben Quispe Torres'),t('Ruben')].join()};
+      /* otra cuenta de Microsoft en el mismo teléfono: no hereda el nombre aprendido */
+      localStorage.setItem('perfil.cta',JSON.stringify({nombre:'Ana Soto Diaz',correo:'ana@b.c'}));r.otraCta=SYNC.ownCls('Rubn Guillermo Ramos Bernardo')+SYNC.ownCls('Ana Soto D***');
+      localStorage.removeItem('perfil.cta');localStorage.removeItem('perfil.tit');r.sinNombre=SYNC.ownCls('Ruben Ramos');
+      K.forEach((k,i)=>old[i]===null?localStorage.removeItem(k):localStorage.setItem(k,old[i]));return r}""")
+    chk('[nombre] Reconoce al titular con tildes, letras perdidas, pegado o cortado, y no confunde a otra persona (3 usuarios)',_nm['malos']==[],_nm['malos'])
+    chk('[nombre] Con solo el nombre corto, lo que no alcanza queda en duda',_nm['corto']=='mia,duda,otro',_nm['corto'])
+    chk('[nombre] Aprende el nombre completo del saludo del banco y no el de otra persona',_nm['ap']=='RUBEN GUILLERMO RAMOS BERNARDO' and not _nm['ajeno'],_nm)
+    chk('[falabella] "Rubn Guillermo Ramos Bernardo" es tuyo, otra persona es gasto y "Ruben" queda por confirmar',_nm['f']=='propia,gasto,gasto,propia?',_nm['f'])
+    chk('[nombre] El nombre aprendido no pasa a otra cuenta, y sin nombre no se adivina',_nm['otraCta']=='otromia' and _nm['sinNombre']=='otro',_nm)
+    # Movimientos por corregir: nada se mueve solo; se ve la lista, se descarta uno y se corrige el resto
+    pg.evaluate("""()=>{closeAll();window.__s=['perfil.cta','perfil.tit','nm.pg'].map(k=>[k,localStorage.getItem(k)]);window.__d=JSON.stringify(D);
+      localStorage.setItem('perfil.cta',JSON.stringify({nombre:'Rubén Ramos',correo:'a@b.c'}));localStorage.setItem('perfil.tit',JSON.stringify({full:'RUBEN GUILLERMO RAMOS BERNARDO',correo:'a@b.c'}));localStorage.removeItem('nm.pg');
+      D.conf={};D.G=[['2026-12-22','08:06','Banco Falabella','Transferencias a terceros',60,'Rubn Guillermo Ramos Bernardo','Celular','Cuenta','122',0,'','q1'],['2026-12-22','08:59','Banco Falabella','Transferencias a terceros',4,'ALEXANDER ALFONSO DAMIAN CAMAC','Celular','Cuenta','123',0,'','q2'],['2026-12-21','08:06','Banco Falabella','Transferencias a terceros',7,'RubnGuillermoRamosBernardo','Celular','Cuenta','124',0,'','q4']];
+      D.P=[['2026-12-19','11:06','Scotiabank',35,'Interbank',0,'Cuenta Sueldo','784.1','q3']];
+      mergeMails([{from:'bancadigital@scotiabank.com.pe',subject:'Constancia de operación - Transferencia Plin',text:'Hola Ruben, Esta es la constancia de tu transferencia Plin: Pagaste con Plin Ruben Quispe T*** S/ 35.00 Fecha y hora 19 dic. 2026 - 11:06 a. m. Origen Cuenta Sueldo *** ***7341 Destino *** *** 159 Plin Comisión Gratis N° de operación 784.1 Muchas gracias.',id:'q3',received:'2026-12-19T16:06:00Z'}]);applyConf()}""")
+    _n0=pg.evaluate("[D.G.length,D.P.length,nmList().map(o=>o.id+o.to).join(),healthInfo().bad.includes('corregir')]")
+    pg.evaluate("healthSheet()");pg.wait_for_timeout(700)
+    pg.evaluate("document.querySelector('#pop [data-k=\"Movimientos por corregir\"]').click()");pg.wait_for_timeout(700);pg.screenshot(path='/tmp/nm.png')
+    _n1=pg.evaluate("document.querySelector('#pov.on #pop').innerText")
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .cc-r')].find(r=>/RubnGuillermo/.test(r.textContent)).querySelector('.px').click()");pg.wait_for_timeout(700)
+    pg.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Sí, dejar como está').click()");pg.wait_for_timeout(1000)
+    _n2=pg.evaluate("[nmList().length,D.G.length,(document.querySelector('#pov.on #pop')||{}).innerText||'']")
+    pg.evaluate("[...document.querySelectorAll('#pov.on #pop .pc1')].find(b=>/^Corregir/.test(b.textContent)).click()");pg.wait_for_timeout(700);pg.screenshot(path='/tmp/nm2.png')
+    pg.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Sí, corregir').click()");pg.wait_for_timeout(1000)
+    _n3=pg.evaluate("[D.G.map(r=>r[11]).sort().join(),D.P.map(r=>r[8]).sort().join(),nmList().length]")
+    pg.evaluate("()=>{closeAll();D=JSON.parse(window.__d);window.__s.forEach(([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v));save();refresh()}");pg.wait_for_timeout(500)
+    chk('[corregir] La regla nueva no mueve nada sola: lo muestra en Estado de tus datos',_n0==[3,1,'q1P,q4P,q3G',True],_n0)
+    chk('[corregir] La lista separa los que pasan a Cuentas propias y a Gastos, con su monto',all(x in _n1 for x in ['S/ 67.00','S/ 35.00','Corregir 3 movimientos']),_n1)
+    chk('[corregir] La ✕ deja uno como está, sin moverlo',_n2[0]==2 and _n2[1]==3 and 'Corregir 2 movimientos' in _n2[2],_n2)
+    chk('[corregir] Al confirmar, cada movimiento pasa a su lado una sola vez',_n3==['q2,q3,q4','q1',0],_n3)
+    # Relectura única: encuentra los traspasos guardados que fueron a otra persona, sin mover nada
+    _sc=pg.evaluate("""async()=>{const d=JSON.stringify(D),L=['nm.pg','nm.v','perfil.cta'].map(k=>[k,localStorage.getItem(k)]),f=SYNC.fetchByIds,g=SYNC.signedIn;localStorage.setItem('perfil.cta',JSON.stringify({nombre:'Rubén Ramos',correo:'a@b.c'}));localStorage.removeItem('nm.pg');localStorage.removeItem('nm.v');
+      const ml=(id,n)=>({from:'bancadigital@scotiabank.com.pe',subject:'Constancia de operación - Transferencia Plin',text:'Hola Ruben, Esta es la constancia de tu transferencia Plin: Pagaste con Plin '+n+' S/ 35.00 Fecha y hora 19 dic. 2026 - 11:06 a. m. Origen Cuenta Sueldo *** ***7341 Destino *** *** 159 Plin Comisión Gratis N° de operación 1. Muchas gracias.',id,received:'2026-12-19T16:06:00Z'});
+      const T={z1:'Ruben Ram***',z2:'Ruben Quispe T***',z3:'Ruben Soto P***'};D.nmx=[];D.nmv={};D.G=[];D.P=Object.keys(T).map((id,i)=>['2026-12-19','11:0'+i,'Scotiabank',35,'Interbank',0,'Cuenta','n'+i,id]);D.conf={};D.conf[key('2026-12-19','11:02','Scotiabank',35)]='y';
+      SYNC.signedIn=()=>true;SYNC.fetchByIds=async ids=>ids.map(i=>ml(i,T[i]));await nmScan();const r=[nmList().map(o=>o.id+o.to).join(),D.P.length,localStorage.getItem('nm.v')];
+      SYNC.signedIn=()=>true;SYNC.fetchByIds=async()=>null;localStorage.removeItem('nm.v');await nmScan();r.push(localStorage.getItem('nm.v'));
+      SYNC.fetchByIds=f;SYNC.signedIn=g;D=JSON.parse(d);L.forEach(([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v));return r}""")
+    chk('[corregir] La relectura encuentra los envíos a otra persona, respeta lo confirmado y se reintenta si no hubo sesión',_sc==['z2G',3,'1',None],_sc)
     # Registrar gasto: sin categoría marcada; se marca sola solo si se reconoce lo escrito
     pg.evaluate("()=>{closeAll();quickForm('g')}");pg.wait_for_timeout(800)
     _q=lambda:pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop');const on=[...p.querySelector('.qk').querySelectorAll('button.on')].map(b=>b.textContent);const ok=p.querySelector('.pcf .pc1');return {on,dis:ok.disabled,er:p.querySelector('.cc-er').textContent,lb:[...p.querySelectorAll('.cc-f')].map(e=>e.textContent)[1]}})()")

@@ -40,12 +40,45 @@ function buildOwnRe(nombre){const W=String(nombre||'').normalize('NFC').trim().s
  const inits=W.map(w=>esc(w.slice(0,2)));alt.push('^'+inits[0]+'\\*+');/* nombre enmascarado solo: "Ru***" */
  if(inits.length>1)alt.push('^(?=.*\\b'+inits[0]+'\\*)\\s*(?:(?:'+inits.join('|')+')\\*+\\s*){2,4}$');/* nombre completo enmascarado, en cualquier orden */
  try{return new RegExp(alt.join('|'),'i')}catch(e){return null}}
-let __ownCache=null,__ownKey;
-const OWN={test(s){let n='';try{n=(JSON.parse(localStorage.getItem('perfil.cta')||'null')||{}).nombre||''}catch(e){}
-  /* los bancos anteponen el medio al nombre ("PLIN-RUBEN ...", "YAPE RUBEN ..."): se quita antes de comparar */
-  s=String(s==null?'':s).replace(/^\s*(?:plin|yape|lukita|tunki|bim|agora)\b\s*[-–:]?\s*/i,'');
-  if(n!==__ownKey){__ownKey=n;__ownCache=(n&&buildOwnRe(n))||OWN_DEFAULT}
-  return __ownCache.test(s)}};const bkName=v=>{v=String(v||'').trim();if(!v)return '';if(/agora|\bsip\b|\boh!?(\b|$)/i.test(v))return 'Agora';const K=[[/interbank/i,'Interbank'],[/\bbcp\b|cr[eé]dito del per/i,'BCP'],[/bbva|continental/i,'BBVA'],[/scotia/i,'Scotiabank'],[/falabella/i,'Banco Falabella'],[/ripley/i,'Banco Ripley'],[/pichincha/i,'Banco Pichincha'],[/banbif|interamericano/i,'BanBif'],[/mibanco/i,'Mibanco'],[/naci[oó]n/i,'Banco de la Nación'],[/gnb/i,'Banco GNB']];for(const[r,n]of K)if(r.test(v))return n;/* banco que no está en la lista: el nombre del correo, sin S.A. y con mayúscula inicial */return v.replace(/\s*S\.?\s*A\.?\s*A?\.?$/i,'').replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).slice(0,40)};
+/* ¿el nombre del correo es el del titular? Compara palabra por palabra con su nombre completo y responde:
+   'mia' (su primer nombre y al menos un apellido, sin nada que contradiga), 'otro' (hay un nombre o apellido que no es suyo) o 'duda'.
+   Tolera tildes, la letra con tilde perdida ("Rubn"), nombres pegados, iniciales y nombres cortados ("Ram***"). */
+const nf=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const NPART=/^(de|del|la|las|los|san|santa|y)$/;
+const NRUIDO=new Set('interbank bcp bbva scotiabank falabella banbif pichincha mibanco agora yape plin lukita tunki bim banco cuenta cta ahorro ahorros soles con de del la las los san santa y'.split(' '));
+const nVar=w=>[nf(w),nf(String(w).normalize('NFC').replace(/[áéíóúüñ]/gi,''))];
+const nPierde=(a,b)=>{if(a.length<4||b.length!==a.length-1)return false;for(let i=1;i<a.length;i++)if(/[aeioun]/.test(a[i])&&a.slice(0,i)+a.slice(i+1)===b)return true;return false};
+const nEq=(w,x)=>{const m=/^([a-z]+)\*+$/.exec(x);if(m)return nVar(w).some(v=>v.startsWith(m[1]));if(/^[a-z]\.?$/.test(x))return nf(w)[0]===x[0];return nVar(w).includes(x)||nPierde(nf(w),x)};
+/* separa nombres y apellidos: los dos últimos son apellidos (sin contar "de", "la"…) */
+function nPartes(n,nom){const W=String(n||'').normalize('NFC').trim().split(/\s+/).filter(w=>w&&!NPART.test(nf(w)));if(W.length<2)return null;const c=W.length===2?1:Math.max(1,Math.min(nom||W.length-2,W.length-1));return{nom:W.slice(0,c),ape:W.slice(c),completo:W.length>=4}}
+function nClas(W,s,completo){s=String(s==null?'':s).replace(/^\s*(?:plin|yape|lukita|tunki|bim|agora)\b\s*[-–:]?\s*/i,'').replace(/(\S)\s*\(.*$/,'$1');/* lo que va entre paréntesis es el banco o el medio */
+ if(!/\s/.test(s.trim()))s=s.replace(/([a-záéíóúüñ])([A-ZÁÉÍÓÚÑ])/g,'$1 $2');
+ const T=nf(s).replace(/[^a-z*.\s]/g,' ').split(/\s+/).filter(t=>/[a-z]/.test(t)&&!NRUIDO.has(t));const uN=new Set(),uA=new Set();let x=0;
+ for(const t of T){let i=W.nom.findIndex((w,k)=>!uN.has(k)&&nEq(w,t));if(i>=0){uN.add(i);continue}i=W.ape.findIndex((w,k)=>!uA.has(k)&&nEq(w,t));if(i>=0){uA.add(i);continue}/* la última palabra puede venir cortada sin asteriscos: "RUBEN GUILLERMO RA" */if(t===T[T.length-1]&&t.length>=2&&T.length>1){const pre=w=>nVar(w).some(v=>v.startsWith(t));i=W.ape.findIndex((w,k)=>!uA.has(k)&&pre(w));if(i>=0){uA.add(i);continue}i=W.nom.findIndex((w,k)=>!uN.has(k)&&pre(w));if(i>=0){uN.add(i);continue}}x++}
+ /* nombre completo con las palabras mal separadas: "RAMO S BERNARDO" */if(completo){const J=T.join(''),N=W.nom.map(nf).join(''),A=W.ape.map(nf).join('');if(J.includes(N+A)||J.includes(A+N))return'mia'}
+ const n0=uN.has(0),a=uA.size;
+ if(n0&&W.ape.length>1&&a===W.ape.length&&x<2)return'mia';
+ if(x)return n0&&a&&!completo?'duda':'otro';
+ if(n0&&a)return'mia';return n0||(uN.size&&a)?'duda':'otro'}
+const LSJ=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+/* nombre completo: el que saluda el banco en sus correos; si no hay, el del Perfil si trae al menos 3 palabras; si no, el de la cuenta de Microsoft */
+function titular(){const c=LSJ('perfil.cta')||{},t=LSJ('perfil.tit');if(t&&t.full&&(!t.correo||!c.correo||t.correo===c.correo))return{n:t.full,nom:t.nom||0,ok:1};
+ let p='';try{p=(localStorage.getItem('perfil.nombre')||'').trim()}catch(e){}if(p.split(/\s+/).length>=3)return{n:p,nom:0,ok:p.split(/\s+/).length>=4};
+ return{n:c.nombre||'',nom:0,ok:String(c.nombre||'').trim().split(/\s+/).length>=4}}
+/* aprende el nombre del saludo: Falabella lo escribe completo y BCP trae solo los nombres (sirve para saber dónde empiezan los apellidos) */
+function aprender(mails){const c=LSJ('perfil.cta')||{},cw=String(c.nombre||'').trim().split(/\s+/).filter(Boolean);let t=LSJ('perfil.tit')||{};if(t.correo&&c.correo&&t.correo!==c.correo)t={};let ch=0;
+ (mails||[]).forEach(m=>{const b=bankOf(m.from);if(b!=='Banco Falabella'&&b!=='BCP')return;const x=norm(m.text).slice(0,3000);
+  if(b==='Banco Falabella'){const q=/(?:^|[.\]!]\s*|\s)((?:[A-ZÁÉÍÓÚÜÑ]{2,}\s+){2,6}[A-ZÁÉÍÓÚÜÑ]{2,}),\s*tu transferencia est[aá] lista/.exec(x);if(!q)return;const f=q[1].trim();
+   /* si la cuenta de Microsoft tiene otro nombre, ese correo es de otra persona: no se aprende */if(cw.length>1&&!f.split(/\s+/).some(w=>nEq(w,nf(cw[0]))))return;if(t.full!==f&&!t.full){t.full=f;ch=1}}
+  else{const q=/Hola,?\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+){0,3}),/.exec(x);if(q&&!t.dado){t.dado=q[1].trim();ch=1}}});
+ if(t.full&&t.dado){const F=t.full.split(/\s+/),G=t.dado.split(/\s+/);const n=G.every((g,i)=>F[i]&&nEq(F[i],nf(g)))?G.length:0;if(n&&n!==t.nom){t.nom=n;ch=1}}
+ if(ch){if(c.correo)t.correo=c.correo;try{localStorage.setItem('perfil.tit',JSON.stringify(t))}catch(e){}}return ch}
+let __oK,__oW=null,__oC=false,__aK,__aR=null;
+const OWN={last:null,cls(s){const t=titular(),k=t.n+'|'+t.nom;if(k!==__oK){__oK=k;__oW=nPartes(t.n,t.nom);__oC=!!t.ok}return __oW?nClas(__oW,s,__oC):'otro'},
+ test(s){const r=OWN.cls(s)==='mia';if(r)OWN.last=String(s);return r},
+ /* cómo lo decidía la regla anterior: solo para detectar qué movimientos guardados cambian de lado */
+ antes(s){const n=(LSJ('perfil.cta')||{}).nombre||'';if(n!==__aK){__aK=n;__aR=(n&&buildOwnRe(n))||OWN_DEFAULT}return __aR.test(String(s==null?'':s).replace(/^\s*(?:plin|yape|lukita|tunki|bim|agora)\b\s*[-–:]?\s*/i,''))}};
+const bkName=v=>{v=String(v||'').trim();if(!v)return '';if(/agora|\bsip\b|\boh!?(\b|$)/i.test(v))return 'Agora';const K=[[/interbank/i,'Interbank'],[/\bbcp\b|cr[eé]dito del per/i,'BCP'],[/bbva|continental/i,'BBVA'],[/scotia/i,'Scotiabank'],[/falabella/i,'Banco Falabella'],[/ripley/i,'Banco Ripley'],[/pichincha/i,'Banco Pichincha'],[/banbif|interamericano/i,'BanBif'],[/mibanco/i,'Mibanco'],[/naci[oó]n/i,'Banco de la Nación'],[/gnb/i,'Banco GNB']];for(const[r,n]of K)if(r.test(v))return n;/* banco que no está en la lista: el nombre del correo, sin S.A. y con mayúscula inicial */return v.replace(/\s*S\.?\s*A\.?\s*A?\.?$/i,'').replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).slice(0,40)};
 const mk=(o)=>Object.assign({origen:null,nro:null,comision:0,porConfirmar:0},o);
 const first=(re,t)=>{const m=re.exec(t);return m?m[1].trim():null};
 const IGNORE=/configuraci|estado de cuenta|on\/off|prender|apagar|modo calle|cambio de banco|clave|contrase|bienvenid|promoci|consentimiento|solicitud de retiro|actualiz|token|afiliaci|seguridad|límite|limite|recordatorio|tus movimientos con|bloque/i;
@@ -194,7 +227,14 @@ function falabella(s,t){
 const PARSE={Agora:agora,Interbank:interbank,Scotiabank:scotia,BCP:bcp,BBVA:bbva,'Banco Falabella':falabella};
 function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)if(addr.endsWith(k))return BANKS[k];return null}
 /* m: {subject, from, received, text}  →  {row} | {skip} | {unrec} */
-function parseMail(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|cid:[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
+function parseMail(m){OWN.last=null;const p=parseMail0(m),x=p&&p.row;if(!x)return p;
+ if(x.tipo==='propia'){if(OWN.last)x.nm=OWN.last;return p}
+ if(x.tipo==='gasto'&&x.categoria==='Transferencias a terceros'&&x.destino&&x.destino!=='Sin nombre'){const c=OWN.cls(x.destino);
+  /* el nombre no alcanza para saber si es tuyo: queda por confirmar, salvo que el banco diga que la cuenta no es propia */
+  if(c==='duda'&&!/Esta cuenta\s*NO\s*ES\s*PROPIA/i.test(m.text||'')){x.tipo='propia';x.porConfirmar=1;x.nm=x.destino}
+  else if(OWN.antes(x.destino)){x.nm=x.destino;x.cambia=1}}
+ return p}
+function parseMail0(m){const bank=bankOf(m.from);if(!bank)return{skip:1};const t=norm(m.text).replace(/\[(?:https?:\/\/[^\]]*|cid:[^\]]*|[^\]]{0,60}\b(?:logo|logotipo|imagen|image|icono|banner)\b[^\]]{0,60})\]/gi,' ').replace(/\s+/g,' ').trim(),s=m.subject||'';
  if(IGNORE.test(s)&&!/entre mis cuentas|constancia de pago|transferencia/i.test(s))return{skip:1};
  /* correos publicitarios del banco (campañas, sorteos): traen montos en la letra chica pero no son movimientos */if(/ley n.{0,3}\s*28493|t[eé]rminos y condiciones de la campa|si no deseas recibir estos correos|participa por/i.test(t)&&!/n[uú]mero de operaci[oó]n|nro\.? de operaci[oó]n|c[oó]digo de operaci[oó]n/i.test(t))return{skip:1};
  /* dinero recibido por Yape en el BCP: es un ingreso, salvo que lo envíes tú mismo (ya figura como traspaso desde tu otra cuenta) */if(bank==='BCP'&&/recepci[oó]n de yapeo/i.test(s)){const monto=amt(first(/Monto recibido\s+(S\/\s*[\d,.]+)/,t)),fh=/Fecha y hora\s+(\d{1,2}) de ([a-záéíóú]+) de (\d{4})\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(t),de=(first(/Enviado por\s+(.+?)\s+(?:¿No reconoces|Comun[ií]cate|Juntos somos)/,t)||first(/Recibiste un yapeo de S\/\s*[\d,.]+ de (.+?)\.\s/,t)||'').trim();if(monto==null||!fh||!mon(fh[2]))return{unrec:{id:m.id,banco:bank,asunto:s+' (datos incompletos)',recibido:m.received}};if(de&&OWN.test(de))return{skip:1};return{row:{tipo:'ingreso',banco:'BCP',monto,fecha:fh[3]+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora:hm(fh[4],fh[5],fh[6]),destino:de||'Sin nombre',categoria:'Yape y Plin recibidos',medio:'Yape',nro:first(/N[uú]mero de operaci[oó]n\s+(\d+)/,t),origen:null}}}
@@ -336,5 +376,5 @@ async function cloudPut(obj,nm){try{const tk=await token();if(!tk)return{err:'au
  const r=await fetch(nm?CLOUD.replace('sift.json','sift-respaldo-'+nm+'.json'):CLOUD,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:str});if(r.status===401||r.status===403)return{err:'scope'};return r.ok?{ok:true}:{err:'http'}}catch(e){return{err:'net'}}}
 async function myProfile(){try{return JSON.parse(LS.getItem('perfil.cta')||'null')}catch(e){return null}}
 /* vuelve a leer correos puntuales (avisos sin reconocer) cuando mejora la lectura */async function fetchByIds(ids){if(!ids||!ids.length)return [];const tk=await token();if(!tk)return null;return bodies(ids,tk)}
-window.SYNC={isOwn:s=>OWN.test(s),bankOf,fetchByIds,fetchMissing,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
+window.SYNC={isOwn:s=>OWN.test(s),ownCls:s=>OWN.cls(s),titular,aprender,bankOf,fetchByIds,fetchMissing,getMail,fetchModified,myProfile,cloudGet,cloudPut,SENDERS,parseMail,login,logout,handleRedirect,fetchMails,signedIn,clientId,redirect,cat,norm};
 })();
