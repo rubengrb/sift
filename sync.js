@@ -11,6 +11,10 @@ const mon=s=>MON[String(s).toLowerCase().replace(/\./g,'')];
 function hm(h,m,ap){h=+h;if(ap){ap=ap.toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0}return pad(h)+':'+m}
 const norm=t=>String(t||'').replace(/[\u200b\u00ad]/g,'').replace(/\s+/g,' ').trim();
 function amt(s,usd){const m=/(US\$|\$|S\/\.?)\s*([\d,]+(?:\.\d+)?)/.exec(s||'');if(!m)return null;let v=parseFloat(m[2].replace(/,/g,''));return v}
+/* Scotiabank escribe "26 dic., 08:45 am" sin año y, en feriados, con el siguiente día hábil: un pago no puede ser posterior a su correo,
+   así que en ese caso vale el día en que llegó. El año es el que deja la fecha más cerca del correo (cambio de año). */
+let __fcor=0;
+const fechaReal=(d,mes,iso)=>{const hoy=new Date(new Date(iso).getTime()-5*3600e3).toISOString().slice(0,10),y=+hoy.slice(0,4),t=s=>Date.parse(s+'T00:00:00Z'),f=[y-1,y,y+1].map(a=>a+'-'+pad(mes)+'-'+pad(d)).sort((a,b)=>Math.abs(t(a)-t(hoy))-Math.abs(t(b)-t(hoy)))[0];if(f>hoy){__fcor=1;return hoy}if(+f.slice(0,4)!==y)__fcor=1;return f};
 const limaYear=iso=>new Date(new Date(iso).getTime()-5*3600e3).getUTCFullYear();
 function cat(s){s=String(s||'').toLowerCase();
  if(/cooperativa|kashio/.test(s))return'Pago de deudas';
@@ -145,7 +149,7 @@ function scotia(s,t,rcv){
  if(/Recepci[oó]n Transferencia Plin/i.test(s)){const fh=/Fecha y hora:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+a las\s+(\d{1,2}):(\d\d)/i.exec(t);const m=amt(first(/Monto recibido:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(!fh||m==null)return null;
   return mk({tipo:'ingreso',banco:'Scotiabank',monto:m,fecha:fh[3]+'-'+pad(fh[2])+'-'+pad(fh[1]),hora:pad(fh[4])+':'+fh[5],nro:first(/N[uú]mero de operaci[oó]n:?\s*(\S+)/,t),categoria:'Yape y Plin recibidos',medio:'Plin'})}
  const fh=/(\d{1,2})\s+([a-zñ]{3})\.?,\s*(\d{1,2}):(\d\d)\s*([ap]m)/i.exec(t);if(!fh||!mon(fh[2]))return null;
- const fecha=limaYear(rcv)+'-'+pad(mon(fh[2]))+'-'+pad(fh[1]),hora=hm(fh[3],fh[4],fh[5]);const nro=first(/Número de operación\s+([\d.]+)/,t);
+ const fecha=fechaReal(fh[1],mon(fh[2]),rcv),hora=hm(fh[3],fh[4],fh[5]);const nro=first(/Número de operación\s+([\d.]+)/,t);
  if(/Pago de servicio/i.test(t)&&/Monto pagado:/.test(t)){const m=amt(first(/Monto pagado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const e=first(/Empresa o institución:\s*(.+?)\s+Servicio:/,t)||'';
   return mk({tipo:'gasto',banco:'Scotiabank',monto:m,fecha,hora,nro,origen:first(/Pagado con:\s*(.+?)\s+\*+/,t),destino:e,categoria:cat(e)})}
  if(/Recarga de celular/i.test(t)&&/Monto de recarga:/.test(t)){const m=amt(first(/Monto de recarga:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));if(m==null)return null;const op=first(/Operador:\s*(.+?)\s+N[uú]mero de celular/,t)||'',cel=first(/N[uú]mero de celular:\s*(\d+)/,t)||'';
@@ -227,7 +231,7 @@ function falabella(s,t){
 const PARSE={Agora:agora,Interbank:interbank,Scotiabank:scotia,BCP:bcp,BBVA:bbva,'Banco Falabella':falabella};
 function bankOf(addr){addr=String(addr||'').toLowerCase();for(const k in BANKS)if(addr.endsWith(k))return BANKS[k];return null}
 /* m: {subject, from, received, text}  →  {row} | {skip} | {unrec} */
-function parseMail(m){OWN.last=null;const p=parseMail0(m),x=p&&p.row;if(!x)return p;
+function parseMail(m){OWN.last=null;__fcor=0;const p=parseMail0(m),x=p&&p.row;if(!x)return p;if(__fcor)x.fcor=1;
  if(x.tipo==='propia'){if(OWN.last)x.nm=OWN.last;return p}
  if(x.tipo==='gasto'&&x.categoria==='Transferencias a terceros'&&x.destino&&x.destino!=='Sin nombre'){const c=OWN.cls(x.destino);
   /* el nombre no alcanza para saber si es tuyo: queda por confirmar, salvo que el banco diga que la cuenta no es propia */

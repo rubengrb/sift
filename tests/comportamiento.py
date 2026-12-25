@@ -6,7 +6,7 @@ import sys,datetime
 from playwright.sync_api import sync_playwright
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8921/index.html'
 # titular de los datos de prueba (la app lo aprende del saludo del banco); la relectura única se prueba aparte
-TIT="""try{if(!localStorage.getItem('perfil.tit'))localStorage.setItem('perfil.tit',JSON.stringify({full:'RUBEN GUILLERMO RAMOS BERNARDO',nom:2}));localStorage.setItem('nm.v','1')}catch(e){}"""
+TIT="""try{if(!localStorage.getItem('perfil.tit'))localStorage.setItem('perfil.tit',JSON.stringify({full:'RUBEN GUILLERMO RAMOS BERNARDO',nom:2}));localStorage.setItem('nm.v','1');localStorage.setItem('fch.v','1')}catch(e){}"""
 FALLOS=[];OK=[]
 def chk(nombre,cond,det=''):
     (OK if cond else FALLOS).append(nombre+('' if cond else f'  → {det}'))
@@ -1919,6 +1919,22 @@ with sync_playwright() as p:
       SYNC.signedIn=()=>true;SYNC.fetchByIds=async()=>null;localStorage.removeItem('nm.v');await nmScan();r.push(localStorage.getItem('nm.v'));
       SYNC.fetchByIds=f;SYNC.signedIn=g;D=JSON.parse(d);L.forEach(([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v));return r}""")
     chk('[corregir] La relectura encuentra los envíos a otra persona, respeta lo confirmado y se reintenta si no hubo sesión',_sc==['z2G',3,'1',None],_sc)
+    # Scotiabank en feriado escribe el siguiente día hábil: vale el día en que llegó el correo
+    _fe=pg.evaluate("""async()=>{const d=JSON.stringify(D),L=localStorage.getItem('fch.v'),f=SYNC.fetchByIds,g=SYNC.signedIn;
+      const M=(id,dia,r)=>({id,from:'bancadigital@scotiabank.com.pe',subject:'Constancia de operación',received:r,text:'Hola Ruben, Esta es la constancia de tu pago de servicio: '+dia+' Pago de servicio Número de operación 784.465.100.'+id.replace('f','139')+' Fecha de efectividad: 26 dic. Pagado con: Cuenta Sueldo *** ***7341 Monto pagado: S/ 29.90 Empresa o institución: Bitel-BiPay Servicio: Bitel Postpago + Fijos Numero celular: 943232029 N° Recibo: 2026 Vencimiento: 25 dic. Descripción de la operación: Bitel Madre Muchas gracias.'});
+      const P=(dia,r)=>{const x=SYNC.parseMail(M('1',dia,r)).row;return x.fecha+' '+x.hora};
+      const o={fechas:[P('26 dic., 08:45 am','2026-12-25T13:45:40Z'),P('02 ene., 08:45 am','2026-12-31T13:45:40Z'),P('31 dic., 11:58 pm','2027-01-01T05:01:00Z'),P('21 oct., 06:53 pm','2026-10-21T23:53:27Z'),P('19 dic., 11:59 pm','2026-12-20T05:01:00Z')]};
+      const R=(id,f)=>[f,'08:45','Scotiabank','Telefonía e internet',29.9,'Bitel-BiPay','','Cuenta Sueldo','784.465.100.'+id.replace('f','139'),0,'Bitel Madre',id];const m1=M('f1','26 dic., 08:45 am','2026-12-25T13:45:40Z'),m2=M('f2','04 abr., 08:45 am','2026-04-02T13:45:40Z');
+      const ver=()=>D.G.map(r=>r[11]+':'+r[0]).join();
+      D.G=[R('f2','2026-04-04'),R('f1','2026-12-26')];D.P=[];D.I=[];D.unrec=[];D.conf={};D.fch={};
+      const nn=mergeMails([m1]).nG.length;o.relee=nn+'|'+ver();
+      SYNC.signedIn=()=>true;SYNC.fetchByIds=async ids=>[m1,m2].filter(m=>ids.includes(m.id));localStorage.removeItem('fch.v');await fchScan();o.scan=ver()+'|'+localStorage.getItem('fch.v');
+      applyCloud({G:[R('f1','2026-12-26'),R('f2','2026-04-04')],P:[]},true);o.nube=ver();
+      const F=D.fch;D.G=[R('f2','2026-04-04'),R('f1','2026-12-26')];D.fch={};applyCloud({G:[R('f1','2026-12-25'),R('f2','2026-04-02')],P:[],fch:F},true);o.otro=ver();
+      D.G=[];D.fch={};mergeMails([m1]);mergeMails([m1]);o.nuevo=ver();
+      SYNC.fetchByIds=f;SYNC.signedIn=g;D=JSON.parse(d);L===null?localStorage.removeItem('fch.v'):localStorage.setItem('fch.v',L);save();refresh();return o}""")
+    chk('[scotiabank] En feriado usa el día en que llegó el correo, y el cambio de año no manda el pago a otro año',_fe['fechas']==['2026-12-25 08:45','2026-12-31 08:45','2026-12-31 23:58','2026-10-21 18:53','2026-12-19 23:59'],_fe['fechas'])
+    chk('[scotiabank] Lo ya guardado cambia solo de fecha, sin duplicarse (al releer, en la relectura única y con otro dispositivo)',[_fe[k] for k in ['relee','scan','nube','otro','nuevo']]==['0|f2:2026-04-04,f1:2026-12-25','f2:2026-04-02,f1:2026-12-25|1']+['f2:2026-04-02,f1:2026-12-25']*2+['f1:2026-12-25'],_fe)
     # Registrar gasto: sin categoría marcada; se marca sola solo si se reconoce lo escrito
     pg.evaluate("()=>{closeAll();quickForm('g')}");pg.wait_for_timeout(800)
     _q=lambda:pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop');const on=[...p.querySelector('.qk').querySelectorAll('button.on')].map(b=>b.textContent);const ok=p.querySelector('.pcf .pc1');return {on,dis:ok.disabled,er:p.querySelector('.cc-er').textContent,lb:[...p.querySelectorAll('.cc-f')].map(e=>e.textContent)[1]}})()")
