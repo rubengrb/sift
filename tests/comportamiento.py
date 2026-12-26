@@ -1935,6 +1935,19 @@ with sync_playwright() as p:
       SYNC.fetchByIds=f;SYNC.signedIn=g;D=JSON.parse(d);L===null?localStorage.removeItem('fch.v'):localStorage.setItem('fch.v',L);save();refresh();return o}""")
     chk('[scotiabank] En feriado usa el día en que llegó el correo, y el cambio de año no manda el pago a otro año',_fe['fechas']==['2026-12-25 08:45','2026-12-31 08:45','2026-12-31 23:58','2026-10-21 18:53','2026-12-19 23:59'],_fe['fechas'])
     chk('[scotiabank] Lo ya guardado cambia solo de fecha, sin duplicarse (al releer, en la relectura única y con otro dispositivo)',[_fe[k] for k in ['relee','scan','nube','otro','nuevo']]==['0|f2:2026-04-04,f1:2026-12-25','f2:2026-04-02,f1:2026-12-25|1']+['f2:2026-04-02,f1:2026-12-25']*2+['f1:2026-12-25'],_fe)
+    # Viajes: hoteles, aerolíneas y agencias; no se lleva lo de otras categorías
+    _vj=pg.evaluate("""()=>['Hotel Costa del Sol','HOSTAL EL SOL','LATAM AIRLINES PERU','JetSmart','Booking.com','Falabella Viajes','Inka Tours','UBER *TRIP','Piscina Municipal','Cineplanet','Tottus','Restaurante Tourist','Google Latam'].map(n=>SYNC.cat(n))""")
+    chk('[categorías] Viajes reconoce hoteles, aerolíneas y agencias sin llevarse lo de otras categorías',_vj==['Viajes']*7+['Transporte','Deporte y actividades','Entretenimiento','Mercado y supermercado','Restaurantes y delivery','Suscripciones'],_vj)
+    _pl=pg.evaluate("""()=>Object.fromEntries(['Taxi','Mototaxi','Pasaje','Pasajes a casa','Bus','Combi','Pasaje piscina','Pasaje al mercado','Helado','Heladería','Helados piscina','Cine','Parque de diversiones','Museo','Centro recreacional','Entrada piscina','Taxi al hotel','Pasaje Latam','Autobusqueda','Medicina','Medicinel','BUSTAMANTE'].map(n=>[n,SYNC.cat(n)]))""")
+    _pe={'Transporte':['Taxi','Mototaxi','Pasaje','Pasajes a casa','Bus','Combi','Pasaje piscina','Pasaje al mercado'],'Restaurantes y delivery':['Helado','Heladería','Helados piscina'],'Entretenimiento':['Cine','Parque de diversiones','Museo'],'Deporte y actividades':['Centro recreacional','Entrada piscina'],'Viajes':['Taxi al hotel'],'Otros':['Autobusqueda','Medicina','Medicinel','BUSTAMANTE']}
+    _pm=[(n,_pl[n]) for c,L in _pe.items() for n in L if _pl[n]!=c]
+    chk('[categorías] Reconoce taxi, pasaje, bus, helado, cine, museo y centro recreacional, con pasaje y helado antes que piscina',_pm==[],_pm)
+    pg.evaluate("()=>{closeAll();quickForm('g')}");pg.wait_for_timeout(800);_qp=[]
+    for _t in ['Pasaje piscina','Entrada piscina','Helado piscina']:
+        pg.fill('#pov.on #pop input[placeholder*="Pollería"]',_t);pg.wait_for_timeout(300);_qp.append(pg.evaluate("document.querySelector('#pov.on #pop .qk button.on')?.textContent.trim()"))
+    pg.evaluate("closeAll()");pg.wait_for_timeout(300)
+    chk('[registrar gasto] La rutina de piscina marca sola Transporte, Deporte y Restaurantes',_qp==['Transporte','Deporte y actividades','Restaurantes y delivery'],_qp)
+    chk('[categorías] Viajes tiene su nombre y su ícono propio',pg.evaluate("CL['Viajes']==='Viajes'&&ddIcon('fc','Viajes')===ICO.maleta&&!!ICO.maleta"))
     # Registrar gasto: sin categoría marcada; se marca sola solo si se reconoce lo escrito
     pg.evaluate("()=>{closeAll();quickForm('g')}");pg.wait_for_timeout(800)
     _q=lambda:pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop');const on=[...p.querySelector('.qk').querySelectorAll('button.on')].map(b=>b.textContent);const ok=p.querySelector('.pcf .pc1');return {on,dis:ok.disabled,er:p.querySelector('.cc-er').textContent,lb:[...p.querySelectorAll('.cc-f')].map(e=>e.textContent)[1]}})()")
