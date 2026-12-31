@@ -6,7 +6,7 @@ import sys,datetime
 from playwright.sync_api import sync_playwright
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8921/index.html'
 # titular de los datos de prueba (la app lo aprende del saludo del banco); la relectura única se prueba aparte
-TIT="""try{if(!localStorage.getItem('perfil.tit'))localStorage.setItem('perfil.tit',JSON.stringify({full:'RUBEN GUILLERMO RAMOS BERNARDO',nom:2}));localStorage.setItem('nm.v','1');localStorage.setItem('fch.v','1')}catch(e){}"""
+TIT="""(()=>{const R=Date,k=Math.min(0,R.parse('2026-12-31T17:00:00Z')-R.now());if(!k)return;window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+k)}static now(){return R.now()+k}}})();try{if(!localStorage.getItem('perfil.tit'))localStorage.setItem('perfil.tit',JSON.stringify({full:'RUBEN GUILLERMO RAMOS BERNARDO',nom:2}));localStorage.setItem('nm.v','1');localStorage.setItem('fch.v','1')}catch(e){}"""
 FALLOS=[];OK=[]
 def chk(nombre,cond,det=''):
     (OK if cond else FALLOS).append(nombre+('' if cond else f'  → {det}'))
@@ -1948,6 +1948,15 @@ with sync_playwright() as p:
     pg.evaluate("closeAll()");pg.wait_for_timeout(300)
     chk('[registrar gasto] La rutina de piscina marca sola Transporte, Deporte y Restaurantes',_qp==['Transporte','Deporte y actividades','Restaurantes y delivery'],_qp)
     chk('[categorías] Viajes tiene su nombre y su ícono propio',pg.evaluate("CL['Viajes']==='Viajes'&&ddIcon('fc','Viajes')===ICO.maleta&&!!ICO.maleta"))
+    # Último día del mes: sigue abierto hasta las 23:59:59 (hora de Perú) y recién a las 00:00 empieza el mes nuevo, en cero
+    _um=pg.evaluate("""()=>{const RD=Date,d=JSON.stringify(D),L=['hoy.graf','meta'].map(k=>[k,localStorage.getItem(k)]),m0=st.mes,b0=st.banco,c0=st.cat,mt=st.meta,q=document.body.dataset.t,o={};
+      st.mes='';st.banco='';st.cat='';
+      const en=(iso,act,g)=>{const T=RD.parse(iso);window.Date=class extends RD{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};
+       localStorage.setItem('hoy.graf',g);D.G=[];for(let i=1;i<=+act.slice(8);i++)D.G.push([act.slice(0,8)+String(i).padStart(2,'0'),'09:00','BBVA','Compras',10,'X','Plin',null,'n'+i,0,'','u'+i]);D.actualizado=act;
+       try{show('res')}finally{window.Date=RD}const t=document.querySelector('#hoy').textContent;return [document.querySelector('#hoy .gv')?'medidor':document.querySelector('#hoy .hb1n')?'actual':'cerrado',/Último día del mes/.test(t)?'ultimo':(/Quedan \\d+ días?/.exec(t)||[''])[0]].join(':')};
+      o.r=[en('2026-12-30T14:00:00Z','2026-12-30','medidor'),en('2026-12-31T05:00:00Z','2026-12-31','medidor'),en('2027-01-01T04:59:59Z','2026-12-31','medidor'),en('2026-12-31T14:00:00Z','2026-12-31','actual'),en('2026-12-31T14:00:00Z','2026-12-30','medidor'),en('2027-01-01T05:00:00Z','2026-12-31','medidor'),en('2027-01-01T05:00:00Z','2026-12-30','medidor'),en('2027-01-01T05:00:00Z','2027-01-01','actual'),en('2026-02-28T14:00:00Z','2026-02-28','medidor')];
+      D=JSON.parse(d);L.forEach(([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v));st.mes=m0;st.banco=b0;st.cat=c0;st.meta=mt;show(q);return o.r}""")
+    chk('[Hoy] El último día del mes mantiene el gráfico elegido hasta las 23:59:59; a las 00:00 (hora de Perú) empieza el mes nuevo, en cero',_um==['medidor:Quedan 1 día','medidor:ultimo','medidor:ultimo','actual:ultimo','medidor:ultimo','medidor:Quedan 30 días','medidor:Quedan 30 días','actual:Quedan 30 días','medidor:ultimo'],_um)
     # Registrar gasto: sin categoría marcada; se marca sola solo si se reconoce lo escrito
     pg.evaluate("()=>{closeAll();quickForm('g')}");pg.wait_for_timeout(800)
     _q=lambda:pg.evaluate("(()=>{const p=document.querySelector('#pov.on #pop');const on=[...p.querySelector('.qk').querySelectorAll('button.on')].map(b=>b.textContent);const ok=p.querySelector('.pcf .pc1');return {on,dis:ok.disabled,er:p.querySelector('.cc-er').textContent,lb:[...p.querySelectorAll('.cc-f')].map(e=>e.textContent)[1]}})()")
