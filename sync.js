@@ -14,6 +14,8 @@ function amt(s,usd){const m=/(US\$|\$|S\/\.?)\s*([\d,]+(?:\.\d+)?)/.exec(s||'');
 /* Scotiabank escribe "26 dic., 08:45 am" sin año y, en feriados, con el siguiente día hábil: un pago no puede ser posterior a su correo,
    así que en ese caso vale el día en que llegó. El año es el que deja la fecha más cerca del correo (cambio de año). */
 let __fcor=0;
+/* fecha en hora de Lima (UTC-5) a partir de un sello ISO con su propio desfase: 2027-01-01T00:25-03:00 es 31/12 en Lima */
+const fechaLima=x=>/(?:[+-]\d\d:\d\d|Z)$/.test(x)?new Date(new Date(x).getTime()-5*3600e3).toISOString().slice(0,10):x.slice(0,10);
 const fechaReal=(d,mes,iso)=>{const hoy=new Date(new Date(iso).getTime()-5*3600e3).toISOString().slice(0,10),y=+hoy.slice(0,4),t=s=>Date.parse(s+'T00:00:00Z'),f=[y-1,y,y+1].map(a=>a+'-'+pad(mes)+'-'+pad(d)).sort((a,b)=>Math.abs(t(a)-t(hoy))-Math.abs(t(b)-t(hoy)))[0];if(f>hoy){__fcor=1;return hoy}if(+f.slice(0,4)!==y)__fcor=1;return f};
 const limaYear=iso=>new Date(new Date(iso).getTime()-5*3600e3).getUTCFullYear();
 function cat(s){s=String(s||'').toLowerCase();
@@ -222,8 +224,8 @@ function falabella(s,t){
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:bkCCI(ctas[1])||'Entidad financiera'}))}
  /* "Movimientos en cuentas" por una operación hecha desde la app (no un consumo): es el mismo movimiento que llega en otro correo */
  if(/Movimientos en cuentas/i.test(s)&&/realizado una operaci[oó]n/i.test(t)&&/Comercio:\s*(Mobile|App|Banca)/i.test(t))return SKIP;
- if(/Comprobante de transferencia/i.test(s)){const monto=amt(first(/Monto de transferencia\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const f=/Fecha\s+(\d{4}-\d\d-\d\d)T/.exec(t),h=/Hora\s+(\d\d):(\d\d)/.exec(t);if(monto==null||!f||!h)return null;
-  const dest=first(/Destinatario\s+(.+?)\s+CCI/,t)||'';const base={banco:'Banco Falabella',monto,fecha:f[1],hora:h[1]+':'+h[2],nro:first(/Nro\. de operación\s+(\d+)/,t),origen:first(/Cuenta Cargo\s+(.+?)\s+Nro\. de cuenta/,t),destino:dest,comision:parseFloat((first(/Comisión\s+S\/\s*([\d.]+)/,t)||'0'))||0};
+ if(/Comprobante de transferencia/i.test(s)){const monto=amt(first(/Monto de transferencia\s+(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const f=/Fecha\s+(\d{4}-\d\d-\d\dT[\d:.]+(?:[+-]\d\d:\d\d|Z)?)/.exec(t),h=/Hora\s+(\d\d):(\d\d)/.exec(t);if(monto==null||!f||!h)return null;
+  const dest=first(/Destinatario\s+(.+?)\s+CCI/,t)||'';const base={banco:'Banco Falabella',monto,fecha:fechaLima(f[1]),hora:h[1]+':'+h[2],nro:first(/Nro\. de operación\s+(\d+)/,t),origen:first(/Cuenta Cargo\s+(.+?)\s+Nro\. de cuenta/,t),destino:dest,comision:parseFloat((first(/Comisión\s+S\/\s*([\d.]+)/,t)||'0'))||0};
   if(OWN.test(dest))return mk(Object.assign(base,{tipo:'propia'}));
   return mk(Object.assign(base,{tipo:'gasto',categoria:'Transferencias a terceros',medio:/número celular/i.test(t)?'Celular':(bkCCI(first(/CCI\s+([\d\s-]{18,})/,t))||'Entidad financiera')}))}
  if(/Transferencia entre mis cuentas/i.test(s)){const monto=amt(first(/Monto cargado:\s*(S\/\s*[\d,.]+|US\$\s*[\d,.]+)/,t));const fh=/Fecha:\s*(\d\d)-(\d\d)-(\d{4})\s+Hora:\s*(\d\d):(\d\d)/.exec(t);if(monto==null||!fh)return null;
