@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><script>window.APP_VER="01/01 21:04";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><script>window.APP_VER="01/01 21:26";document.documentElement.classList.add('boot0');try{var lc=localStorage.getItem('look.css');if(lc)document.documentElement.style.cssText=lc}catch(e){}setTimeout(function(){document.documentElement.classList.remove('boot0');try{if(!document.querySelector('.pan.on')&&window.show)show('res')}catch(e){}},5000)</script><script>(function(){try{Object.defineProperty(HTMLElement.prototype,"title",{configurable:true,get:function(){return this.dataset.ttl||""},set:function(v){if(v)this.dataset.ttl=String(v);else delete this.dataset.ttl}})}catch(e){}})()</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sift</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6fd6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sift"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon-192.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -10672,7 +10672,8 @@ function dd(host,items,val,cb){host.replaceChildren();host.classList.remove('ope
   new MutationObserver(()=>{if(host.classList.contains('open'))requestAnimationFrame(flash);else th.classList.remove('on','hv')}).observe(host,{attributes:true,attributeFilter:['class']})}}
 document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));closeDr()}});
-const mitems=all=>(all?[['','Todo el año']]:[]).concat(months().map(m=>[m,mlabel(m)]));
+/* los meses del desplegable son enero a diciembre del año elegido (o del año actual si no hay año elegido), tengan o no movimientos */
+const mitems=all=>{const y=st.yr||hoyD().slice(0,4);return (all?[['','Todo el año']]:[]).concat(Array.from({length:12},(_,i)=>{const m=y+'-'+String(i+1).padStart(2,'0');return[m,mlabel(m)]}))};
 function bars(svg,items,o={}){svg.replaceChildren();const [,,W,H]=svg.getAttribute('viewBox').split(' ').map(Number);const L=62,B=o.B||22,T=items.some(i=>i.note)?24:8;const max=Math.max(1,...items.map(i=>i.v),o.ref||0);
  for(let i=0;i<=3;i++){const y=H-B-(H-B-T)*i/3;el(svg,'line',{x1:L,x2:W,y1:y,y2:y,stroke:'var(--grid)'});el(svg,'text',{x:L-6,y:y+4,'text-anchor':'end'},fm(max*i/3))}
  const bw=(W-L)/items.length;items.forEach((it,i)=>{const hh=(H-B-T)*it.v/max,x=L+i*bw+bw*.18,w=bw*.64;
@@ -11753,7 +11754,7 @@ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&cur.
 
 <script>window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});window.addEventListener('appinstalled',()=>{window.__ip=null})</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{{const h=location.hash.slice(1),n=['res','mov','mes','pro'].includes(h)?h:'res';document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}})</script>
-<script>window.APP_VER="01/01 21:04";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
+<script>window.APP_VER="01/01 21:26";document.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("fver");if(e)e.textContent="Versión "+APP_VER});</script>
 <script>(function(){let t=false;function f(){t=false;const y=window.scrollY||document.documentElement.scrollTop,b=document.body.classList;b.toggle('sh',y>3);if(y>90)b.add('sk');else if(y<26)b.remove('sk')}addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(f)}},{passive:true})})()</script>
 <div id="trk"></div>
 <button id="up" aria-label="Subir al inicio" type="button"><svg viewBox="0 0 48 48" class="ring"><circle cx="24" cy="24" r="21" class="tk"/><circle cx="24" cy="24" r="21" class="pg" id="upr"/></svg><svg viewBox="0 0 24 24" class="ar"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
