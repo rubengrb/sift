@@ -1934,14 +1934,14 @@ with sync_playwright() as p:
       D.G=[];D.fch={};mergeMails([m1]);mergeMails([m1]);o.nuevo=ver();
       SYNC.fetchByIds=f;SYNC.signedIn=g;D=JSON.parse(d);L===null?localStorage.removeItem('fch.v'):localStorage.setItem('fch.v',L);save();refresh();return o}""")
     chk('[scotiabank] En feriado usa el día en que llegó el correo, y el cambio de año no manda el pago a otro año',_fe['fechas']==['2026-12-25 08:45','2026-12-31 08:45','2026-12-31 23:58','2026-10-21 18:53','2026-12-19 23:59'],_fe['fechas'])
-    _fal=pg.evaluate("""async()=>{const d=JSON.stringify(D),L=localStorage.getItem('fal.v3'),f=SYNC.fetchMails,g=SYNC.signedIn;
+    _fal=pg.evaluate("""async()=>{const d=JSON.stringify(D),L=localStorage.getItem('fal.v4'),f=SYNC.fetchMails,g=SYNC.signedIn;
       const M={id:'falA',from:'notificaciones@pe.notificaciones.bancofalabella.com',subject:'Comprobante de transferencia',received:'2027-01-01T05:25:40Z',text:'Comprobante de transferencia Monto de transferencia S/ 11.00 Cuenta Cargo Cuenta Ahorro Soles Nro. de cuenta 5000000000000001 Comisión S/ 0.00 Destinatario PERSONA DE PRUEBA CCI 02300000000000000001 Tipo de moneda Soles Fecha 2027-01-01T00:25:34-03:00 Hora 22:25:31 Tipo de transferencia Inmediata Nro. de operación 999000111'};
       const row=['2027-01-01','22:25','Banco Falabella','Transferencias a terceros',11,'PERSONA DE PRUEBA','Celular','Cuenta Ahorro Soles','999000111',0,'','falA'];
-      D.G=[row];D.P=[];D.I=[];D.unrec=[];D.conf={};D.fch={};
+      const row2=[...row];row2[0]='2026-12-31';D.G=[row,row2];D.P=[];D.I=[];D.unrec=[];D.conf={};D.fch={};
       const o={parse:(SYNC.parseMail(M)||{}).row?.fecha};
-      SYNC.signedIn=()=>true;SYNC.fetchMails=async()=>[M];localStorage.removeItem('fal.v3');await falScan();o.flag=localStorage.getItem('fal.v3');o.fecha=D.G[0][0];
-      SYNC.fetchMails=f;SYNC.signedIn=g;D=JSON.parse(d);L===null?localStorage.removeItem('fal.v3'):localStorage.setItem('fal.v3',L);save();refresh();return o}""")
-    chk('[falabella] La transferencia del 31/12 guardada con el 01/01 vuelve al 31/12 en una sola pasada',_fal['fecha']=='2026-12-31' and _fal['parse']=='2026-12-31',_fal)
+      SYNC.signedIn=()=>true;SYNC.fetchMails=async()=>[M];localStorage.removeItem('fal.v4');await falScan();o.flag=localStorage.getItem('fal.v4');o.fecha=D.G[0][0];o.filas=D.G.length;
+      SYNC.fetchMails=f;SYNC.signedIn=g;D=JSON.parse(d);L===null?localStorage.removeItem('fal.v4'):localStorage.setItem('fal.v4',L);save();refresh();return o}""")
+    chk('[falabella] La transferencia del 31/12 guardada con el 01/01 vuelve al 31/12 en una sola pasada',_fal['fecha']=='2026-12-31' and _fal['parse']=='2026-12-31' and _fal['filas']==1,_fal)
     chk('[scotiabank] Lo ya guardado cambia solo de fecha, sin duplicarse (al releer, en la relectura única y con otro dispositivo)',[_fe[k] for k in ['relee','scan','nube','otro','nuevo']]==['0|f2:2026-04-04,f1:2026-12-25','f2:2026-04-02,f1:2026-12-25|1']+['f2:2026-04-02,f1:2026-12-25']*2+['f1:2026-12-25'],_fe)
     # Viajes: hoteles, aerolíneas y agencias; no se lleva lo de otras categorías
     _vj=pg.evaluate("""()=>['Hotel Costa del Sol','HOSTAL EL SOL','LATAM AIRLINES PERU','JetSmart','Booking.com','Falabella Viajes','Inka Tours','UBER *TRIP','Piscina Municipal','Cineplanet','Tottus','Restaurante Tourist','Google Latam'].map(n=>SYNC.cat(n))""")
