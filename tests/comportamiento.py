@@ -871,7 +871,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#fok2').click()");pg.wait_for_timeout(500)
     r=pg.evaluate("""(()=>{const esperado=sum(F({month:false}).filter(x=>x[0]===D.actualizado));return [/Hoy/.test(document.querySelector('#mh-l').textContent),document.querySelector('#mh-n').textContent===f2(esperado),!!document.querySelector('#fchips button.ch')&&/Hoy/.test(document.querySelector('#fchips').textContent)]})()""")
     chk('[análisis] "El día" filtra Análisis al día de hoy sin escribir nada en el buscador',r==[True,True,True],r)
-    r=pg.evaluate("(()=>{document.querySelector('#fchips button.ch').click();return [st.qs,/Todo el año/.test(document.querySelector('#mh-l').textContent)]})()");pg.wait_for_timeout(400)
+    r=pg.evaluate("(()=>{document.querySelector('#fchips button.ch').click();return [st.qs,/Todos? (el año|los años)/.test(document.querySelector('#mh-l').textContent)]})()");pg.wait_for_timeout(400)
     chk('[análisis] Quitar el chip "Hoy" vuelve a Todo el año y resincroniza el selector',r==['all',True],r)
     pg.evaluate("document.querySelector('#ftog').click()");pg.wait_for_timeout(400)
     pg.evaluate("document.querySelector('#qs button[data-s=mes]').click()");pg.wait_for_timeout(300)
